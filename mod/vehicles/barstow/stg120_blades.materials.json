@@ -1,0 +1,107 @@
+{
+  "stg120_alloy": {
+    "name": "stg120_alloy",
+    "mapTo": "stg120_alloy",
+    "class": "Material",
+    "version": 1.5,
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.33,
+          0.34,
+          0.32,
+          1
+        ],
+        "metallicFactor": 0.52,
+        "roughnessFactor": 0.45
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "stg120_dark": {
+    "name": "stg120_dark",
+    "mapTo": "stg120_dark",
+    "class": "Material",
+    "version": 1.5,
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.046,
+          0.062,
+          0.069,
+          1
+        ],
+        "metallicFactor": 0.38,
+        "roughnessFactor": 0.4
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "stg120_ash": {
+    "name": "stg120_ash",
+    "mapTo": "stg120_ash",
+    "class": "Material",
+    "version": 1.5,
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.151,
+          0.163,
+          0.167,
+          1
+        ],
+        "metallicFactor": 0.07,
+        "roughnessFactor": 0.63
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "stg120_nickel": {
+    "name": "stg120_nickel",
+    "mapTo": "stg120_nickel",
+    "class": "Material",
+    "version": 1.5,
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.49,
+          0.53,
+          0.56,
+          1
+        ],
+        "metallicFactor": 0.64,
+        "roughnessFactor": 0.19
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "stg120_denim": {
+    "name": "stg120_denim",
+    "mapTo": "stg120_denim",
+    "class": "Material",
+    "version": 1.5,
+    "Stages": [
+      {
+        "baseColorFactor": [
+          0.118,
+          0.268,
+          0.374,
+          1
+        ],
+        "metallicFactor": 0.025,
+        "roughnessFactor": 0.82
+      },
+      {},
+      {},
+      {}
+    ]
+  }
+}

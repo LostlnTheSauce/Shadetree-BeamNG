@@ -1,0 +1,52 @@
+name: "Something broke"
+description: "A bug, a crash, or a part that won't come off."
+title: "Bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened?"
+      description: "What were you doing right before it?"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "What should have happened?"
+  - type: input
+    id: version
+    attributes:
+      label: "Shadetree version"
+      description: "Shown in the top right of the main menu, like 1.1.2"
+    validations:
+      required: true
+  - type: input
+    id: beamng
+    attributes:
+      label: "BeamNG version"
+      description: "For example 0.40"
+    validations:
+      required: true
+  - type: dropdown
+    id: repeat
+    attributes:
+      label: "Does it happen again if you try?"
+      options:
+        - "Every time"
+        - "Sometimes"
+        - "Only once"
+        - "Haven't tried"
+  - type: dropdown
+    id: players
+    attributes:
+      label: "Were you alone or with a friend?"
+      options:
+        - "Alone"
+        - "I was hosting"
+        - "I joined a friend"
+  - type: textarea
+    id: extra
+    attributes:
+      label: "Screenshots, and any other mods you had on"
+      description: "Drag pictures in here. Please don't post your save or log file, because they can contain names or addresses. We'll ask if we need one."

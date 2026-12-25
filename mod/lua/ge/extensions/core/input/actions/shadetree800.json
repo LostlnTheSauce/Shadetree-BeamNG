@@ -1,0 +1,154 @@
+{
+  "stg800_launch": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 405,
+    "actionMap": "First",
+    "title": "Shadetree / Welcome Home menu",
+    "desc": "Open Shadetree from the BeamNG title screen",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('launch',1) end"
+  },
+  "stg800_phone": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 406,
+    "actionMap": "STGSession",
+    "title": "Shadetree / Phone",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('phone',1) end"
+  },
+  "stg800_pause": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 407,
+    "actionMap": "STGSession",
+    "title": "Shadetree / Pause or back",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('pause',1) end"
+  },
+  "stg800_keys": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 430,
+    "actionMap": "STGSession",
+    "title": "Shadetree / Show all keys",
+    "desc": "Every Shadetree key on one screen. Press again to close.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('keys',1) end"
+  },
+  "stg800_look": {
+    "cat": "camera",
+    "ctx": "tlua",
+    "order": 429,
+    "actionMap": "STGFoot",
+    "title": "Shadetree / Toggle mouse look on foot",
+    "desc": "Look around without holding the right mouse button. Toggle again or press Escape to free the cursor.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('look',1) end"
+  },
+  "stg800_use": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 408,
+    "actionMap": "STGFoot",
+    "title": "Shadetree / Interact",
+    "desc": "Use the highlighted item, fit a matching part or set it down where you are looking.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('use',1) end",
+    "onUp": "if shadetree_controls800 then shadetree_controls800.input('use',0) end"
+  },
+  "stg800_store": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 409,
+    "actionMap": "STGFoot",
+    "title": "Shadetree / Put away",
+    "desc": "Put your tool away, return a probe or drop a loose part where you stand.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('store',1) end"
+  },
+  "stg800_wheel": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 410,
+    "actionMap": "STGFoot",
+    "title": "Shadetree / Toolbox",
+    "desc": "Choose a hand tool, size or torque setting. Toggle mouse look, headlamp, lean or inspection.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('wheel',1) end"
+  },
+  "stg800_tight": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 411,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Tighten",
+    "desc": "Tighten in cursor mode. The default left button interacts instead while mouse look is on.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('tight',1) end",
+    "onUp": "if shadetree_controls800 then shadetree_controls800.input('tight',0) end"
+  },
+  "stg800_loose": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 412,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Loosen",
+    "desc": "Loosen in cursor mode. The default right button puts items away while mouse look is on.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('loose',1) end",
+    "onUp": "if shadetree_controls800 then shadetree_controls800.input('loose',0) end"
+  },
+  "stg800_cycle": {
+    "isCentered": true,
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 413,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Cycle or zoom",
+    "desc": "Scroll down to loosen, up to tighten or rotate a held part on foot.",
+    "onChange": "if shadetree_controls800 then shadetree_controls800.input('cycle',VALUE) end"
+  },
+  "stg800_leanQuick": {
+    "cat": "camera",
+    "ctx": "tlua",
+    "order": 451,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Lean over engine",
+    "desc": "Toggle the working view at the stand or car. Only active on foot in a Shadetree workshop.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('leanQuick',1) end"
+  },
+  "stg160_rollw": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 450,
+    "actionMap": "STGCreeper",
+    "title": "Shadetree / Roll forward",
+    "desc": "On the mechanic's creeper",
+    "onDown": "if shadetree_posture155 then shadetree_posture155.key160('w',1) end",
+    "onUp": "if shadetree_posture155 then shadetree_posture155.key160('w',0) end"
+  },
+  "stg160_rolla": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 451,
+    "actionMap": "STGCreeper",
+    "title": "Shadetree / Roll left",
+    "desc": "On the mechanic's creeper",
+    "onDown": "if shadetree_posture155 then shadetree_posture155.key160('a',1) end",
+    "onUp": "if shadetree_posture155 then shadetree_posture155.key160('a',0) end"
+  },
+  "stg160_rolls": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 452,
+    "actionMap": "STGCreeper",
+    "title": "Shadetree / Roll back",
+    "desc": "On the mechanic's creeper",
+    "onDown": "if shadetree_posture155 then shadetree_posture155.key160('s',1) end",
+    "onUp": "if shadetree_posture155 then shadetree_posture155.key160('s',0) end"
+  },
+  "stg160_rolld": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 453,
+    "actionMap": "STGCreeper",
+    "title": "Shadetree / Roll right",
+    "desc": "On the mechanic's creeper",
+    "onDown": "if shadetree_posture155 then shadetree_posture155.key160('d',1) end",
+    "onUp": "if shadetree_posture155 then shadetree_posture155.key160('d',0) end"
+  }
+}

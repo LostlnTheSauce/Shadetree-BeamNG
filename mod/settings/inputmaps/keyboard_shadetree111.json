@@ -1,0 +1,8 @@
+{
+  "bindings": [
+    {
+      "control": "alt e",
+      "action": "stg111_use"
+    }
+  ]
+}

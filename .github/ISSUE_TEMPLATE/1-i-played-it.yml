@@ -1,0 +1,46 @@
+name: "I played it"
+description: "Tell us how it went. Honest beats polite."
+title: "Played: "
+labels: ["feedback"]
+body:
+  - type: dropdown
+    id: engines
+    attributes:
+      label: "How much do you know about engines?"
+      options:
+        - "Nothing"
+        - "A little"
+        - "I work on my own car"
+        - "It's my job"
+    validations:
+      required: true
+  - type: input
+    id: start
+    attributes:
+      label: "Which start did you pick, and how long did you play?"
+      description: "For example: From Scratch, about 40 minutes"
+    validations:
+      required: true
+  - type: textarea
+    id: stuck
+    attributes:
+      label: "Where did you get stuck?"
+      description: "What were you trying to do, and what did you expect to happen?"
+    validations:
+      required: true
+  - type: textarea
+    id: quit
+    attributes:
+      label: "When did you want to quit, and why?"
+  - type: textarea
+    id: best
+    attributes:
+      label: "What was the best part?"
+  - type: dropdown
+    id: again
+    attributes:
+      label: "Would you play it again?"
+      options:
+        - "Yes"
+        - "Maybe, if something changed"
+        - "No"

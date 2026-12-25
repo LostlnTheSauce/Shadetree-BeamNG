@@ -1,0 +1,25 @@
+{
+ "stg_shopprint140": {
+  "name": "stg_shopprint140",
+  "mapTo": "stg_shopprint140",
+  "version": 1.5,
+  "doubleSided": true,
+  "Stages": [
+   {
+    "baseColorMap": "/art/shapes/shadetree_grant/shop140.color.png",
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.68,
+    "metallicFactor": 0.08
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ }
+}

@@ -1,0 +1,296 @@
+{
+ "stg6cluster": {
+  "slotType": "stg6cluster",
+  "information": {
+   "name": "Road & Track eight-gauge panel",
+   "authors": "Shadetree",
+   "value": 435
+  },
+  "flexbodies": [
+   [
+    "mesh",
+    "[group]:"
+   ],
+   [
+    "stg6_faceoil",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ],
+   [
+    "stg6_facewater",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ],
+   [
+    "stg6_facetemp",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ],
+   [
+    "stg6_faceboost",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ],
+   [
+    "stg6_faceafr",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ],
+   [
+    "stg6_facevolt",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ],
+   [
+    "stg6_facefuel",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ],
+   [
+    "stg6_facetrans",
+    [
+     "barstow_interior",
+     "barstow_body"
+    ]
+   ]
+  ],
+  "props": [
+   [
+    "func",
+    "mesh",
+    "idRef:",
+    "idX:",
+    "idY:",
+    "baseRotation",
+    "rotation",
+    "translation",
+    "min",
+    "max",
+    "offset",
+    "multiplier"
+   ],
+   [
+    "stg6oil",
+    "stg6_tickoil",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ],
+   [
+    "stg6water",
+    "stg6_tickwater",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ],
+   [
+    "stg6temp",
+    "stg6_ticktemp",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ],
+   [
+    "stg6boost",
+    "stg6_tickboost",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ],
+   [
+    "stg6afr",
+    "stg6_tickafr",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ],
+   [
+    "stg6volt",
+    "stg6_tickvolt",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ],
+   [
+    "stg6fuel",
+    "stg6_tickfuel",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ],
+   [
+    "stg6trans",
+    "stg6_ticktrans",
+    "b2l",
+    "b2r",
+    "b11l",
+    {
+     "x": -9,
+     "y": 0,
+     "z": 180
+    },
+    {
+     "x": 0,
+     "y": -240,
+     "z": 0
+    },
+    {
+     "x": 0,
+     "y": 0,
+     "z": 0
+    },
+    0,
+    1,
+    -0.5,
+    1
+   ]
+  ]
+ }
+}

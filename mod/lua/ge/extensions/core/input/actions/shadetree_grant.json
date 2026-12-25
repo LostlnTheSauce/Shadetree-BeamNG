@@ -1,0 +1,386 @@
+{
+  "stg353_toggle": {
+    "cat": "gameplay",
+    "order": 320,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.toggle() end",
+    "title": "Shadetree / Open or close workshop",
+    "desc": "Parked Barstow 353 workshop prototype"
+  },
+  "stg353_loosen": {
+    "cat": "gameplay",
+    "order": 321,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.start(-1) end",
+    "title": "Shadetree / Loosen or rotate left",
+    "desc": "Parked Barstow 353 workshop prototype",
+    "onUp": "if shadetree_workshop then shadetree_workshop.stop(-1) end"
+  },
+  "stg353_tighten": {
+    "cat": "gameplay",
+    "order": 322,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.start(1) end",
+    "title": "Shadetree / Tighten or rotate right",
+    "desc": "Parked Barstow 353 workshop prototype",
+    "onUp": "if shadetree_workshop then shadetree_workshop.stop(1) end"
+  },
+  "stg353_use": {
+    "cat": "gameplay",
+    "order": 323,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.action(0) end",
+    "onUp": "if shadetree_workshop then shadetree_workshop.releaseUse() end",
+    "title": "Shadetree / Pick up, place or fit",
+    "desc": "Parked Barstow 353 workshop prototype"
+  },
+  "stg353_socket": {
+    "desc": "Barstow 353 workshop",
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "title": "Shadetree / Cycle socket or jet",
+    "onDown": "if shadetree_workshop then shadetree_workshop.action(2) end",
+    "order": 326
+  },
+  "stg353_reach": {
+    "desc": "Barstow 353 workshop",
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "title": "Shadetree / Cycle reach",
+    "onDown": "if shadetree_workshop then shadetree_workshop.action(3) end",
+    "order": 327
+  },
+  "stg353_timer": {
+    "cat": "gameplay",
+    "order": 328,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.timer() end",
+    "title": "Shadetree / Arm or cancel timer",
+    "desc": "Stop in a workshop car to arm a rolling quarter-mile test"
+  },
+  "stg353_garage": {
+    "cat": "gameplay",
+    "order": 329,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.toggle(true) end",
+    "title": "Shadetree / Open garage bay",
+    "desc": "Parked Barstow 353 workshop prototype"
+  },
+  "stg353_pin": {
+    "cat": "gameplay",
+    "order": 330,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.pin() end",
+    "title": "Shadetree / Pin or unpin garage",
+    "desc": "Keep this garage on this map after driving away"
+  },
+  "stg353_ignition": {
+    "cat": "gameplay",
+    "order": 330,
+    "ctx": "tlua",
+    "title": "Shadetree / Ignition work",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.ignition() end"
+  },
+  "stg353_inspect": {
+    "cat": "gameplay",
+    "order": 331,
+    "ctx": "tlua",
+    "title": "Shadetree / Inspect on foot",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.inspect() end"
+  },
+  "stg353_light": {
+    "cat": "gameplay",
+    "order": 332,
+    "ctx": "tlua",
+    "title": "Shadetree / Timing light",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.light() end"
+  },
+  "stg353_door": {
+    "cat": "gameplay",
+    "order": 333,
+    "ctx": "tlua",
+    "title": "Shadetree / Garage door",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.door() end"
+  },
+  "stg353_lift": {
+    "cat": "gameplay",
+    "order": 334,
+    "ctx": "tlua",
+    "title": "Shadetree / Hoist or stand",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.lift() end"
+  },
+  "stg353_pick": {
+    "cat": "gameplay",
+    "order": 335,
+    "ctx": "tlua",
+    "title": "Shadetree / Use part with mouse",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if not (shadetree_controls800 and shadetree_controls800.viewMouse111 and shadetree_controls800.viewMouse111('tight',1)) then if shadetree_workshop then shadetree_workshop.action(0) end end",
+    "onUp": "if not (shadetree_controls800 and shadetree_controls800.viewMouse111 and shadetree_controls800.viewMouse111('tight',0)) then if shadetree_workshop then shadetree_workshop.releaseUse() end end"
+  },
+  "stg353_zoom": {
+    "cat": "gameplay",
+    "order": 336,
+    "ctx": "tlua",
+    "title": "Shadetree / Work menu",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if not (shadetree_controls800 and shadetree_controls800.viewMouse111 and shadetree_controls800.viewMouse111('loose',1)) then if shadetree_workshop then shadetree_workshop.toolbox() end end",
+    "onUp": "if not (shadetree_controls800 and shadetree_controls800.viewMouse111 and shadetree_controls800.viewMouse111('loose',0)) then  end"
+  },
+  "stg353_wheel": {
+    "isCentered": true,
+    "cat": "gameplay",
+    "order": 337,
+    "ctx": "tlua",
+    "title": "Shadetree / Turn with mouse wheel",
+    "desc": "Barstow 353 workshop",
+    "onChange": "if shadetree_workshop then shadetree_workshop.wheel(VALUE) end"
+  },
+  "stg353_service": {
+    "cat": "gameplay",
+    "order": 338,
+    "ctx": "tlua",
+    "title": "Shadetree / Engine service",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.service() end"
+  },
+  "stg353_rotate": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Rotate engine stand",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.rotate() end"
+  },
+  "stg353_surgery": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Top end",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.surgery() end"
+  },
+  "stg353_catalog": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Speed shop",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.catalog() end"
+  },
+  "stg353_manual": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Service manual",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.manual() end"
+  },
+  "stg353_shortblock": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Shortblock",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.shortblock() end"
+  },
+  "stg353_tool": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Tool",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.tool() end"
+  },
+  "stg353_orbit": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Orbit",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.orbit() end"
+  },
+  "stg353_gauges": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Gauges",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.gauges() end"
+  },
+  "stg353_focus": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Focus",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('focus',0) end"
+  },
+  "stg353_reset": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Reset",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('reset',0) end"
+  },
+  "stg353_yaw1": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Yaw1",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('yaw',-1) end"
+  },
+  "stg353_yaw2": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Yaw2",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('yaw',1) end"
+  },
+  "stg353_pitch1": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Pitch1",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('pitch',-1) end"
+  },
+  "stg353_pitch2": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Pitch2",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('pitch',1) end"
+  },
+  "stg353_pan1": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Pan1",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('pan',-1) end"
+  },
+  "stg353_pan2": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Pan2",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('pan',1) end"
+  },
+  "stg353_slide1": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Slide1",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('slide',-1) end"
+  },
+  "stg353_slide2": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Slide2",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('slide',1) end"
+  },
+  "stg353_zoom1": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Zoom1",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('zoom',-1) end"
+  },
+  "stg353_zoom2": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Zoom2",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.adjust('zoom',1) end"
+  },
+  "stg353_measure": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Measure engine",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.measure() end"
+  },
+  "stg353_walls": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Toggle pinned garage walls",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.walls() end"
+  },
+  "stg353_rollers": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Chassis dyno",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_rollers then shadetree_rollers.toggle() end"
+  },
+  "stg353_diagnose": {
+    "cat": "gameplay",
+    "order": 339,
+    "ctx": "tlua",
+    "title": "Shadetree / Test equipment",
+    "desc": "353 engine shop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.instruments() end"
+  },
+  "stg353_spray": {
+    "cat": "gameplay",
+    "order": 387,
+    "ctx": "tlua",
+    "title": "Shadetree / Wet nitrous",
+    "desc": "Hold at full throttle with the wet kit armed.",
+    "onDown": "if shadetree_performance then shadetree_performance.spray(true) end",
+    "onUp": "if shadetree_performance then shadetree_performance.spray(false) end"
+  },
+  "stg353_workmenu": {
+    "cat": "gameplay",
+    "order": 386,
+    "ctx": "tlua",
+    "title": "Shadetree / Work menu",
+    "desc": "Barstow 353 workshop",
+    "onDown": "if shadetree_workshop then shadetree_workshop.toolbox() end"
+  },
+  "stg700_assist": {
+    "cat": "gameplay",
+    "order": 397,
+    "ctx": "tlua",
+    "onDown": "if shadetree_workshop then shadetree_workshop.roadside() end",
+    "title": "Shadetree / Call a flatbed",
+    "desc": "Park your project and press twice to return to your pinned garage. Damage stays."
+  },
+  "stg120_launchMode": {
+    "cat": "vehicle",
+    "order": 400,
+    "ctx": "vlua",
+    "onDown": "if stgRace120 then stgRace120.cycle() end",
+    "title": "Shadetree / Launch mode",
+    "desc": "Cycle Off, Burnout or Launch"
+  },
+  "stg120_launch": {
+    "cat": "vehicle",
+    "order": 401,
+    "ctx": "vlua",
+    "onDown": "if stgRace120 then stgRace120.hold(true) end",
+    "onUp": "if stgRace120 then stgRace120.hold(false) end",
+    "title": "Shadetree / Launch",
+    "desc": "Hold to stage. Release to launch."
+  }
+}

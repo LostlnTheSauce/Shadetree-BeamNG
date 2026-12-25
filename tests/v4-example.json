@@ -1,0 +1,49 @@
+{
+  "bolts": [
+    3,
+    3,
+    3,
+    3
+  ],
+  "distance": 0.62,
+  "floor": {},
+  "loc": {
+    "base": 0,
+    "carb": 0,
+    "filter": 0,
+    "lid": 0,
+    "nut": 0,
+    "ratchet": 2,
+    "sport": 7
+  },
+  "owned": {
+    "carb": {
+      "condition": 100,
+      "jet": 2,
+      "serial": "F-0353"
+    },
+    "sport": {
+      "condition": 87,
+      "jet": 3,
+      "serial": "S-0500"
+    }
+  },
+  "schema": 4,
+  "socket": 1,
+  "wing": 3,
+  "yaw": {
+    "base": 0,
+    "carb": 0,
+    "filter": 0.375,
+    "lid": 0,
+    "nut": 0,
+    "ratchet": 0,
+    "sport": 0
+  },
+  "links": {
+    "fuel": true,
+    "throttle": true,
+    "pump": true,
+    "vacuum": true
+  }
+}

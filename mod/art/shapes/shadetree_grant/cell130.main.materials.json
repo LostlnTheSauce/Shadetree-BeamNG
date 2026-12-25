@@ -1,0 +1,77 @@
+{
+ "stg_yellow130": {
+  "name": "stg_yellow130",
+  "mapTo": "stg_yellow130",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.91,
+     0.47,
+     0.023,
+     1
+    ],
+    "metallicFactor": 0.22,
+    "roughnessFactor": 0.34
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ },
+ "stg_green130": {
+  "name": "stg_green130",
+  "mapTo": "stg_green130",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.12,
+     0.86,
+     0.26,
+     1
+    ],
+    "metallicFactor": 0.22,
+    "roughnessFactor": 0.34,
+    "emissive": true,
+    "emissiveFactor": [
+     0.192,
+     1.3760000000000001,
+     0.41600000000000004
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ },
+ "stg_amber130": {
+  "name": "stg_amber130",
+  "mapTo": "stg_amber130",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.34,
+     0.012,
+     1
+    ],
+    "metallicFactor": 0.22,
+    "roughnessFactor": 0.34,
+    "emissive": true,
+    "emissiveFactor": [
+     1.6,
+     0.544,
+     0.019200000000000002
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ }
+}

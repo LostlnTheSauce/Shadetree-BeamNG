@@ -1,0 +1,321 @@
+{
+  "barstow_shock_R_stg130": {
+    "information": {
+      "authors": "Shadetree",
+      "name": "Lake adjustable rear dampers",
+      "value": 369
+    },
+    "slotType": "barstow_shock_R",
+    "variables": [
+      [
+        "name",
+        "type",
+        "unit",
+        "category",
+        "default",
+        "min",
+        "max",
+        "title",
+        "description"
+      ],
+      [
+        "$damp_bump_R",
+        "range",
+        "N/m/s",
+        "Suspension",
+        3000,
+        500,
+        7500,
+        "Rear compression",
+        "Low speed damping",
+        {
+          "stepDis": 100
+        }
+      ],
+      [
+        "$damp_rebound_R",
+        "range",
+        "N/m/s",
+        "Suspension",
+        7000,
+        500,
+        15000,
+        "Rear rebound",
+        "Low speed damping",
+        {
+          "stepDis": 100
+        }
+      ]
+    ],
+    "flexbodies": [
+      [
+        "mesh",
+        "[group]:",
+        "nonFlexMaterials"
+      ],
+      [
+        "barstow_shock_R",
+        [
+          "barstow_shock_R"
+        ]
+      ]
+    ],
+    "beams": [
+      [
+        "id1:",
+        "id2:"
+      ],
+      [
+        "axshl",
+        "b6ll",
+        {
+          "beamType": "|BOUNDED",
+          "beamLongBound": 1,
+          "beamShortBound": 1,
+          "beamSpring": 0,
+          "beamDamp": "$damp_bump_R",
+          "beamDampFast": "$=$damp_bump_R*0.55",
+          "beamDampRebound": "$damp_rebound_R",
+          "beamDampReboundFast": "$=$damp_rebound_R*0.55",
+          "beamDampVelocitySplit": 0.32,
+          "dampCutoffHz": 450,
+          "beamLimitSpring": 0,
+          "beamLimitDamp": 0,
+          "beamDeform": 14000,
+          "beamStrength": 132000
+        }
+      ],
+      [
+        "axshl",
+        "b6ll",
+        {
+          "beamType": "|BOUNDED",
+          "beamSpring": 0,
+          "beamDamp": 0,
+          "beamLimitSpring": 245000,
+          "beamLimitDamp": 4400,
+          "longBoundRange": 0.08,
+          "shortBoundRange": 0.09,
+          "boundZone": 0.04,
+          "beamLimitDampRebound": 0,
+          "dampCutoffHz": 450,
+          "beamDeform": 16000,
+          "beamStrength": 135000
+        }
+      ],
+      [
+        "axshr",
+        "b6rr",
+        {
+          "beamType": "|BOUNDED",
+          "beamLongBound": 1,
+          "beamShortBound": 1,
+          "beamSpring": 0,
+          "beamDamp": "$damp_bump_R",
+          "beamDampFast": "$=$damp_bump_R*0.55",
+          "beamDampRebound": "$damp_rebound_R",
+          "beamDampReboundFast": "$=$damp_rebound_R*0.55",
+          "beamDampVelocitySplit": 0.32,
+          "dampCutoffHz": 450,
+          "beamLimitSpring": 0,
+          "beamLimitDamp": 0,
+          "beamDeform": 14000,
+          "beamStrength": 132000
+        }
+      ],
+      [
+        "axshr",
+        "b6rr",
+        {
+          "beamType": "|BOUNDED",
+          "beamSpring": 0,
+          "beamDamp": 0,
+          "beamLimitSpring": 245000,
+          "beamLimitDamp": 4400,
+          "longBoundRange": 0.08,
+          "shortBoundRange": 0.09,
+          "boundZone": 0.04,
+          "beamLimitDampRebound": 0,
+          "dampCutoffHz": 450,
+          "beamDeform": 16000,
+          "beamStrength": 135000
+        }
+      ]
+    ]
+  },
+  "barstow_shock_R_ladder130": {
+    "information": {
+      "authors": "Shadetree",
+      "name": "Lake ladder damper pair",
+      "value": 739
+    },
+    "slotType": "barstow_shock_R",
+    "variables": [
+      [
+        "name",
+        "type",
+        "unit",
+        "category",
+        "default",
+        "min",
+        "max",
+        "title",
+        "description"
+      ],
+      [
+        "$damp_bump_R",
+        "range",
+        "N/m/s",
+        "Suspension",
+        3000,
+        500,
+        7500,
+        "Rear compression",
+        "Low speed damping",
+        {
+          "stepDis": 100
+        }
+      ],
+      [
+        "$damp_rebound_R",
+        "range",
+        "N/m/s",
+        "Suspension",
+        7000,
+        500,
+        15000,
+        "Rear rebound",
+        "Low speed damping",
+        {
+          "stepDis": 100
+        }
+      ]
+    ],
+    "flexbodies": [
+      [
+        "mesh",
+        "[group]:",
+        "nonFlexMaterials"
+      ],
+      [
+        "barstow_shock_R",
+        [
+          "barstow_shock_R"
+        ]
+      ],
+      [
+        "stg_ladder130",
+        [
+          "barstow_axle_R",
+          "barstow_leaf_R"
+        ]
+      ]
+    ],
+    "beams": [
+      [
+        "id1:",
+        "id2:"
+      ],
+      [
+        "axshl",
+        "b6ll",
+        {
+          "beamType": "|BOUNDED",
+          "beamLongBound": 1,
+          "beamShortBound": 1,
+          "beamSpring": 0,
+          "beamDamp": "$damp_bump_R",
+          "beamDampFast": "$=$damp_bump_R*0.55",
+          "beamDampRebound": "$damp_rebound_R",
+          "beamDampReboundFast": "$=$damp_rebound_R*0.55",
+          "beamDampVelocitySplit": 0.32,
+          "dampCutoffHz": 450,
+          "beamLimitSpring": 0,
+          "beamLimitDamp": 0,
+          "beamDeform": 14000,
+          "beamStrength": 132000
+        }
+      ],
+      [
+        "axshl",
+        "b6ll",
+        {
+          "beamType": "|BOUNDED",
+          "beamSpring": 0,
+          "beamDamp": 0,
+          "beamLimitSpring": 245000,
+          "beamLimitDamp": 4400,
+          "longBoundRange": 0.08,
+          "shortBoundRange": 0.09,
+          "boundZone": 0.04,
+          "beamLimitDampRebound": 0,
+          "dampCutoffHz": 450,
+          "beamDeform": 16000,
+          "beamStrength": 135000
+        }
+      ],
+      [
+        "rx1l",
+        "ax2l",
+        {
+          "beamType": "|NORMAL",
+          "beamSpring": 235000,
+          "beamDamp": 410,
+          "beamPrecompression": 1,
+          "beamDeform": 27000,
+          "beamStrength": 70000
+        }
+      ],
+      [
+        "axshr",
+        "b6rr",
+        {
+          "beamType": "|BOUNDED",
+          "beamLongBound": 1,
+          "beamShortBound": 1,
+          "beamSpring": 0,
+          "beamDamp": "$damp_bump_R",
+          "beamDampFast": "$=$damp_bump_R*0.55",
+          "beamDampRebound": "$damp_rebound_R",
+          "beamDampReboundFast": "$=$damp_rebound_R*0.55",
+          "beamDampVelocitySplit": 0.32,
+          "dampCutoffHz": 450,
+          "beamLimitSpring": 0,
+          "beamLimitDamp": 0,
+          "beamDeform": 14000,
+          "beamStrength": 132000
+        }
+      ],
+      [
+        "axshr",
+        "b6rr",
+        {
+          "beamType": "|BOUNDED",
+          "beamSpring": 0,
+          "beamDamp": 0,
+          "beamLimitSpring": 245000,
+          "beamLimitDamp": 4400,
+          "longBoundRange": 0.08,
+          "shortBoundRange": 0.09,
+          "boundZone": 0.04,
+          "beamLimitDampRebound": 0,
+          "dampCutoffHz": 450,
+          "beamDeform": 16000,
+          "beamStrength": 135000
+        }
+      ],
+      [
+        "rx1r",
+        "ax2r",
+        {
+          "beamType": "|NORMAL",
+          "beamSpring": 235000,
+          "beamDamp": 410,
+          "beamPrecompression": 1,
+          "beamDeform": 27000,
+          "beamStrength": 70000
+        }
+      ]
+    ]
+  }
+}

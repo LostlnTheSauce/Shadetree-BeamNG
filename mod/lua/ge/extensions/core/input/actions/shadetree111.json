@@ -1,0 +1,22 @@
+{
+  "stg111_cycle": {
+    "isCentered": true,
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 501,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Change wrench or socket size",
+    "desc": "Scroll up for a larger size and down for a smaller size.",
+    "onChange": "if shadetree_controls800 then shadetree_controls800.input('sizeWheel',VALUE) end"
+  },
+  "stg111_use": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 502,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Use while leaning",
+    "desc": "Use while holding Alt to lean or inspect",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('use',1) end",
+    "onUp": "if shadetree_controls800 then shadetree_controls800.input('use',0) end"
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "bindings": [
+    {
+      "control": "ctrl shift h",
+      "action": "stg353_toggle"
+    },
+    {
+      "control": "u",
+      "action": "stg353_loosen"
+    },
+    {
+      "control": "o",
+      "action": "stg353_tighten"
+    },
+    {
+      "control": "k",
+      "action": "stg353_use"
+    },
+    {
+      "control": "i",
+      "action": "stg353_socket"
+    },
+    {
+      "control": "y",
+      "action": "stg353_reach"
+    },
+    {
+      "control": "ctrl shift j",
+      "action": "stg353_timer"
+    },
+    {
+      "action": "stg353_garage",
+      "control": "ctrl shift g"
+    },
+    {
+      "action": "stg353_pin",
+      "control": "ctrl shift p"
+    },
+    {
+      "action": "stg353_ignition",
+      "control": "ctrl shift i"
+    },
+    {
+      "action": "stg353_inspect",
+      "control": "ctrl shift z"
+    },
+    {
+      "action": "stg353_light",
+      "control": "ctrl shift l"
+    },
+    {
+      "action": "stg353_door",
+      "control": "ctrl shift d"
+    },
+    {
+      "action": "stg353_lift",
+      "control": "ctrl shift e"
+    },
+    {
+      "action": "stg353_service",
+      "control": "ctrl shift v"
+    },
+    {
+      "action": "stg353_surgery",
+      "control": "ctrl shift t"
+    },
+    {
+      "action": "stg353_catalog",
+      "control": "ctrl shift b"
+    },
+    {
+      "action": "stg353_manual",
+      "control": "ctrl shift m"
+    },
+    {
+      "action": "stg353_shortblock",
+      "control": "ctrl shift n"
+    },
+    {
+      "action": "stg353_tool",
+      "control": "ctrl shift a"
+    },
+    {
+      "action": "stg353_orbit",
+      "control": "ctrl shift f"
+    },
+    {
+      "action": "stg353_gauges",
+      "control": "ctrl shift x"
+    },
+    {
+      "action": "stg353_focus",
+      "control": "ctrl shift q"
+    },
+    {
+      "action": "stg353_yaw1",
+      "control": "ctrl left"
+    },
+    {
+      "action": "stg353_yaw2",
+      "control": "ctrl right"
+    },
+    {
+      "action": "stg353_pitch1",
+      "control": "ctrl down"
+    },
+    {
+      "action": "stg353_pitch2",
+      "control": "ctrl up"
+    },
+    {
+      "action": "stg353_slide1",
+      "control": "shift comma"
+    },
+    {
+      "action": "stg353_slide2",
+      "control": "shift period"
+    },
+    {
+      "action": "stg353_zoom1",
+      "control": "shift minus"
+    },
+    {
+      "action": "stg353_zoom2",
+      "control": "shift equals"
+    },
+    {
+      "action": "stg353_measure",
+      "control": "ctrl shift c"
+    },
+    {
+      "action": "stg353_walls",
+      "control": "ctrl shift y"
+    },
+    {
+      "action": "stg353_rollers",
+      "control": "alt k"
+    },
+    {
+      "action": "stg353_diagnose",
+      "control": "ctrl shift o"
+    },
+    {
+      "action": "stg353_spray",
+      "control": "alt b"
+    },
+    {
+      "action": "stg353_workmenu",
+      "control": "alt t"
+    },
+    {
+      "control": "alt y",
+      "action": "stg700_assist"
+    }
+  ]
+}

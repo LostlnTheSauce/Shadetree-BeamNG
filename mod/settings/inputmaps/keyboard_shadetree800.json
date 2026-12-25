@@ -1,0 +1,56 @@
+{
+  "bindings": [
+    {
+      "control": "ctrl shift f8",
+      "action": "stg800_launch"
+    },
+    {
+      "control": "shift p",
+      "action": "stg800_phone"
+    },
+    {
+      "control": "f1",
+      "action": "stg800_keys"
+    },
+    {
+      "control": "escape",
+      "action": "stg800_pause"
+    },
+    {
+      "control": "e",
+      "action": "stg800_use"
+    },
+    {
+      "control": "g",
+      "action": "stg800_store"
+    },
+    {
+      "control": "tab",
+      "action": "stg800_wheel"
+    },
+    {
+      "control": "alt g",
+      "action": "stg800_look"
+    },
+    {
+      "control": "q",
+      "action": "stg800_leanQuick"
+    },
+    {
+      "control": "w",
+      "action": "stg160_rollw"
+    },
+    {
+      "control": "a",
+      "action": "stg160_rolla"
+    },
+    {
+      "control": "s",
+      "action": "stg160_rolls"
+    },
+    {
+      "control": "d",
+      "action": "stg160_rolld"
+    }
+  ]
+}

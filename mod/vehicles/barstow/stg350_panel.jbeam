@@ -1,0 +1,17 @@
+{
+  "stg350_panel":{
+    "information":{"authors":"Shadetree","name":"Workshop panel carrier","value":0},
+    "slotType":"stg350_private",
+    "refNodes":[["ref:","back:","left:","up:"],["pc","pb","pl","pu"]],
+    "nodes":[
+      ["id","posX","posY","posZ"],
+      {"collision":false,"staticCollision":false,"selfCollision":false,"fixed":true,"nodeWeight":1},
+      ["pc",0,0,0],["pb",0,0.25,0],["pl",0.25,0,0],["pu",0,0,0.25]
+    ],
+    "beams":[
+      ["id1:","id2:"],
+      {"beamSpring":1000,"beamDamp":5},
+      ["pc","pl"],["pc","pu"],["pc","pb"],["pu","pl"],["pu","pb"],["pb","pl"]
+    ]
+  }
+}

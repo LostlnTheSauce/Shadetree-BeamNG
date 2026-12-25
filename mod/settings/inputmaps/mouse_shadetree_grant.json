@@ -1,0 +1,16 @@
+{
+  "bindings": [
+    {
+      "action": "stg353_pick",
+      "control": "alt button0"
+    },
+    {
+      "action": "stg353_zoom",
+      "control": "alt button1"
+    },
+    {
+      "action": "stg353_wheel",
+      "control": "shift zaxis"
+    }
+  ]
+}

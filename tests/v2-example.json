@@ -1,0 +1,29 @@
+{
+  "bolts": [
+    3,
+    3,
+    3,
+    3
+  ],
+  "distance": 0.62,
+  "floor": {},
+  "loc": {
+    "base": 0,
+    "carb": 0,
+    "filter": 0,
+    "lid": 0,
+    "nut": 0,
+    "ratchet": 2
+  },
+  "schema": 2,
+  "socket": 1,
+  "wing": 3,
+  "yaw": {
+    "base": 0,
+    "carb": 0,
+    "filter": 0.375,
+    "lid": 0,
+    "nut": 0,
+    "ratchet": 0
+  }
+}

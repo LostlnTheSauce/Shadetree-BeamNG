@@ -1,0 +1,102 @@
+{
+  "stg1000_bigger": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 414,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Larger size",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('bigger',1) end"
+  },
+  "stg1000_smaller": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 415,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Smaller size",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('smaller',1) end"
+  },
+  "stg1000_hands": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 416,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Hands",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('hands',1) end"
+  },
+  "stg1000_combo": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 417,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Combination wrench",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('combo',1) end"
+  },
+  "stg1000_torque": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 418,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Torque wrench",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('torque',1) end"
+  },
+  "stg1000_drop": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 420,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Drop held",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('drop',1) end"
+  },
+  "stg1000_lean": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 431,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Toggle lean over engine",
+    "desc": "Press near a fender to lean in. Press again or walk away to stand up.",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('lean',1) end"
+  },
+  "stg1000_inspect": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 432,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Inspect fasteners",
+    "desc": "Hold while on foot",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('inspect',1) end",
+    "onUp": "if shadetree_controls800 then shadetree_controls800.input('inspect',0) end"
+  },
+  "stg1000_nextTool": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 433,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Cycle owned tools",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('nextTool',1) end"
+  },
+  "stg1000_nmDown": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 434,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Lower torque setting",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('nmDown',1) end"
+  },
+  "stg1000_nmUp": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 435,
+    "actionMap": "STGHands",
+    "title": "Shadetree / Raise torque setting",
+    "desc": "Shadetree sessions only",
+    "onDown": "if shadetree_controls800 then shadetree_controls800.input('nmUp',1) end"
+  }
+}

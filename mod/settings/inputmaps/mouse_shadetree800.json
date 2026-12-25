@@ -1,0 +1,16 @@
+{
+  "bindings": [
+    {
+      "control": "button0",
+      "action": "stg800_tight"
+    },
+    {
+      "control": "button1",
+      "action": "stg800_loose"
+    },
+    {
+      "control": "zaxis",
+      "action": "stg800_cycle"
+    }
+  ]
+}

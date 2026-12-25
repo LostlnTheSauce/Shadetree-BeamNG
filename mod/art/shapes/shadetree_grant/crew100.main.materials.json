@@ -1,0 +1,170 @@
+{
+ "stg_skin100": {
+  "name": "stg_skin100",
+  "mapTo": "stg_skin100",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.42,
+     0.235,
+     0.15,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.62
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_hair100": {
+  "name": "stg_hair100",
+  "mapTo": "stg_hair100",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.035,
+     0.022,
+     0.014,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.7
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_cover100a": {
+  "name": "stg_cover100a",
+  "mapTo": "stg_cover100a",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2,
+     0.03,
+     0.022,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.86
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_cover100b": {
+  "name": "stg_cover100b",
+  "mapTo": "stg_cover100b",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.03,
+     0.065,
+     0.17,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.86
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_cover100c": {
+  "name": "stg_cover100c",
+  "mapTo": "stg_cover100c",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.055,
+     0.105,
+     0.05,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.86
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_boot100": {
+  "name": "stg_boot100",
+  "mapTo": "stg_boot100",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.045,
+     0.026,
+     0.015,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.6
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_glove100": {
+  "name": "stg_glove100",
+  "mapTo": "stg_glove100",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.215,
+     0.12,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.85
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_sole100": {
+  "name": "stg_sole100",
+  "mapTo": "stg_sole100",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.012,
+     0.012,
+     0.012,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

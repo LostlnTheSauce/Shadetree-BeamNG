@@ -1,0 +1,7 @@
+# Keep the packaged game files byte-identical on Windows and Unix.
+mod/** -text
+*.blend binary
+*.dae binary
+*.png binary
+*.jpg binary
+*.wav binary

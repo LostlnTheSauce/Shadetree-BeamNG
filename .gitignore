@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+/dist/
+/beamng
+*.zip
+*.log
+*.blend[0-9]*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Saves can hold names and addresses
+shadetree_800_*.json

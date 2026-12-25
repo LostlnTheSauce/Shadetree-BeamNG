@@ -1,0 +1,8 @@
+{
+  "bindings": [
+    {
+      "control": "alt zaxis",
+      "action": "stg111_cycle"
+    }
+  ]
+}

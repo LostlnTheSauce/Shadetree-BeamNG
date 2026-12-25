@@ -1,0 +1,25 @@
+{
+ "stg_shopprint155": {
+  "name": "stg_shopprint155",
+  "mapTo": "stg_shopprint155",
+  "version": 1.5,
+  "doubleSided": true,
+  "Stages": [
+   {
+    "baseColorMap": "/art/shapes/shadetree_grant/shop155.color.png",
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "roughnessFactor": 0.68,
+    "metallicFactor": 0.08
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ }
+}

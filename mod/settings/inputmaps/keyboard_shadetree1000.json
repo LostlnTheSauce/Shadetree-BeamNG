@@ -1,0 +1,48 @@
+{
+  "bindings": [
+    {
+      "control": "alt rbracket",
+      "action": "stg1000_bigger"
+    },
+    {
+      "control": "alt lbracket",
+      "action": "stg1000_smaller"
+    },
+    {
+      "control": "alt h",
+      "action": "stg1000_hands"
+    },
+    {
+      "control": "alt c",
+      "action": "stg1000_combo"
+    },
+    {
+      "control": "alt v",
+      "action": "stg1000_torque"
+    },
+    {
+      "control": "alt x",
+      "action": "stg1000_drop"
+    },
+    {
+      "control": "alt j",
+      "action": "stg1000_lean"
+    },
+    {
+      "control": "alt i",
+      "action": "stg1000_inspect"
+    },
+    {
+      "control": "alt r",
+      "action": "stg1000_nextTool"
+    },
+    {
+      "control": "alt n",
+      "action": "stg1000_nmDown"
+    },
+    {
+      "control": "alt m",
+      "action": "stg1000_nmUp"
+    }
+  ]
+}
