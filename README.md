@@ -10,6 +10,33 @@ You get a home garage on West Coast USA and a Gavril Barstow. You take real part
 
 ![Starting From Scratch: a bare block and shelves full of parts](docs/images/welcome.jpg)
 
+## What it is
+
+Shadetree is about owning one old car and doing the work yourself. You build the engine, find out why it runs badly, fix it, tune it, and race it. When something goes wrong, you get what you can see, hear and measure. Working out the cause is up to you.
+
+You don't need to know engines to start. **From Scratch** has step-by-step help, and there's a shop manual next to the laptop.
+
+### Three ways to start
+
+| Start | What you get |
+|---|---|
+| **From Scratch** (recommended) | A bare engine block and every stock part. Build the V8, put it in the car and hear it start for the first time. You learn where everything goes, which helps a lot when you have to take it apart later. |
+| **Rough Runner** | A car that runs, badly. It smokes, it stumbles and it's slow. Find out why. |
+| **Left Out Back** | Uncle Vic's Barstow, which has sat behind the shop for nine years. Get it running again. |
+
+### How deep it goes
+
+- **The engine comes apart down to the bare block.** Crank, bearings, rods, pistons, rings, cam, lifters, pushrods, rockers, valves, springs and gaskets are separate parts. You choose the tool and the size, and turn the bolts yourself.
+- **Wear is tracked part by part.** Each cylinder has its own rings, piston, rod bearing, valve seats, springs, plug and lifters. One bad cylinder can hide among seven good ones.
+- **You diagnose it like a real car.** Read the spark plugs, look at the smoke, check the dipstick and compare how far the rockers move. There's a compression tester, leak-down tester, vacuum gauge, fuel pressure gauge, multimeter, stethoscope and timing light.
+- **Causes have effects.** A clogged fuel filter can make the engine run lean, and running lean hurts pistons. Over-revving can bend pushrods. Keep driving on a small problem and it can become a big one.
+- **Tuning is hands-on.** Turn the carb's mixture screws, change jets, and loosen the distributor to set the timing. Then see on the dyno what you gained or lost. A big cam really does give up low-end power.
+- **Lots of ways to build it.** Carbs, intakes, cams, heads and exhaust, plus fuel injection, turbos, a blower and nitrous.
+- **The rest of the car counts too.** Wheels, hubs, brakes, axle, gearbox and body panels come off. Use the jack and stands, the creeper or a lift. Crash it, and you have bodywork to do.
+- **There's a town outside.** Buy parts and project cars on the laptop, pull used parts at the junkyard, and race at Alder drag strip against rivals who show up in real cars.
+
+The numbers are made for the game. Please don't build a real engine from them.
+
 ## Install
 
 1. Go to the **Releases** page of this project and download **`shadetree.zip`**. Don't unzip it. (Skip the "Source code" downloads: those are for people changing the mod.)
@@ -27,7 +54,7 @@ Made for BeamNG.drive 0.40. The first start takes longer while BeamNG prepares t
 2. You're in front of a bare engine block on a blue stand. Look at the silver crossbar and press **E** to flip it over.
 3. Press **Esc** if you want to see the next step.
 
-Rather start with a car that runs, badly? Pick **Rough Runner** and work out what's wrong with it.
+Building it first makes the other two starts easier, because you'll know what you're looking at.
 
 ## Controls
 

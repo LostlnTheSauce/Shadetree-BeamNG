@@ -138,6 +138,8 @@ export function welcome800(root,scope,safe){
  const launch=()=>{music(true);window.bngApi.engineLua("if shadetree_mode800 then shadetree_mode800.menu() end")}
  scope.$on('MainMenuButtons',(_,add)=>add({title:"Shadetree",iconId:"garage",action:launch}))
  const btn=(a,s,on=false,extra="")=>'<button data-s8="'+a+'" class="'+(on?'go':'')+'" '+extra+'>'+s+'</button>'
+ // Starts offered under New game, in order. The rest still load from saves; add an id to bring one back.
+ const STARTS113=[10,5,8]
  const DISCORD112='https://discord.gg/3tEN8eZKkC'
  const list=x=>Array.isArray(x)?x:[]
  const pics=[0,1,3,4,2,9,5,6,9,0,10]
@@ -459,7 +461,7 @@ let musicCtx,track,beat=0
   if(v==='title'){
    const last=list(p.saves).find(s=>s.id===p.last&&s.ok)||list(p.saves).find(s=>s.ok&&!s.friend)
    body='<div><h1>SHADETREE</h1><div class="sub"><i class="stripe"></i>WELCOME HOME</div><nav>'+
-    (last?btn('load-'+last.id,'Continue <span>›</span>',true):'')+btn('new','New game <span>›</span>',!last)+btn('load','Load game')+btn('sandbox','Sandbox')+btn('crew','Multiplayer')+btn('settings','Settings')+btn('discord112','Get help on Discord <small style="margin-left:auto;color:inherit;font-size:.66em;text-transform:none;letter-spacing:0">'+DISCORD112.slice(8)+'</small>')+btn('back','Return to BeamNG')+'</nav></div>'
+    (last?btn('load-'+last.id,'Continue <span>›</span>',true):'')+btn('new','New game <span>›</span>',!last)+btn('load','Load game')+btn('crew','Multiplayer')+btn('settings','Settings')+btn('discord112','Get help on Discord <small style="margin-left:auto;color:inherit;font-size:.66em;text-transform:none;letter-spacing:0">'+DISCORD112.slice(8)+'</small>')+btn('back','Return to BeamNG')+'</nav></div>'
    if(last){
     const shot=last.thumbnail?last.thumbnail+'?v='+last.updated:img(pics[last.story])
     body+='<div class="recent"><img class="thumb" style="height:5em;width:8.9em" src="'+safe(shot)+'" data-fallback="'+img(pics[last.story])+'"><div><small>Day '+Number(last.day)+' &nbsp; / &nbsp; '+safe(last.player)+'</small><strong>'+safe(last.name)+'</strong><span>'+safe(last.project)+'</span></div></div>'
@@ -467,7 +469,7 @@ let musicCtx,track,beat=0
    foot=last?safe(last.name)+' &nbsp; / &nbsp; '+safe(last.time):'ALDER MOTOR WORKS'
   }else if(v==='new'||v==='sandbox'){
    const s=story();bg=pics[s.id];title=v==='new'?'NEW CAREER':'SANDBOX'
-   body='<div class="board"><div class="scroll">'+list(p.stories).filter(t=>t.id!==1&&([6,7].includes(t.id)===(v==="sandbox"))).sort((a,b)=>[10,8,9,2,3,4,5,6,7].indexOf(a.id)-[10,8,9,2,3,4,5,6,7].indexOf(b.id)).map(t=>btn('story-'+t.id,'<img class="thumb" src="'+img(pics[t.id])+'">'+safe(t.name)+(t.id===10?'<small style="margin-left:auto;color:inherit;font-size:.66em">Recommended</small>':''),t.id===s.id)).join('')+'</div>'+
+   body='<div class="board"><div class="scroll">'+STARTS113.map(id=>list(p.stories).find(t=>t.id===id)).filter(Boolean).map(t=>btn('story-'+t.id,'<img class="thumb" src="'+img(pics[t.id])+'">'+safe(t.name)+(t.id===10?'<small style="margin-left:auto;color:inherit;font-size:.66em">Recommended</small>':''),t.id===s.id)).join('')+'</div>'+
     '<div class="panel"><small>'+(s.id===10?'First engine &nbsp; / &nbsp; All stock parts included':safe(s.kind))+'</small><h2>'+safe(s.name)+'</h2><p>'+safe(s.description)+'</p><div class="fields">'+
     [['player','Player','Driver'],['name','Garage','Alder Motor Works'],['cash','Starting cash',s.defaultCash??s.cash]].filter(x=>x[0]!=='cash'||v!=='sandbox').map(([k,l,d])=>'<div><label>'+l+'</label><input maxlength="30" data-field="'+k+'" value="'+safe(form[k]??d)+'"></div>').join('')+(s.flagship||+s.id===10?'<div><label>'+(s.flagship?'Difficulty':'Assembly')+'</label><div class="levels230">'+(s.flagship?['Relaxed','Standard','Hard']:['Standard','Hard']).map((n,i)=>{const value=i+(s.flagship?1:2);return '<button type="button" data-difficulty="'+value+'" aria-pressed="'+(Number(form.level||2)===value)+'">'+n+'</button>'}).join('')+'</div></div>':'')+'<div class="help230"><label>Workshop help</label><div class="levels230" role="group" aria-label="Workshop help">'+['Apprentice','Shadetree','Experienced'].map((n,i)=>'<button type="button" data-level="'+(i+1)+'" aria-pressed="'+(Number(form.help||initialHelp(s.id))===i+1)+'">'+n+'<span>'+['Step by step','Occasional tips','Minimal help'][i]+'</span></button>').join('')+'</div></div></div>'+btn("begin",v==="sandbox"?"Open sandbox →":"Begin career →",true)+'</div></div>'
   }
@@ -494,7 +496,7 @@ else if(v==='loading'){
   }else if(v==='crew'){
    title='MULTIPLAYER';bg=9;body=friends();foot='Everyone needs the same version of Shadetree &nbsp; / &nbsp; Up to 3 players'
   }else{body=more(v);title=v.toUpperCase()}
-  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.2</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
+  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.3</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
  }
  function action(k){
   if(k==='launch')return launch()
