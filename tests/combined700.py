@@ -62,12 +62,6 @@ local function claim(x,name)
  local ok,msg=C.buy(x,i,1)
  assert(ok,name.." "..tostring(msg))
 end
--- Difficulty needs a second press.
-local function level(x,i)
- assert(C.buy(x,i+1,2))
- local ok,msg=C.buy(x,i+1,2)
- assert(ok and x.business.career700.level==i,tostring(msg))
-end
 local function week(x) assert(K.skip(x,168));assert(C.progress(x),"weekly bill") end
 
 -- Storage ------------------------------------------------------------------
@@ -120,7 +114,7 @@ local function camOf(r) return CAMS[r.name:match("^(.-)   /") or ""] end
 local old=A.new()
 local snap=copy(old)
 assert(all(old))
-for app=1,4 do local r=C.rows(old,app);assert(#r==1 and r[1].action=="Unavailable") end
+for _,app in ipairs{1,3,4} do local r=C.rows(old,app);assert(#r==1 and r[1].action=="Unavailable") end
 assert(#Y.rows(old,1)==5 and #Y.rows(old,2)==2 and #Y.list(old)==4 and #Y.points(old,1)>8)
 assert(#T.rows(old,1)==6 and #M.rows(old,1)==6 and #M.rows(old,2)==7 and #M.rows(old,3)==8 and #H.rows(old,1)==3)
 assert(#O.rows(old,1)==11 and #O.rows(old,2)==1)
@@ -136,7 +130,7 @@ local ok,msg,sw=O.buy(g,10,1);assert(ok and not sw,msg)
 ok,msg,sw=O.buy(g,2,2);assert(ok and sw,msg)
 assert(g.vehicle600.bare and #g.business.motor600.cars==1)
 snap=copy(g)
-for app=1,4 do assert(C.rows(g,app)[1].action=="Unavailable") end
+for _,app in ipairs{1,3,4} do assert(C.rows(g,app)[1].action=="Unavailable") end
 for app=1,2 do assert(#Y.rows(g,app)>0 and #O.rows(g,app)>0) end
 assert(#T.rows(g,1)==6 and #H.rows(g,1)==3 and #M.rows(g,3)==8)
 assert(same(snap,g),"browsing wrote to a 0.6.0 garage")
@@ -170,16 +164,16 @@ for i=2,7 do
  files[slot(i)]=copy(s)
 end
 local p=S.payload()
-for i=1,7 do assert(p.rows[i].state=="resume" and p.rows[i].level==nil and not p.rows[i].flagship,"File 0"..i) end
+for i=1,7 do assert(p.rows[i].state=="resume" and not p.rows[i].flagship,"File 0"..i) end
 assert(p.rows[1].cash==g.business.cash and p.rows[8].state=="new" and p.rows[9].state=="new")
 print("ok   Files 01 to 07 resume beside the flagships")
 
--- 4. File 08 on Hard. Milestones and the loan follow the difficulty.
-assert(S.prepare(8,writeChecked,3))
+-- 4. File 08. Milestones, the loan and no rent.
+assert(S.prepare(8,writeChecked))
 local d=jsonReadFile(slot(8))
-assert(all(d) and d.business.career700.level==3 and d.business.cash==1800)
+assert(all(d) and d.business.cash==1800)
 snap=copy(d)
-for app=1,4 do assert(#C.rows(d,app)>0) end
+for _,app in ipairs{1,3,4} do assert(#C.rows(d,app)>0) end
 assert(#Y.rows(d,1)==5 and #T.rows(d,1)==6 and #M.rows(d,1)==6 and #H.rows(d,1)==3 and #O.rows(d,2)==1)
 assert(same(snap,d),"browsing wrote to File 08")
 d.systems.charge,d.systems.clog=100,0
@@ -187,36 +181,28 @@ d.links.vacuum=true
 d.bottom.oil,d.bottom.coolant=5,100
 assert(A.fault(d)==0)
 local _,road=named(C.rows(d,1),"Roadworthy")
-assert(road.spec:find("$150",1,true),road.spec)
+assert(road.spec:find("$250",1,true),road.spec)
 cash=d.business.cash
 claim(d,"It runs")
-assert(d.business.cash==cash+180 and d.business.rep500==4,"Hard pays 60%")
-level(d,1)
+assert(d.business.cash==cash+300 and d.business.rep500==4,"full milestone pay")
 for i=1,4 do d.business.car500.wear[i]=0 end
 for k in pairs(d.vehicle600.running.wear) do d.vehicle600.running.wear[k]=0 end
 _,road=named(C.rows(d,1),"Roadworthy")
-assert(road.spec:find("$375",1,true) and road.action=="Claim",road.spec)
+assert(road.spec:find("$250",1,true) and road.action=="Claim",road.spec)
 cash=d.business.cash
 claim(d,"Roadworthy")
-assert(d.business.cash==cash+375 and d.business.rep500==7,"Relaxed pays 150%")
+assert(d.business.cash==cash+250 and d.business.rep500==7)
 local li=assert(acting(C.rows(d,3),"Take the loan"))
 cash=d.business.cash
 assert(C.buy(d,li,3))
-assert(d.business.cash==cash+1500 and d.business.career700.debt==1500,"Relaxed loan is interest free")
+assert(d.business.cash==cash+1500 and d.business.career700.debt==1650)
 cash=d.business.cash
 week(d)
 local c=d.business.career700
-assert(d.business.cash==cash-100 and c.debt==1400 and c.owed==0 and c.rent==0,"Relaxed week")
+assert(d.business.cash==cash-150 and c.debt==1500 and c.owed==0 and c.rent==0,"loan only, no rent")
 assert(c.mail.alive==0 and c.mail.club==0,"running letters delivered")
-level(d,3)
-cash=d.business.cash
-week(d)
-c=d.business.career700
-local paid=1400-c.debt
-assert(d.business.cash==cash-140-paid and c.rent==140 and c.owed==0,"Hard week")
-probe(paid==100,fmt("career700: a loan signed on Relaxed ($100 a week, no fees) is billed at $%d a week after switching to Hard. The difficulty tip says an open loan keeps its terms.",paid))
 d=persist(d,"File 08 after two weekly bills")
-print("ok   File 08 milestones, difficulty, loan and lease")
+print("ok   File 08 milestones, loan and no rent")
 
 -- 5. A second car, matched motor parts and the parts bench on Vic's engine.
 cash=d.business.cash
@@ -226,8 +212,8 @@ local carB,serialB=m.cars[1].id,m.cars[1].engine.serial
 assert(d.business.cash==cash-m.cars[1].price and m.cars[1].vehicle600.bare)
 cash=d.business.cash
 claim(d,"Second car on the lot")
-assert(d.business.cash==cash+120 and d.business.rep500==9)
--- Earl settles Vic's old parts account, so Hard still affords the counter.
+assert(d.business.cash==cash+200 and d.business.rep500==9)
+-- Earl settles Vic's old parts account, so the shop still affords the counter.
 d.business.cash=d.business.cash+6000
 cash=d.business.cash
 local s0,o0=stock(d.top),designs(d.top)
@@ -277,12 +263,12 @@ assert(d.business.cash==before.cash and d.business.rep500==before.rep and #(d.bi
 cash=d.business.cash
 local debt=d.business.career700.debt
 week(d)
-assert(d.business.cash==cash-140-(debt-d.business.career700.debt))
+assert(d.business.cash==cash-(debt-d.business.career700.debt))
 for _,v in ipairs(Y.list(d)) do assert(v.pulled==0,"unpaid pulls survived turnover") end
 assert(Y.rows(d,2)[1].spec:find("^1 at the garage door"))
 local mineB=mine(d)
 ok,msg=Y.buy(d,1,2);assert(ok,msg)
-assert(#d.business.yard700.ship==0 and d.business.yard700.week==3 and not d.business.yard700.gate)
+assert(#d.business.yard700.ship==0 and d.business.yard700.week==2 and not d.business.yard700.gate)
 assert(mine(d)==mineB+1 and parked(d.business.motor600.cars[1])==before.mine,"the yard truck unloads onto the car in the bay")
 -- A rack swap under the shell: trays go with the engine, body and chassis stay with the car.
 assert(F.buy(d,4))
@@ -301,7 +287,7 @@ assert(C.status(d):find("3 of 8 milestones",1,true))
 d=persist(d,"File 08 final")
 files[slot(8)]=copy(d)
 p=S.payload()
-assert(p.rows[8].state=="resume" and p.rows[8].level==3 and p.rows[8].cash==d.business.cash)
+assert(p.rows[8].state=="resume" and p.rows[8].cash==d.business.cash)
 print("ok   engine, car and shop storage across MotorMart and rack swaps")
 
 -- 8. A corrupt 0.7.0 record stops every committed page.
@@ -335,7 +321,7 @@ assert(select(2,named(C.rows(n,1),"Second car on the lot")).action=="Not yet")
 n=persist(n,"File 09 after the first project")
 files[slot(9)]=copy(n)
 p=S.payload()
-assert(p.rows[9].state=="resume" and p.rows[9].level==2 and p.rows[8].level==3)
+assert(p.rows[9].state=="resume")
 -- The placeholder can reach the donor bay once it is parked.
 local e9=assert(S.build(9,nil,2))
 ok,msg=O.buy(e9,10,1);assert(ok,msg)
@@ -363,7 +349,7 @@ assert(M.buy(x,3,1) and x.business.cash==cash)
 ti=assert(prefixed(T.rows(x,1),"Tilt-deck"))
 assert(T.buy(x,ti,1) and x.business.tow700.owned.tiltdeck and x.business.cash==cash)
 assert(Y.inspect(x,1,"wheel_FL") and x.business.cash==cash)
-for app=1,4 do assert(C.rows(x,app)[1].action=="Unavailable") end
+for _,app in ipairs{1,3,4} do assert(C.rows(x,app)[1].action=="Unavailable") end
 assert(not C.buy(x,1,1))
 x=persist(x,"sandbox")
 print("ok   sandbox pages are free")

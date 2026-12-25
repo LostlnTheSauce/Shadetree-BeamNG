@@ -57,7 +57,7 @@ local ev={}
 for _,e in ipairs(p.events) do assert(str(e.title) and str(e.detail));ev[e.title]=e.detail end
 assert(ev["Race night at Alder"]:find("in 9h 00m"),ev["Race night at Alder"])
 assert(ev["Machine shop work order"]:find("in 30 min"))
-assert(ev["Lease and loan"])
+assert(not ev["Lease and loan"] and not ev["Loan payment"])
 local panel
 for k,v in pairs(ev) do if k:find("^Delivery") then panel=v end end
 assert(panel and panel:find("in 1h 00m"),tostring(panel))

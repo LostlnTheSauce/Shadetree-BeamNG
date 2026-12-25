@@ -26,8 +26,8 @@ local STORIES={
   objective="At the stand, turn the block over and lay the crankshaft in its main saddles.",
   tip="Measure before you torque. A clean bore and the right clearance beat a fat cam every time."},
  {title="Rough Runner",subtitle="Street",spot="door",car="the Barstow",
-  intro="It starts, if you ask nicely. Wes at the strip offered to race it for free, %s. He was laughing when he said it.",
-  objective="Drive it to Alder and see how bad it is. Then find out why.",
+  intro="It starts, but it doesn't run worth a damn. Something in there is wrong, %s, maybe more than one thing. Find it, fix it, then take it to the strip and race it.",
+  objective="Start it up and take it for a drive. See how bad it is, then find out why.",
   tip="Tap Alt J to lean. Hold Alt I to inspect. A tired engine gains more from being fixed than from new parts."},
  {title="Sandbox",subtitle="Open workshop",spot="office",car="the car",
   intro="No bills, no landlord, no seller lying about the mileage. Just a running car and an open parts book.",
@@ -72,11 +72,6 @@ local function career(d)
  local b=t(d.business)
  local c=b and t(b.career700)
  if not c then return end
- local cash=n(b.cash,0)
- if n(c.owed,0)>0 then
-  return say("Rent overdue",fmt("Settle $%d owed on the shop ledger.",n(c.owed,0)),
-   cash<n(c.owed,0) and "Short on cash. A small job or a sold part buys time." or "Late fees grow each week.")
- end
  if c.truck~=nil then
   return say("Find a project","Take the shop truck out and browse MotorMart.","Inspect before you pay.")
  end

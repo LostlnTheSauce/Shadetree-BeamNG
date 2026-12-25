@@ -13,7 +13,6 @@ local CONTACTS={
  {name="Earl's Parts & Machine",detail="Parts counter   /   open six to six"},
  {name="Machine shop",detail="Block, heads and crank work   /   courier or drop-off"},
  {name="MotorMart",detail="Private sellers   /   inspect before you pay"},
- {name="Dolores Odom",detail="Landlord   /   lease taken every Monday",career=true},
  {name="Rita Vance",detail="High Desert Credit Union   /   small business loans",career=true},
  {name="Barstow Owners Club",detail="Friday lights at Alder from six",career=true},
  {name="Marv Delgado",detail="Next door   /   knew Uncle Vic",slot=8},
@@ -124,8 +123,8 @@ local function events(d,b)
   out[#out+1]={title="Machine shop work order",detail=detail or "In the shop"}
  end
  local c=b and type(b.career700)=="table" and b.career700
- if c and type(c.week)=="number" then
-  out[#out+1]={title="Lease and loan",detail="Monday 00:00   /   "..wait(max(0,(c.week+1)*WEEK-t))}
+ if c and type(c.week)=="number" and (tonumber(c.debt) or 0)>0 then
+  out[#out+1]={title="Loan payment",detail="Monday 00:00   /   "..wait(max(0,(c.week+1)*WEEK-t))}
  end
  if shadetree_salvage700 then
   out[#out+1]={title="Pick-n-Pull new rows",detail="Monday 00:00   /   "..wait((floor(t/WEEK)+1)*WEEK-t)}

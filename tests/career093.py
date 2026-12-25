@@ -30,8 +30,8 @@ local function monday()
  assert(save())
  return cash
 end
-assert(monday()==20)
-assert(monday()==0 and b.career700.owed==55)
+assert(monday()==80 and monday()==80 and b.career700.owed==0,"no rent")
+local moved=-80;b.cash=0
 for i,row in ipairs(H.rows(d,3)) do
  if row.action=="Take the loan" then assert(H.buy(d,i,3));break end
 end
@@ -50,7 +50,7 @@ local before=b.cash
 assert(K.skip(d,168))
 local function billAndFail() H.progress(d); return false end
 assert(not G.buy(d,8,billAndFail))
-assert(not b.tools350.fuelGauge and b.cash==before-55-60-150-offer.weekly)
+assert(not b.tools350.fuelGauge and b.cash==before-150-offer.weekly)
 assert(b.career700.debt==1500 and b.career700.owed==0 and b.equipment093.left==offer.left-offer.weekly)
 local settled=b.cash
 H.progress(d)
@@ -58,7 +58,7 @@ assert(settled==b.cash and save())
 local owed=b.equipment093.left
 monday()
 assert(owed-b.equipment093.left==offer.weekly)
-b.cash=b.cash-28
+moved=moved+220-b.cash;b.cash=220
 monday()
 assert(b.cash==50 and b.equipment093.left>0 and b.equipment093.due>0)
 -- An unused part returned after Monday cannot postpone an installment.
@@ -127,7 +127,7 @@ end
 assert(not b.equipment093 and not G.buy(d,95,save))
 assert(b.car500.postLift and b.career700.debt==0 and b.career700.owed==0)
 assert(c.repeats>0 and c.done==count)
-assert(b.cash==80+1500+gross-cost-b.career700.rent-1650-total,"ledger mismatch")
+assert(b.career700.rent==0 and b.cash==80+moved+28+1500+gross-cost-1650-total,"ledger mismatch")
 local start=b.cash
 assert(G.buy(d,1,save))
 assert(G.buy(d,94,save))

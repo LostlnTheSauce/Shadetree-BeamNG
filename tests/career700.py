@@ -1,4 +1,4 @@
-"""0.7.0 flagship careers: Files 08 and 09, milestones, difficulty, mail, ledger, shop truck and cross-slot safety."""
+"""0.7.0 flagship careers: Files 08 and 09, milestones, mail, ledger, shop truck and cross-slot safety."""
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 vm=LuaRuntime()
@@ -39,28 +39,28 @@ end
 -- Legacy saves: no record, one info row per app, nothing writes.
 local d=A.new()
 assert(C.valid(d) and not C.truckOnly(d) and not C.progress(d) and C.status(d)==nil)
-for app=1,4 do local r=C.rows(d,app);assert(#r==1 and r[1].action=="Unavailable") end
+for _,app in ipairs{1,3,4} do local r=C.rows(d,app);assert(#r==1 and r[1].action=="Unavailable") end
 assert(#C.rows(d,5)==0 and d.business==nil)
 assert(not C.buy(d,1,1) and not C.acquire(d) and d.business==nil)
 B.ensure(d).economy=true
 assert(C.valid(d) and #C.rows(d,4)==1 and not C.progress(d))
 
--- Picker: nine files, two flagships, three difficulties.
+-- Picker: nine files, two flagships.
 assert(S.open())
 local p=S.payload()
-assert(#p.rows==10 and #p.levels==3 and p.rows[8].state=="new" and p.rows[9].state=="new")
+assert(#p.rows==10 and p.levels==nil and p.rows[8].state=="new" and p.rows[9].state=="new")
 assert(p.rows[8].cash==1800 and p.rows[9].cash==3200 and p.rows[8].flagship and not p.rows[7].flagship)
 
 -- File 08: neglected Barstow that does not run.
 assert(S.prepare(8,writeChecked))
 p=S.payload()
-assert(p.rows[8].state=="resume" and p.rows[8].level==2 and p.rows[8].cash==1800)
+assert(p.rows[8].state=="resume" and p.rows[8].cash==1800)
 d=jsonReadFile(F8)
 assert(A.valid(d) and C.valid(d) and d.business.careerSlot==8 and not C.truckOnly(d))
 assert(A.fault(d)~=0 and d.systems.charge<12 and d.business.car500.wear[1]>=40)
 assert(#d.business.career700.ledger==1 and C.status(d):find("Left Out Back"))
 local snap=copy(d)
-for app=1,4 do contract(C.rows(d,app)) end
+for _,app in ipairs{1,3,4} do contract(C.rows(d,app)) end
 assert(same(snap,d),"rows wrote to the save")
 local r1=C.rows(d,1)
 assert(#r1==10 and r1[3].name=="It runs" and r1[3].action=="Not yet")
@@ -89,23 +89,19 @@ ok,msg=C.buy(d,4,1)
 assert(ok,msg)
 assert(d.business.cash==cash+550 and d.business.rep500==7)
 
--- Difficulty needs a second press. Any other press disarms it.
-local r2=C.rows(d,2)
-assert(#r2==4 and r2[3].action=="Current")
-assert(C.buy(d,4,2) and d.business.career700.level==2)
-assert(C.buy(d,1,2))
-assert(C.buy(d,4,2) and d.business.career700.level==2)
-assert(C.buy(d,4,2) and d.business.career700.level==3)
-assert(not C.buy(d,4,2))
+-- 1.1.4: no difficulty page. An old Hard save keeps its number and still loads.
+assert(#C.rows(d,2)==0 and not C.buy(d,1,2))
+d.business.career700.level=3
+assert(C.valid(d))
 
 -- Mail: day-one letters, conditional arrivals and the loan.
 local r3=C.rows(d,3)
 contract(r3)
-assert(#r3==7)
+assert(#r3==6 and not find(r3,"Dolores"))
 local li=assert(find(r3,"Take the loan"))
 cash=d.business.cash
 assert(C.buy(d,li,3))
-assert(d.business.cash==cash+1500 and d.business.career700.debt==1800)
+assert(d.business.cash==cash+1500 and d.business.career700.debt==1650)
 assert(not C.buy(d,li,3))
 local ri=assert(find(C.rows(d,3),"Mark read"))
 assert(C.buy(d,ri,3) and C.rows(d,3)[ri].action=="Filed" and d.business.career700.mail.club==1)
@@ -113,22 +109,23 @@ assert(d.business.career700.mail.alive==nil and C.progress(d))
 assert(d.business.career700.mail.club==1 and d.business.career700.mail.alive==0)
 assert(not C.progress(d))
 
--- Weekly lease and loan on Hard.
+-- Weekly loan, no rent. Back rent from an older save is forgiven.
+d.business.career700.owed,d.business.career700.mail.lease=280,1
+assert(C.valid(d),"older save with back rent and a lease letter")
 cash=d.business.cash
 assert(K.skip(d,168) and C.progress(d))
-assert(d.business.cash==cash-140-200 and d.business.career700.debt==1600)
+assert(d.business.cash==cash-150 and d.business.career700.debt==1500 and d.business.career700.owed==0)
 d.business.cash=100
 assert(K.skip(d,168) and C.progress(d))
 local c=d.business.career700
-assert(d.business.cash==0 and c.owed==75 and c.debt==1635,c.owed.." "..c.debt)
+assert(d.business.cash==0 and c.owed==0 and c.debt==1415,c.owed.." "..c.debt)
 assert(B.valid(d) and C.valid(d) and A.valid(d))
 d.business.cash=1000
 local r4=C.rows(d,4)
 contract(r4)
-assert(r4[2].action=="Pay $75" and r4[3].action=="Pay $500" and #r4>=3+4)
-assert(C.buy(d,2,4) and c.owed==0 and d.business.cash==925)
-assert(C.buy(d,3,4) and c.debt==1135 and d.business.cash==425)
-assert(not C.buy(d,2,4))
+assert(r4[2].action=="Pay $500" and #r4>=2+4)
+for _,r in ipairs(r4) do assert(not (r.name..r.spec):lower():find("rent",1,true) and not r.name:find("Lease")) end
+assert(C.buy(d,2,4) and c.debt==915 and d.business.cash==500)
 
 -- A failure mid-claim rolls the whole save back.
 d.business.runs={{name="#1",spec="200 hp",tip="Stand",serial=d.serial,plot={peakHP=200,peakNm=300,points={{rpm=2000,nm=300,hp=100}}}}}
@@ -139,7 +136,7 @@ cash=d.business.cash
 assert(not C.buy(d,5,1))
 shadetree_career500.award=award
 assert(d.business.cash==cash and not d.business.career700.claimed.sweep)
-assert(C.buy(d,5,1) and d.business.cash==cash+90)
+assert(C.buy(d,5,1) and d.business.cash==cash+150)
 
 -- Corruption and cross-slot records are refused.
 local function bad(f,undo) f();assert(not C.valid(d));assert(not C.buy(d,1,1));undo();assert(C.valid(d)) end
@@ -159,7 +156,7 @@ files[F9]=nil
 -- File 09: shop truck only, on Relaxed.
 assert(S.prepare(9,writeChecked,1))
 d=jsonReadFile(F9)
-assert(A.valid(d) and C.valid(d) and C.truckOnly(d) and d.business.cash==3200 and d.business.career700.level==1)
+assert(A.valid(d) and C.valid(d) and C.truckOnly(d) and d.business.cash==3200)
 assert(C.status(d):find("shop truck only"))
 assert(not C.acquire(d))
 r1=C.rows(d,1)
@@ -176,7 +173,7 @@ assert(not C.truckOnly(d) and d.serial==serial and d.business.motor600.active.id
 assert(d.vehicle600.bare and d.service.stage=="stand" and d.business.career700.acquired==id)
 assert(A.valid(d) and C.valid(d) and O.valid(d) and not C.acquire(d))
 cash=d.business.cash
-assert(C.buy(d,3,1) and d.business.cash==cash+150)
+assert(C.buy(d,3,1) and d.business.cash==cash+100)
 cash=d.business.cash
 assert(K.skip(d,168) and C.progress(d) and d.business.cash==cash and d.business.career700.mail.flatbed==0)
 
@@ -198,5 +195,5 @@ local before=copy(g)
 ok=C.acquire(g)
 O.valid=valid
 assert(not ok and same(before,g) and C.truckOnly(g))
-print("PASS legacy reads, Files 08 and 09, milestones, difficulty, mail, loan, weekly lease, ledger, rollback, cross-slot refusal and shop truck acquire")
+print("PASS legacy reads, Files 08 and 09, milestones, mail, loan, no rent, ledger, rollback, cross-slot refusal and shop truck acquire")
 """)

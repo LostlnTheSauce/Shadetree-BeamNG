@@ -94,7 +94,6 @@ local function fill(a,d)
  local m=tab(b.motor600)
  a.cash=type(b.cash)=="number" and b.cash or 0
  a.sandbox=a.story==6 or a.story==7 or b.economy==false
- a.level=type(c.level)=="number" and c.level or b.assemblyLevel230==3 and 3 or 2
  a.vehicles=(c.truck and 0 or 1)+#tab(m.cars)
  for k in pairs(tab(tab(b.tow700).owned)) do if k~="tiltdeck" then a.vehicles=a.vehicles+1 end end
  a.project=label(d.projectName,"Barstow 353")
@@ -198,11 +197,11 @@ function M.create(o)
   -- Early original garages predate the ledger. Seed only the imported copy.
   if o.story==1 and not d.business then shadetree_business.ensure(d).economy=true end
  else
-  d=C.build(o.story,nil,o.level)
+  d=C.build(o.story)
   if not d then return nil,"Could not prepare this story" end
   if shadetree_fuel210 and shadetree_fuel210.fresh then shadetree_fuel210.fresh(d) end
   if shadetree_learning210 then
-   local level=tonumber(o.help) or (o.story==10 and 1 or 2)
+   local level=tonumber(o.help) or 2
    if not int(level,1,3) then return nil,"Choose workshop help" end
    shadetree_learning210.set(d,level)
   end

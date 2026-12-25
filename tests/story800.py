@@ -67,7 +67,7 @@ d=car() d.business.cart={1} expect(d,"order")
 d=car() d.service.stage="hoist" expect(d,"crane")
 d=car() d.service.links.harness=false expect(d,"harness")
 d=car() d.top.head[2]=0 expect(d,"heads")
-d=car() d.business.career700={owed=120} expect(d,"rent")
+
 d=car() d.business.career700={owed=0,truck=1} expect(d,"motormart")
 expect({},"test start")
 expect({links="bad",spark=4,business={career700=7}},"test start")

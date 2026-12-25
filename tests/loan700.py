@@ -21,10 +21,6 @@ local function sign(d)
  local i=assert(find(C.rows(d,3),"Take the loan"))
  assert(C.buy(d,i,3))
 end
--- App 2 rows: header, Relaxed, Standard, Hard. Switching takes two presses.
-local function level(d,n)
- assert(C.buy(d,n+1,2) and C.buy(d,n+1,2) and d.business.career700.level==n)
-end
 local function week(d)
  assert(K.skip(d,168) and C.progress(d))
  assert(A.valid(d) and B.valid(d) and C.valid(d))
@@ -34,92 +30,46 @@ local function letter(d)
  return r.lines[2]
 end
 
--- Signed on Relaxed, then Hard. The loan stays $100 a week with no fees,
--- while rent and its late fee follow Hard.
-local d=assert(S.build(8,nil,1))
-assert(letter(d):find("repay $1500 at $100",1,true))
+-- One set of terms, no rent beside it.
+local d=assert(S.build(8))
+assert(letter(d):find("repay $1650 at $150",1,true),letter(d))
+week(d)
+assert(d.business.cash==1800 and d.business.career700.terms==nil,"no loan, no bill")
 sign(d)
 local c=d.business.career700
-assert(d.business.cash==3300 and c.debt==1500)
-assert(c.terms.payment==100 and c.terms.late==0 and c.terms.total==1500)
-level(d,3)
-assert(c.terms.payment==100 and c.terms.late==0,"switching kept the signed terms")
-assert(letter(d):find("repay $1500 at $100",1,true),letter(d))
-local _,loan=named(C.rows(d,4),"Loan repayment")
-assert(loan.spec:find("$100 a week",1,true),loan.spec)
+assert(d.business.cash==3300 and c.debt==1650 and c.terms.payment==150 and c.terms.late==15)
 week(d)
 c=d.business.career700
-assert(d.business.cash==3300-140-100 and c.debt==1400 and c.owed==0,"Hard rent, Relaxed loan")
-d.business.cash=140
-week(d)
-c=d.business.career700
-assert(d.business.cash==0 and c.debt==1400 and c.owed==0,"short loan week adds no Relaxed fee")
-week(d)
-c=d.business.career700
-assert(c.owed==140+35 and c.debt==1400,"rent late fee follows Hard, the loan does not")
--- Terms survive a save round trip.
-d=copy(d)
-assert(C.valid(d) and d.business.career700.terms.payment==100)
-
--- Signed on Hard, then Relaxed. The loan stays $200 a week with $35 fees.
-d=assert(S.build(8,nil,3))
-assert(letter(d):find("repay $1800 at $200",1,true))
-sign(d)
-c=d.business.career700
-assert(c.debt==1800 and c.terms.payment==200 and c.terms.late==35)
-level(d,1)
+assert(d.business.cash==3150 and c.debt==1500 and c.owed==0)
 d.business.cash=0
 week(d)
 c=d.business.career700
-assert(c.debt==1835 and c.owed==0,"Hard late fee kept on Relaxed")
-d.business.cash=1000
+assert(c.debt==1515 and c.owed==0,"short week adds only the loan fee")
+d=copy(d)
+assert(C.valid(d))
+-- A loan signed on the old Hard terms keeps them, without the rent.
+d=assert(S.build(8))
+sign(d)
+c=d.business.career700
+c.level,c.debt,c.terms=3,1800,{payment=200,late=35,total=1800}
 week(d)
 c=d.business.career700
-assert(c.debt==1635 and d.business.cash==800,"Hard payment kept on Relaxed")
+assert(c.debt==1600 and d.business.cash==3100,"signed payment kept, rent dropped")
 -- A repaid loan keeps its record and stays valid.
 d.business.cash=5000
 for _=1,4 do local i=named(C.rows(d,4),"Loan repayment");assert(C.buy(d,i,4)) end
 c=d.business.career700
 assert(c.debt==0 and c.mail.loan==3 and c.terms and C.valid(d))
 assert(not C.buy(d,(named(C.rows(d,4),"Loan repayment")),4))
-
--- Legacy save: an open Standard loan signed before terms were frozen.
-d=assert(S.build(8,nil,2))
-sign(d)
-c=d.business.career700
-c.terms=nil
-assert(C.valid(d) and B.valid(d) and A.valid(d),"legacy open loan loads")
-_,loan=named(C.rows(d,4),"Loan repayment")
-assert(loan.spec:find("$1650 left   /   $150 a week",1,true),loan.spec)
--- The first switch freezes the terms it was running under.
-level(d,1)
-c=d.business.career700
-assert(c.terms.payment==150 and c.terms.late==15 and c.terms.total==1650)
-d.business.cash=0
-week(d)
-c=d.business.career700
-assert(c.debt==1665,"Standard late fee kept after switching a legacy loan")
-
--- Legacy save that only bills: the first weekly bill freezes the terms.
-d=assert(S.build(8,nil,3))
+-- Open loan from before terms were frozen.
+d=assert(S.build(8))
 sign(d)
 d.business.career700.terms=nil
+assert(C.valid(d) and B.valid(d) and A.valid(d),"legacy open loan loads")
 week(d)
 c=d.business.career700
-assert(c.debt==1600 and c.terms.payment==200 and c.terms.late==35)
-level(d,2)
-week(d)
-assert(d.business.career700.debt==1400)
-
--- Legacy save with no loan: nothing is frozen, nothing changes.
-d=assert(S.build(8,nil,2))
-week(d)
-assert(d.business.career700.terms==nil)
-level(d,3)
-assert(d.business.career700.terms==nil)
-sign(d)
-c=d.business.career700
-assert(c.debt==1800 and c.terms.payment==200,"unsigned loans follow the current level")
+assert(c.debt==1500 and c.terms.payment==150)
+c.debt,c.terms=1800,{payment=200,late=35,total=1800}
 
 -- Corrupt terms are refused.
 local function bad(f,undo) f();assert(not C.valid(d));assert(not C.buy(d,1,1));undo();assert(C.valid(d)) end
@@ -131,5 +81,5 @@ bad(function() t.late=-1 end,function() t.late=35 end)
 bad(function() t.total=nil end,function() t.total=1800 end)
 bad(function() t.rate=1 end,function() t.rate=nil end)
 bad(function() c.debt,c.mail.loan=0,0 end,function() c.debt,c.mail.loan=1800,2 end)
-print("PASS loan terms frozen on signing across difficulty changes, legacy open loans, repaid loans and corrupt terms")
+print("PASS loan terms frozen on signing, no rent, older Hard loans, legacy open loans, repaid loans and corrupt terms")
 """)

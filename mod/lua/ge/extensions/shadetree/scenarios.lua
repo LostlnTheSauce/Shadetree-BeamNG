@@ -5,11 +5,11 @@ local profiles={
  {"Ran When Parked","Diagnosis",1200,"The seller swears it ran last winter. Check for fuel and spark and listen before buying any parts."},
  {"Project Car","Assembly",2500,"A rolling shell and a 353 long block on the stand. Finish the intake, fill the cooling system and fit the engine."},
  {"Basket Case","Full rebuild",3500,"A stripped casting on the stand. The rotating kit, stock cam and two bare heads are on the rack. Start with the crank."},
- {"Rough Runner","Street",900,"A Barstow that starts, most days. It smokes, it stumbles and it is slow. Wes at Alder thinks that is funny."},
+ {"Rough Runner","Street",900,"You've got a Barstow that doesn't run worth a damn. Figure out what's wrong with it, fix it, then take it racing."},
  {"Sandbox","Open workshop",6500,"Start with a running car. Buy parts without spending cash and try as many builds as you like."},
  {"Bare Shell","Free build",6500,"Start with a stripped shell and a bare 353 on the stand. Stock parts are on the rack. Build the running gear on the lift or start with the crank. Orders are free."},
- -- 0.7.0 flagship careers. Milestones, difficulty, mail and the ledger live in career700.
- {"Left Out Back","Revival",1800,"Uncle Vic's Barstow has sat out back for nine years and does not run. A modest account, a weekly lease and a town that remembers him."},
+ -- 0.7.0 flagship careers. Milestones, mail and the ledger live in career700.
+ {"Left Out Back","Revival",1800,"Uncle Vic's Barstow has sat out back for nine years and does not run. Find out why and bring it back to life."},
  {"Shop Truck","Buy a project",3200,"Only the shop truck and $3,200. Choose your first project on MotorMart, inspect it and bring it home."},
  {"From Scratch","Bare block   /   Guided build",1200,"Start with a bare 353 on the blue stand. Build the V8, lower it into the Barstow and hear it fire for the first time."}
 }
@@ -142,7 +142,7 @@ function M.matches(d,path)
  bound[d]=session
  return true
 end
--- level is the career700 difficulty for Files 08 and 09 (1 relaxed, 2 standard, 3 hard).
+-- Rent and difficulty were dropped in 1.1.4.
 -- Ten is the stock, affordable rebuild. The car keeps its wheels, brakes
 -- and transmission. All removable service parts start off the engine.
 local function scratch(d)
@@ -198,7 +198,7 @@ local function scratch(d)
  part("m4fuelFilter1",-1.97,.69);part("m4regulator1",-1.73,.69);part("m4thermostat1",-1.49,.69)
  part("m4battery1",-1.06,.69);part("m4radiator1",-2.04,.18)
 end
-function M.build(i,variant,level)
+function M.build(i,variant)
  if i==1 or not profiles[i] then return end
  if (i==8 or i==9) and not shadetree_career700 then return end
  local A=shadetree_assembly
@@ -242,15 +242,15 @@ function M.build(i,variant,level)
   for k in pairs(body.running.wear) do body.running.wear[k]=0 end
   d.business.car500.postLift=true
  end
- if i==10 then scratch(d);if shadetree_garage290 then shadetree_garage290.fresh(d) end;d.business.assemblyLevel230=level==3 and 3 or 2 end
+ if i==10 then scratch(d);if shadetree_garage290 then shadetree_garage290.fresh(d) end end
  if i==5 then rough098(d)
  elseif i==8 then neglect(d)
  elseif i==9 then d.projectName="Shop truck" end
- if (i==8 or i==9) and not shadetree_career700.start(d,i,level) then return end
+ if (i==8 or i==9) and not shadetree_career700.start(d,i) then return end
  if valid(d,i) then return d end
 end
 function M.payload()
- local p={active=M.active(),rows={},levels=shadetree_career700 and shadetree_career700.levels() or {}}
+ local p={active=M.active(),rows={}}
  for i,v in ipairs(profiles) do
   local state=status(i)
   local file,bak=paths(i)
@@ -259,8 +259,7 @@ function M.payload()
   local b=d and valid(d,i) and d.business
   local cash=v[3]
   if b then cash=b.economy and b.cash or 0 elseif state=="resume" or i==6 or i==7 or i==10 then cash=0 end
-  local c=b and type(b.career700)=="table" and b.career700
-  p.rows[i]={id=i,name=v[1],kind=v[2],defaultCash=v[3],cash=cash,description=v[4],state=state,flagship=(i==8 or i==9),level=c and c.level or nil}
+  p.rows[i]={id=i,name=v[1],kind=v[2],defaultCash=v[3],cash=cash,description=v[4],state=state,flagship=(i==8 or i==9)}
  end
  return p
 end
@@ -275,14 +274,13 @@ end
 function M.close()
  if opened then opened=nil;guihooks.trigger("ShadetreeCareers",false) end
 end
--- level only applies when a new File 08 or 09 is created. Default standard.
-function M.prepare(i,writeChecked,level)
+function M.prepare(i,writeChecked)
  if named() or not opened or not profiles[i] then return false,"Open Starting scenarios first" end
  local state=status(i)
  if state=="locked" then return false,"Save unreadable. Both files have been preserved." end
  if i==1 and state=="new" then return false,"Return to the original garage to initialize it first." end
  if state=="new" then
-  local data=M.build(i,nil,level)
+  local data=M.build(i)
   local file=paths(i)
   if not data or not writeChecked(file,data) then return false,"Could not create workshop file" end
  end

@@ -1,5 +1,7 @@
 -- Shadetree 0.7.0 flagship careers for Files 08 and 09. App 1 is progression
--- and milestones, app 2 difficulty, app 3 local mail, app 4 the shop ledger.
+-- and milestones, app 3 local mail, app 4 the shop ledger. App 2 was difficulty.
+-- 1.1.4 dropped rent and difficulty. New shops use entry 2. Older saves keep
+-- their level number so they still validate.
 -- Milestones are checked against the save itself, never a flag the player sets.
 -- Everything lives in business.career700 and belongs to one career slot.
 local M={}
@@ -29,12 +31,9 @@ end
 local function mark(ok,s) return (ok and "✓   " or "✗   ")..s end
 
 local LEVELS={
- {name="Relaxed",rent=0,late=0,pay=1.5,rate=0,payment=100,
-  tip="No rent, generous milestone pay and an interest-free loan. For learning the trade."},
- {name="Standard",rent=60,late=15,pay=1,rate=.1,payment=150,
-  tip="Modest weekly rent and fair milestone pay. Missed payments add a small fee."},
- {name="Hard",rent=140,late=35,pay=.6,rate=.2,payment=200,
-  tip="Real overhead. Thin milestone pay, steep late fees, and the landlord talks when you fall behind."}}
+ {late=0,pay=1.5,rate=0,payment=100},
+ {late=15,pay=1,rate=.1,payment=150},
+ {late=15,pay=1,rate=.1,payment=150}}
 local LOAN=1500
 local STARTS={
  [8]={title="Left Out Back",kind="Revival",
@@ -124,7 +123,6 @@ local function met(x,key)
 end
 
 -- Local mail. Letters without an arrival test are waiting on day one.
-local function rent(c) return LEVELS[c.level].rent end
 local function owing(c) return round5(LOAN*(1+LEVELS[c.level].rate)) end
 -- An open loan keeps the terms it was signed under. Saves from before 0.7.0
 -- terms were frozen fall back to the current level until they are frozen.
@@ -151,13 +149,6 @@ local MAIL={
   "Heard somebody's running the old shop again. Counter's open six to six.",
   "Filter elements are twelve dollars and plugs are cheap. Diagnose before you buy.",
   "Bring me a stand sweep and I'll pin it by the register. Earl"}},
- {key="lease",from="Dolores Odom, landlord",subject="Shop lease",lines=function(x)
-  local n=rent(x.c)
-  return {"The shop and the lot are yours to use as long as the lease is paid.",
-   n>0 and fmt("Rent is $%d, taken every Monday from your account.",n) or "Rent is waived while you get on your feet.",
-   n>0 and "If the account comes up short I'll carry it, with a fee. Don't make me carry it long." or "Keep the lot tidy. Dolores Odom",
-   "The lease follows your difficulty setting."}
- end},
  {key="loan",from="Rita Vance, High Desert Credit Union",subject="Small business loan",verb="Take the loan",done="Loan deposited",lines=function(x)
   local l=terms(x.c)
   return {"We lend to people who fix things.",
@@ -180,6 +171,7 @@ local MAIL={
   "Keep the comebacks at zero and the letters will keep coming. Earl"}}}
 local LETTER={}
 for _,m in ipairs(MAIL) do LETTER[m.key]=m end
+LETTER.lease={key="lease"} -- filed in saves from before 1.1.4
 local function text(m,x) return type(m.lines)=="function" and m.lines(x) or m.lines end
 local function arrived(x,m) return x.c.mail[m.key]~=nil or (m.arrive~=nil and m.arrive(x)) end
 
@@ -256,17 +248,11 @@ local function sound(d)
 end
 
 -- Start ---------------------------------------------------------------------
-function M.levels()
- local t={}
- for i,l in ipairs(LEVELS) do t[i]=l.name end
- return t
-end
 -- Called by scenarios while building a fresh File 08 or 09.
-function M.start(d,slot,level)
+function M.start(d,slot)
  if type(d)~="table" or not STARTS[slot] or type(d.business)~="table" or d.business.careerSlot~=slot then return false end
- level=int(level,1,#LEVELS) and level or 2
  local now=minutes(d)
- local c={v=1,slot=slot,level=level,goals=true,week=floor(now/WEEK),since=now,owed=0,debt=0,rent=0,earned=0,claimed={},mail={},ledger={}}
+ local c={v=1,slot=slot,level=2,goals=true,week=floor(now/WEEK),since=now,owed=0,debt=0,rent=0,earned=0,claimed={},mail={},ledger={}}
  for _,m in ipairs(MAIL) do if fits(m,slot) and not m.arrive then c.mail[m.key]=0 end end
  local b=d.business
  if slot==9 then
@@ -276,7 +262,7 @@ function M.start(d,slot,level)
  end
  b.career700=c
  local x={d=d,b=b,c=c}
- ledger(x,"Opened the shop   /   "..STARTS[slot].title,b.cash,LEVELS[level].name.." career. Starting account.")
+ ledger(x,"Opened the shop   /   "..STARTS[slot].title,b.cash,"Starting account.")
  return M.valid(d)
 end
 function M.truckOnly(d)
@@ -287,28 +273,16 @@ end
 -- Weekly bills --------------------------------------------------------------
 local function bill(x,week)
  local b,c=x.b,x.c
- local l=LEVELS[c.level]
- if not b.economy or (l.rent==0 and c.owed==0 and c.debt==0) then return end
- local due=l.rent+c.owed
- local paid=spend(b,due)
- c.owed=min(99999,due-paid)
- c.rent=min(LIMIT,c.rent+paid)
- local fee=0
- if c.owed>0 and l.late>0 then fee=l.late;c.owed=min(99999,c.owed+fee) end
- local lent,loaned=0,c.debt>0
- if loaned then
-  local t=terms(c)
-  local part=min(c.debt,t.payment)
-  lent=spend(b,part)
-  c.debt=c.debt-lent
-  if lent<part and t.late>0 then c.debt=min(99999,c.debt+t.late);fee=fee+t.late end
-  if c.debt==0 then c.mail.loan=3 end
- end
- local tip=fmt("Rent $%d paid%s.",paid,c.owed>0 and fmt(", $%d carried",c.owed) or "")
- if loaned then tip=tip..fmt(" Loan $%d paid, $%d left.",lent,c.debt) end
- if fee>0 then tip=tip..fmt(" Late fees $%d.",fee) end
- ledger(x,fmt("Week %d   /   Lease and loan",week),-(paid+lent),tip)
- if c.level==3 and l.rent>0 and c.owed>=l.rent*3 then award(x,-2,"Behind on the lease. The landlord talks.") end
+ if not b.economy or c.debt==0 then return end
+ local t=terms(c)
+ local part=min(c.debt,t.payment)
+ local paid,fee=spend(b,part),0
+ c.debt=c.debt-paid
+ if paid<part and t.late>0 then c.debt=min(99999,c.debt+t.late);fee=t.late end
+ if c.debt==0 then c.mail.loan=3 end
+ local tip=fmt("Loan $%d paid, $%d left.",paid,c.debt)
+ if fee>0 then tip=tip..fmt(" Late fee $%d.",fee) end
+ ledger(x,fmt("Week %d   /   Loan",week),-paid,tip)
 end
 local function pending(x)
  local w=shadetree_clock600 and floor(minutes(x.d)/WEEK) or x.c.week
@@ -322,6 +296,7 @@ local function advance(x)
  local w,mail=pending(x)
  for _,k in ipairs(mail) do x.c.mail[k]=0 end
  freeze(x.c)
+ x.c.owed=0
  if w>x.c.week then
   for n=max(x.c.week+1,w-51),w do bill(x,n) end
   x.c.week=w
@@ -362,8 +337,8 @@ local function progression(x,add)
   end
  end
  local day=floor(max(0,minutes(x.d)-c.since)/1440)+1
- add({name=fmt("%s   /   Day %d",s.title,day),spec=fmt("%d of %d milestones   /   %s",done,total,LEVELS[c.level].name),tip=s.say,action="Refresh",
-  lines={fmt("%s   /   %s",s.kind,LEVELS[c.level].name),c.goals and fmt("%d milestone%s ready to claim",ready,ready==1 and "" or "s") or "Milestones off   /   free play",
+ add({name=fmt("%s   /   Day %d",s.title,day),spec=fmt("%d of %d milestones",done,total),tip=s.say,action="Refresh",
+  lines={s.kind,c.goals and fmt("%d milestone%s ready to claim",ready,ready==1 and "" or "s") or "Milestones off   /   free play",
    fmt("$%d paid out for milestones",c.earned)}})
  add({name="Milestones",spec=c.goals and "On   /   cash and reputation for real work" or "Off   /   free play",
   tip="Milestones check the car, the rack and your records. Turning them off hides payouts but keeps what you claimed.",
@@ -394,26 +369,6 @@ local function progression(x,add)
      return true,fmt("%s   /   %s",g.name,paid>0 and "+$"..paid or "claimed")
     end)
   end
- end
-end
-local function difficulty(x,add)
- local c=x.c
- add({name="Difficulty   /   "..LEVELS[c.level].name,spec="Change any time",
-  tip="Rent, milestone pay and loan terms follow the current setting. An open loan keeps the terms it was signed under.",action="Refresh"})
- for i,l in ipairs(LEVELS) do
-  local key=fmt("level/%d/%d",c.slot,i)
-  add({name=l.name,spec=fmt("Rent $%d a week   /   milestones x%.1f",l.rent,l.pay),tip=l.tip,
-   lines={l.rent>0 and fmt("Lease   /   $%d every Monday",l.rent) or "Lease   /   waived",fmt("Milestone pay   /   %d%%",floor(l.pay*100+.5)),
-    fmt("Loan   /   $%d repaid as $%d at $%d a week",LOAN,round5(LOAN*(1+l.rate)),l.payment),l.late>0 and fmt("Late fee   /   $%d",l.late) or "Late fee   /   none"},
-   action=c.level==i and "Current" or "Switch"},
-   function(t)
-    if c.level==i then return false,"Already "..l.name end
-    if t~=key then armed=key;return true,"Press again to switch to "..l.name end
-    freeze(c)
-    c.level=i
-    ledger(x,"Difficulty   /   "..l.name,0,l.tip)
-    return true,"Difficulty   /   "..l.name
-   end)
  end
 end
 local function letter(x,m)
@@ -456,25 +411,13 @@ local function mailbox(x,add)
 end
 local function finance(x,add)
  local b,c,d=x.b,x.c,x.d
- local l=LEVELS[c.level]
  local now=minutes(d)
  local due=((c.week+1)*WEEK-now)/1440
- add({name="Shop account",spec=fmt("%s   /   %s",b.economy and "$"..b.cash.." on account" or "Sandbox",l.name),
-  tip="The lease and loan are taken every Monday by the shop clock. Purchases and sales also appear in the Account journal.",action="Refresh",
-  lines={l.rent>0 and fmt("Lease   /   $%d every Monday",l.rent) or "Lease   /   waived",
-   fmt("Next bill   /   %.1f days",max(0,due)),fmt("Back rent   /   $%d",c.owed),
-   c.debt>0 and fmt("Loan   /   $%d left at $%d a week",c.debt,terms(c).payment) or "Loan   /   none",
-   fmt("Lease paid   /   $%d     Milestones   /   $%d",c.rent,c.earned)}})
- add({name="Back rent",spec=c.owed>0 and fmt("$%d owed",c.owed) or "Paid up",tip="Clear what the landlord is carrying before the fees pile up.",
-  action=c.owed>0 and "Pay $"..min(c.owed,b.cash) or "Paid up"},
-  function()
-   if c.owed==0 then return false,"Paid up" end
-   if not b.economy or b.cash<=0 then return false,LOW end
-   local paid=spend(b,c.owed)
-   c.owed=c.owed-paid;c.rent=min(LIMIT,c.rent+paid)
-   ledger(x,"Back rent",-paid,c.owed>0 and fmt("$%d still owed.",c.owed) or "Paid up with the landlord.")
-   return true,fmt("Paid $%d",paid)
-  end)
+ add({name="Shop account",spec=b.economy and "$"..b.cash.." on account" or "Sandbox",
+  tip="A loan payment is taken every Monday by the shop clock. Purchases and sales also appear in the Account journal.",action="Refresh",
+  lines={c.debt>0 and fmt("Loan   /   $%d left at $%d a week",c.debt,terms(c).payment) or "Loan   /   none",
+   c.debt>0 and fmt("Next payment   /   %.1f days",max(0,due)) or "Next payment   /   none",
+   fmt("Milestones   /   $%d",c.earned)}})
  local part=min(c.debt,500)
  add({name="Loan repayment",spec=c.debt>0 and fmt("$%d left   /   $%d a week",c.debt,terms(c).payment) or "No loan",
   tip="Pay ahead to clear the credit union early. Weekly payments continue until the balance is zero.",
@@ -497,13 +440,13 @@ local function build(x,app)
   rows[#rows+1]=r
   ops[#ops+1]=op or function() return true,"Up to date" end
  end
- if app==1 then progression(x,add) elseif app==2 then difficulty(x,add) elseif app==3 then mailbox(x,add) else finance(x,add) end
+ if app==1 then progression(x,add) elseif app==3 then mailbox(x,add) else finance(x,add) end
  return rows,ops
 end
-local function app(n) return n==1 or n==2 or n==3 or n==4 end
+local function app(n) return n==1 or n==3 or n==4 end
 local function none()
  return {{name="Career ledger",spec="Files 08 and 09",action="Unavailable",
-  tip="Flagship careers keep milestones, difficulty, local mail and a shop ledger. Open Starting scenarios at the garage to begin one."}}
+  tip="Flagship careers keep milestones, local mail and a shop ledger. Open Starting scenarios at the garage to begin one."}}
 end
 -- Reading never writes.
 function M.rows(d,n)
@@ -595,7 +538,7 @@ function M.status(d)
  local done,total,unread=0,0,0
  for _,g in ipairs(GOALS) do if fits(g,c.slot) then total=total+1;if c.claimed[g.key] then done=done+1 end end end
  for _,m in ipairs(MAIL) do if fits(m,c.slot) and c.mail[m.key]==0 then unread=unread+1 end end
- local s=fmt("%s   /   %s   /   %d of %d milestones",STARTS[c.slot].title,LEVELS[c.level].name,done,total)
+ local s=fmt("%s   /   %d of %d milestones",STARTS[c.slot].title,done,total)
  if c.truck then s=s.."   /   shop truck only" end
  if unread>0 then s=s..fmt("   /   %d new letter%s",unread,unread>1 and "s" or "") end
  return s

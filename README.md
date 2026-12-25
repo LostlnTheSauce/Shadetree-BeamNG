@@ -8,21 +8,44 @@ You get a home garage on West Coast USA and a Gavril Barstow. You take real part
 
 > **This is an early test version.** Things will break, and we want to hear about it. Multiplayer is experimental.
 
+## Download and install
+
+### [⬇ Download shadetree.zip](https://github.com/LostlnTheSauce/Shadetree-BeamNG/releases/latest/download/shadetree.zip)
+
+You need BeamNG.drive 0.40 on a PC. The download is about 140 MB.
+
+1. **Download the file above. Don't unzip it.** If your browser unzips it for you, download it again with another browser.
+2. **Open your mods folder.** In the BeamNG launcher, choose **Manage User Folder**, then **Open in Explorer**. Open the **`current`** folder if you see one, then **`mods`**. If there's no `mods` folder, make one.
+3. **Drag `shadetree.zip` into `mods`.** Leave it as a zip.
+4. **Start BeamNG** and choose **Shadetree** in the main menu.
+5. Choose **New game**, leave everything as it is, and press **Begin career**.
+
+The first start takes longer while BeamNG prepares the parts.
+
+**Don't see Shadetree in the menu?** Check that the file in `mods` is still called `shadetree.zip` and isn't a folder. Then turn off your other mods and try again. Still stuck? [Ask on Discord](https://discord.gg/3tEN8eZKkC).
+
+**To update:** close BeamNG and replace the old `shadetree.zip` with the new one. Your garages are kept, but [back them up](#back-up-your-garage) first.
+
+**To remove it:** delete `shadetree.zip` from `mods`. Your BeamNG game files are never changed.
+
 ![Starting From Scratch: a bare block and shelves full of parts](docs/images/welcome.jpg)
 
 ## What it is
 
 Shadetree is about owning one old car and doing the work yourself. You build the engine, find out why it runs badly, fix it, tune it, and race it. When something goes wrong, you get what you can see, hear and measure. Working out the cause is up to you.
 
-You don't need to know engines to start. **From Scratch** has step-by-step help, and there's a shop manual next to the laptop.
+You don't need to know engines to start. Start with **From Scratch**, press **Esc** any time to see the next step, and use the shop manual next to the laptop. If you want to be walked through it, set **Workshop help** to **Apprentice**.
 
-### Three ways to start
+### Ways to start
 
 | Start | What you get |
 |---|---|
 | **From Scratch** (recommended) | A bare engine block and every stock part. Build the V8, put it in the car and hear it start for the first time. You learn where everything goes, which helps a lot when you have to take it apart later. |
-| **Rough Runner** | A car that runs, badly. It smokes, it stumbles and it's slow. Find out why. |
+| **Rough Runner** | A Barstow that doesn't run worth a damn. Figure out what's wrong, fix it, then take it racing. |
 | **Left Out Back** | Uncle Vic's Barstow, which has sat behind the shop for nine years. Get it running again. |
+| **Sandbox** | From Scratch with $500,000. Buy whatever you like and play with everything. |
+
+![The New game menu](docs/images/newgame.jpg)
 
 ### How deep it goes
 
@@ -36,17 +59,6 @@ You don't need to know engines to start. **From Scratch** has step-by-step help,
 - **There's a town outside.** Buy parts and project cars on the laptop, pull used parts at the junkyard, and race at Alder drag strip against rivals who show up in real cars.
 
 The numbers are made for the game. Please don't build a real engine from them.
-
-## Install
-
-1. Go to the **Releases** page of this project and download **`shadetree.zip`**. Don't unzip it. (Skip the "Source code" downloads: those are for people changing the mod.)
-2. In the BeamNG launcher, open **Manage User Folder**, then open the folder in Explorer.
-3. Put `shadetree.zip` in the **`mods`** folder.
-4. Start BeamNG and choose **Shadetree** in the main menu.
-
-Made for BeamNG.drive 0.40. The first start takes longer while BeamNG prepares the parts. Try it without other mods first.
-
-**To remove it:** delete `shadetree.zip` from `mods`. Your BeamNG game files are never changed.
 
 ## Your first 15 minutes
 

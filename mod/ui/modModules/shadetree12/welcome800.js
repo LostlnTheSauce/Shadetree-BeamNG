@@ -140,10 +140,13 @@ export function welcome800(root,scope,safe){
  const btn=(a,s,on=false,extra="")=>'<button data-s8="'+a+'" class="'+(on?'go':'')+'" '+extra+'>'+s+'</button>'
  // Starts offered under New game, in order. The rest still load from saves; add an id to bring one back.
  const STARTS113=[10,5,8]
+ // Sandbox is From Scratch with a fortune. It saves as a normal From Scratch garage.
+ const SANDBOX114={name:'Sandbox',kind:'Play with everything',defaultCash:500000,description:'Start from scratch with $500,000. Buy whatever parts and tools you like, and build whatever you want.'}
+ const starts114=()=>{const rows=STARTS113.map(id=>list(p.stories).find(t=>t.id===id)).filter(Boolean),base=rows.find(t=>t.id===10);return base?[...rows,{...base,...SANDBOX114,key:'sand'}]:rows}
  const DISCORD112='https://discord.gg/3tEN8eZKkC'
  const list=x=>Array.isArray(x)?x:[]
  const pics=[0,1,3,4,2,9,5,6,9,0,10]
- const story=()=>list(p.stories).find(s=>s.id===form.story)||{}
+ const story=()=>form.sand?starts114().find(s=>s.key):list(p.stories).find(s=>s.id===form.story)||{}
 let musicCtx,track,beat=0
  function music(on){
   if(!on||!pref('music')){clearInterval(track);track=null;musicCtx?.suspend().catch(()=>{});return}
@@ -171,8 +174,8 @@ let musicCtx,track,beat=0
  scope.$on('ShadetreeHUD800',(_,v)=>{hudState=v;updateHUD()})
  const levels210=['Guided','Standard','Experienced'],names210=['Apprentice','Shadetree','Experienced']
  const defaults210=()=>{try{const i=Number(localStorage.getItem('shadetree.default210'));return [1,2,3].includes(i)?i:0}catch{return 0}}
- const initialHelp=story=>defaults210()||(story===10?1:2)
- const guidance=()=>p.save?names210[levels210.indexOf(assist())]:names210[defaults210()-1]||'By story'
+ const initialHelp=()=>defaults210()||2
+ const guidance=()=>p.save?names210[levels210.indexOf(assist())]:names210[defaults210()-1]||'Shadetree'
  const assist=()=>{try{
   const a=localStorage.getItem('shadetree.assist155')
   if(a==='Expert')return 'Experienced'
@@ -195,7 +198,7 @@ let musicCtx,track,beat=0
  const toggle=k=>{
   if(k==='hints'){
    if(p.save){const i=(levels210.indexOf(assist())+1)%3+1;cmd('guidance',{i});level210(i)}
-   else try{localStorage.setItem('shadetree.default210',(defaults210()+1)%4)}catch{}
+   else try{localStorage.setItem('shadetree.default210',initialHelp()%3+1)}catch{}
    return
   }
   try{localStorage.setItem('shadetree.'+k,pref(k)?'off':'on')}catch{}}
@@ -469,9 +472,9 @@ let musicCtx,track,beat=0
    foot=last?safe(last.name)+' &nbsp; / &nbsp; '+safe(last.time):'ALDER MOTOR WORKS'
   }else if(v==='new'||v==='sandbox'){
    const s=story();bg=pics[s.id];title=v==='new'?'NEW CAREER':'SANDBOX'
-   body='<div class="board"><div class="scroll">'+STARTS113.map(id=>list(p.stories).find(t=>t.id===id)).filter(Boolean).map(t=>btn('story-'+t.id,'<img class="thumb" src="'+img(pics[t.id])+'">'+safe(t.name)+(t.id===10?'<small style="margin-left:auto;color:inherit;font-size:.66em">Recommended</small>':''),t.id===s.id)).join('')+'</div>'+
-    '<div class="panel"><small>'+(s.id===10?'First engine &nbsp; / &nbsp; All stock parts included':safe(s.kind))+'</small><h2>'+safe(s.name)+'</h2><p>'+safe(s.description)+'</p><div class="fields">'+
-    [['player','Player','Driver'],['name','Garage','Alder Motor Works'],['cash','Starting cash',s.defaultCash??s.cash]].filter(x=>x[0]!=='cash'||v!=='sandbox').map(([k,l,d])=>'<div><label>'+l+'</label><input maxlength="30" data-field="'+k+'" value="'+safe(form[k]??d)+'"></div>').join('')+(s.flagship||+s.id===10?'<div><label>'+(s.flagship?'Difficulty':'Assembly')+'</label><div class="levels230">'+(s.flagship?['Relaxed','Standard','Hard']:['Standard','Hard']).map((n,i)=>{const value=i+(s.flagship?1:2);return '<button type="button" data-difficulty="'+value+'" aria-pressed="'+(Number(form.level||2)===value)+'">'+n+'</button>'}).join('')+'</div></div>':'')+'<div class="help230"><label>Workshop help</label><div class="levels230" role="group" aria-label="Workshop help">'+['Apprentice','Shadetree','Experienced'].map((n,i)=>'<button type="button" data-level="'+(i+1)+'" aria-pressed="'+(Number(form.help||initialHelp(s.id))===i+1)+'">'+n+'<span>'+['Step by step','Occasional tips','Minimal help'][i]+'</span></button>').join('')+'</div></div></div>'+btn("begin",v==="sandbox"?"Open sandbox →":"Begin career →",true)+'</div></div>'
+   body='<div class="board"><div class="scroll">'+starts114().map(t=>btn('story-'+(t.key||t.id),'<img class="thumb" src="'+img(pics[t.id])+'">'+safe(t.name)+(t.id===10&&!t.key?'<small style="margin-left:auto;color:inherit;font-size:.66em">Recommended</small>':''),t.id===s.id&&t.key===s.key)).join('')+'</div>'+
+    '<div class="panel"><small>'+(s.id===10&&!s.key?'First engine &nbsp; / &nbsp; All stock parts included':safe(s.kind))+'</small><h2>'+safe(s.name)+'</h2><p>'+safe(s.description)+'</p><div class="fields">'+
+    [['player','Player','Driver'],['name','Garage',s.key?'Sandbox':'Alder Motor Works'],['cash','Starting cash',s.defaultCash??s.cash]].filter(x=>x[0]!=='cash'||v!=='sandbox').map(([k,l,d])=>'<div><label>'+l+'</label><input maxlength="30" data-field="'+k+'" value="'+safe(form[k]??d)+'"></div>').join('')+'<div class="help230"><label>Workshop help</label><div class="levels230" role="group" aria-label="Workshop help">'+['Apprentice','Shadetree','Experienced'].map((n,i)=>'<button type="button" data-level="'+(i+1)+'" aria-pressed="'+(Number(form.help||initialHelp())===i+1)+'">'+n+'<span>'+['Step by step','Recommended','Minimal help'][i]+'</span></button>').join('')+'</div></div></div>'+btn("begin",v==="sandbox"?"Open sandbox →":"Begin career →",true)+'</div></div>'
   }
 else if(v==='loading'){
    title='WEST COAST USA';bg=1
@@ -496,7 +499,7 @@ else if(v==='loading'){
   }else if(v==='crew'){
    title='MULTIPLAYER';bg=9;body=friends();foot='Everyone needs the same version of Shadetree &nbsp; / &nbsp; Up to 3 players'
   }else{body=more(v);title=v.toUpperCase()}
-  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.3</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
+  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.4</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
  }
  function action(k){
   if(k==='launch')return launch()
@@ -507,11 +510,11 @@ else if(v==='loading'){
   if(k.startsWith('ph-'))return phone(k.slice(3))
   if(k.startsWith('seller-'))return cmd("seller",{i:+k.slice(7)})
   if(k==='new'||k==='sandbox'){form={story:k==='new'&&list(p.stories).some(t=>t.id===10)?10:k==='new'?8:6};return draw(k)}
-  if(k.startsWith('story-')){form.story=+k.slice(6);delete form.cash;return draw(page)}
+  if(k.startsWith('story-')){form.sand=k==='story-sand';form.story=form.sand?10:+k.slice(6);delete form.cash;return draw(page)}
   if(k==='begin'){
    host.querySelectorAll('[data-field]').forEach(e=>form[e.dataset.field]=e.value)
    form.help=+host.querySelector('[data-level][aria-pressed=true]').dataset.level;endTyping230()
-   return cmd('create',{...form,cash:form.cash===undefined?undefined:+form.cash,level:+form.level||2})
+   return cmd('create',{...form,cash:form.cash===undefined?undefined:+form.cash})
   }
   if(k.startsWith('load-'))return cmd('load',{id:k.slice(5)})
   if(k.startsWith('crew')&&k!=='crew')return crewAction(k)
@@ -529,12 +532,6 @@ else if(v==='loading'){
  })
  host.addEventListener('focusout',()=>{flushNote();endTyping230()})
  host.addEventListener('click',e=>{
-  const diff=e.target.closest('[data-difficulty]')
-  if(diff){
-   form.level=+diff.dataset.difficulty
-   host.querySelectorAll('[data-difficulty]').forEach(x=>x.setAttribute('aria-pressed',String(x===diff)))
-   return
-  }
   const b=e.target.closest('[data-level]')
   if(!b)return
   form.help=+b.dataset.level
