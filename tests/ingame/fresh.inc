@@ -38,7 +38,7 @@ local function main()
  assert(r.same,"save came back different")
  -- The other starts on the menu, each picked and begun by clicking.
  r.starts={}
- for _,id in ipairs{5,8,"sand"} do
+ for _,id in ipairs{5,"sand"} do
   m.action("quit");for i=1,60 do if m.status()=="menu" then break end;wait(.5) end
   wait(1.5);click("new");wait(1);click("story-"..id);wait(1);shot("start"..id);click("begin");wait(2.5)
   assert(m.status()~="menu","start "..id.." did not begin")

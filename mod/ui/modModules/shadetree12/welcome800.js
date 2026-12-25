@@ -139,7 +139,7 @@ export function welcome800(root,scope,safe){
  scope.$on('MainMenuButtons',(_,add)=>add({title:"Shadetree",iconId:"garage",action:launch}))
  const btn=(a,s,on=false,extra="")=>'<button data-s8="'+a+'" class="'+(on?'go':'')+'" '+extra+'>'+s+'</button>'
  // Starts offered under New game, in order. The rest still load from saves; add an id to bring one back.
- const STARTS113=[10,5,8]
+ const STARTS113=[10,5]
  // Sandbox is From Scratch with a fortune. It saves as a normal From Scratch garage.
  const SANDBOX114={name:'Sandbox',kind:'Play with everything',defaultCash:500000,description:'Start from scratch with $500,000. Buy whatever parts and tools you like, and build whatever you want.'}
  const starts114=()=>{const rows=STARTS113.map(id=>list(p.stories).find(t=>t.id===id)).filter(Boolean),base=rows.find(t=>t.id===10);return base?[...rows,{...base,...SANDBOX114,key:'sand'}]:rows}
@@ -499,7 +499,7 @@ else if(v==='loading'){
   }else if(v==='crew'){
    title='MULTIPLAYER';bg=9;body=friends();foot='Everyone needs the same version of Shadetree &nbsp; / &nbsp; Up to 3 players'
   }else{body=more(v);title=v.toUpperCase()}
-  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.5</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
+  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.6</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
  }
  function action(k){
   if(k==='launch')return launch()
