@@ -36,7 +36,7 @@ local LEVELS={
  {late=15,pay=1,rate=.1,payment=150}}
 local LOAN=1500
 local STARTS={
- [8]={title="Left Out Back",kind="Revival",
+ [8]={title="Uncle Vic's Barstow",kind="Revival",
   say="Uncle Vic's Barstow sat behind the shop for nine years. It will not start. Find out why before you buy parts."},
  [9]={title="Shop Truck",kind="First project",
   say="Just the shop truck and a little cash. Inspect before you buy, budget for the flatbed and keep a cushion for parts."}}

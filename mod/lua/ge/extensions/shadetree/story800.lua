@@ -37,7 +37,7 @@ local STORIES={
   intro="A painted shell on the lift and a bare 353 on the stand. Everything else is on the shelf, still in its box.",
   objective="Start at the stand with the crank, or roll under the lift and hang the running gear first.",
   tip="Brakes and tyres are loose too. Nothing leaves the bay on bare hubs."},
- {title="Left Out Back",subtitle="Revival",spot="nose",car="Uncle Vic's Barstow",
+ {title="Uncle Vic's Barstow",subtitle="Revival",spot="nose",car="Uncle Vic's Barstow",
   intro="Nine years behind the shop. Vic always said it would outlast him, and it did. The town still asks about it, %s.",
   objective="Open the hood of %c. Press E at the black battery clip, then the red one. Press E on the yellow dipstick ring to check the oil.",
   tip="Nine years is a long time for oil, coolant, gas and a battery. Look before you turn the key."},

@@ -5,11 +5,11 @@ local profiles={
  {"Ran When Parked","Diagnosis",1200,"The seller swears it ran last winter. Check for fuel and spark and listen before buying any parts."},
  {"Project Car","Assembly",2500,"A rolling shell and a 353 long block on the stand. Finish the intake, fill the cooling system and fit the engine."},
  {"Basket Case","Full rebuild",3500,"A stripped casting on the stand. The rotating kit, stock cam and two bare heads are on the rack. Start with the crank."},
- {"Rough Runner","Street",900,"You've got a Barstow that doesn't run worth a damn. Figure out what's wrong with it, fix it, then take it racing."},
+ {"Rough Runner","Runs, but badly",900,"You've got a Barstow that starts and drives, but it doesn't run worth a damn. What's wrong is different every new game. Track it down, fix it, then take it racing."},
  {"Sandbox","Open workshop",6500,"Start with a running car. Buy parts without spending cash and try as many builds as you like."},
  {"Bare Shell","Free build",6500,"Start with a stripped shell and a bare 353 on the stand. Stock parts are on the rack. Build the running gear on the lift or start with the crank. Orders are free."},
  -- 0.7.0 flagship careers. Milestones, mail and the ledger live in career700.
- {"Left Out Back","Revival",1800,"Uncle Vic's Barstow has sat out back for nine years and does not run. Find out why and bring it back to life."},
+ {"Uncle Vic's Barstow","Won't start",1800,"It hasn't started in nine years, and the whole car has aged with it. Bring it back to life, then make it safe to drive. You get paid for reaching goals along the way."},
  {"Shop Truck","Buy a project",3200,"Only the shop truck and $3,200. Choose your first project on MotorMart, inspect it and bring it home."},
  {"From Scratch","Bare block   /   Guided build",1200,"Start with a bare 353 on the blue stand. Build the V8, lower it into the Barstow and hear it fire for the first time."}
 }

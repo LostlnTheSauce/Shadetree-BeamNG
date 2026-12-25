@@ -58,7 +58,7 @@ assert(p.rows[8].state=="resume" and p.rows[8].cash==1800)
 d=jsonReadFile(F8)
 assert(A.valid(d) and C.valid(d) and d.business.careerSlot==8 and not C.truckOnly(d))
 assert(A.fault(d)~=0 and d.systems.charge<12 and d.business.car500.wear[1]>=40)
-assert(#d.business.career700.ledger==1 and C.status(d):find("Left Out Back"))
+assert(#d.business.career700.ledger==1 and C.status(d):find("Uncle Vic's Barstow",1,true))
 local snap=copy(d)
 for _,app in ipairs{1,3,4} do contract(C.rows(d,app)) end
 assert(same(snap,d),"rows wrote to the save")

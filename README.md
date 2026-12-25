@@ -41,8 +41,8 @@ You don't need to know engines to start. Start with **From Scratch**, press **Es
 | Start | What you get |
 |---|---|
 | **From Scratch** (recommended) | A bare engine block and every stock part. Build the V8, put it in the car and hear it start for the first time. You learn where everything goes, which helps a lot when you have to take it apart later. |
-| **Rough Runner** | A Barstow that doesn't run worth a damn. Figure out what's wrong, fix it, then take it racing. |
-| **Left Out Back** | Uncle Vic's Barstow, which has sat behind the shop for nine years. Get it running again. |
+| **Rough Runner** | A Barstow that starts and drives, but doesn't run worth a damn. What's wrong is different every new game. Track it down, fix it, then take it racing. |
+| **Uncle Vic's Barstow** | It hasn't started in nine years, and the whole car has aged with it. Bring it back to life, then make it safe to drive. You get paid for reaching goals along the way. |
 | **Sandbox** | From Scratch with $500,000. Buy whatever you like and play with everything. |
 
 ![The New game menu](docs/images/newgame.jpg)
