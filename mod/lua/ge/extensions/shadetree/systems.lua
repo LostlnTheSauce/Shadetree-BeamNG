@@ -4,6 +4,8 @@ local M={}
 local freight090=extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua")
 local C=extensions and require("stgCool550") or dofile("mod/lua/common/stgCool550.lua")
 M.cool550=C
+local cable120=extensions and require("stgCable120") or dofile("mod/lua/common/stgCable120.lua")
+M.cable120=cable120
 local names={radiator="Radiator",thermostat="Thermostat",electricFan="Auxiliary fan",battery="Battery",fuelFilter="Fuel filter",regulator="Fuel regulator",electricPump="Electric booster",
  upperHose="Upper radiator hose",lowerHose="Lower radiator hose",positive="Positive cable",ground="Ground strap",starterCable="Starter cable",chargeCable="Alternator lead",feed="Fuel inlet"}
 local list={
@@ -51,7 +53,7 @@ function M.valid(d)
   end
  end
  for _,k in ipairs(cables) do if type(s.links[k])~="boolean" then return false end end
- return true
+ return cable120.valid(s)
 end
 local function state(d) return d.systems or M.new() end
 local meter=setmetatable({},{__mode="k"})
@@ -179,7 +181,7 @@ function M.label(d,k)
  return (k=="radiator" and n==4 and "Competition radiator" or names[k])..info.."   "..key.." remove"
 end
 function M.act(d,k,delta,variant)
- if shadetree_battery130 and (k=="battery" or k=="positive" or k=="ground" or k=="charger") then
+ if shadetree_battery130 and (delta or 0)==0 and (k=="battery" or k=="positive" or k=="ground" or k=="charger") then
   local why=shadetree_battery130.check(d,k)
   if why then return false,why end
  end
@@ -188,6 +190,11 @@ function M.act(d,k,delta,variant)
  delta=delta or 0
  local sound="metal"
  local hose=k=="upperHose" or k=="lowerHose"
+ if delta~=0 and (k=="ground" or k=="positive") then
+  local ok,msg=cable120.scrub(s,k)
+  if ok then change(d,s);M.sound("metal",.1,1.7) end
+  return ok,msg
+ end
  if C.rubber(k) then return C.change(d,k) end
  if hose then
   if C.bare(d,k) then return false,"Fit "..names[k]:lower().." first" end
@@ -282,6 +289,15 @@ function M.fit120(d,row,on)
  if not on and k=="radiator" then d.bottom.coolant=0 end
  return true,msg
 end
+-- A new cable from hand goes on in place of the one hanging loose.
+function M.renew120(d,k,wear)
+ local s=state(d)
+ if s.fitted.battery==0 or s.links[k] then return end
+ local eaten=s.eaten120 and s.eaten120[k]
+ local old=cable120.renew(s,k,wear)
+ change(d,s);M.sound("metal")
+ return eaten and math.max(72,old) or old
+end
 function M.fault(d)
  local s=state(d);local l,f=s.links,s.fitted
  if f.battery==0 or not l.positive or not l.ground then return "No battery power" end
@@ -303,7 +319,7 @@ function M.packet(d)
   f.electricFan,a.fan,a.pulley,(l.feed and f.fuelFilter>0 and f.regulator>0) and a.pump or 0,
   f.electricPump,f.fuelFilter,math.floor(s.clog),f.regulator==2 and s.pressure or 5.5,d.loc and d.loc.quad==0 and 1 or 0,
   d.bottom and d.bottom.stroke or 3.51,math.max(a.left,a.right),top.pump and top.belt and 1 or 0,
-  d.spark and d.spark.timing or 10,fuel and 1 or 0,starter and 1 or 0}
+  d.spark and d.spark.timing or 10,fuel and 1 or 0,starter and cable120.quality(s) or 0}
  C.packet(d,s,p)
  local outer,inner=drive091.project(d)
  if outer>=60 or inner>=60 then

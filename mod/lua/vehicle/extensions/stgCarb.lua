@@ -271,6 +271,10 @@ local function support(m,e,dt,rpm,running,temp)
  local connected=p[3]>0
  local wired=connected and p[21]~=0
  local spin=wired and s.charge>=12 and (.36+.64*clip((s.charge-12)/16)) or 0
+ -- Crust between post and clamp starves the starter while the battery holds up.
+ local carry=wired and p[21]<1 and p[21] or 1
+ local sag=2+1.85*(1-spin)
+ if carry<1 then spin=carry<.1 and 0 or spin*carry;sag=sag*(.15+.85*carry) end
  -- A grossly advanced distributor loads the starter on each compression pulse.
  local timing=m.efi and 10 or (p[19] or 10)
  local advanced=clip((timing-19)/10)
@@ -310,7 +314,7 @@ local function support(m,e,dt,rpm,running,temp)
  -- Compressed shop time. A high-reserve battery drains and recharges more slowly.
  if connected then s.charge=100*clip((s.charge+dt*((charging and .43 or 0)-current)/(p[3]==2 and 1.46 or 1))/100) end
  ammeter(s,not connected and 0 or charging and .05+(100-s.charge)*.012 or -current*3,dt)
- s.volts=connected and (charging and 14.2 or 11.6+s.charge*.011-(cranking and wired and (2+1.85*(1-spin)) or 0)) or 0
+ s.volts=connected and (charging and 14.2 or 11.6+s.charge*.011-(cranking and wired and sag or 0)) or 0
  if s.charge<=0 then s.volts=0 end
  local throttle=clip(electrics.values.throttle_input or 0)
  local load=clip(rpm/5600)

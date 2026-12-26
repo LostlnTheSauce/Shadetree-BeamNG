@@ -212,7 +212,7 @@ function M.project(S,spawn,move,q,origin,t)
 end
 local marks={
  pumpBelt={"wear513PumpBelt",0,0,0},belt={"wear513Belt",0,0,0},radiator={"wear513Tank",0,0,0},
- battery={"wear513Corrosion",.077,0,.035},ground={"wear513Corrosion",.433,.510,.041}
+ battery={"crud120_2b",.077,0,.036},ground={"crud120_3a",.433,.510,.026},positive={"crud120_3b",.587,.510,.026}
 }
 function M.loose(id,o,p,q,show)
  local a=o.part090

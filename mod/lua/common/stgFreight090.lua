@@ -8,6 +8,7 @@ local sockets={
  pumpBelt={"belt","Water pump V-belt","cooling",28,"Inner V-belt   /   crank to pump and fan"},
  pumpFan={"auxFan","Mechanical fan"},
  ground={"free130ground","Battery ground strap","electric",9,"Negative terminal to engine block"},
+ positive={"free130positive","Positive battery cable","electric",14,"Positive terminal to junction post"},
  plug={"plug","Spark plug","electric",24,"Eight plugs, individually packed"},
  cleaner={"bayAir090","Air cleaner"},
  oilCan={"oilFilter","Spin-on oil filter","bottom",8,"353   /   Full-flow filter"},
@@ -31,7 +32,7 @@ for _,group in ipairs(groups) do
   catalog[#catalog+1]={kind=k,corner=i,name=corners[i].." "..group[2]}
  end
 end
-for _,k in ipairs({"belt","ground","battery","radiator","plug","carb","oilCan","pumpBelt"}) do
+for _,k in ipairs({"belt","ground","battery","radiator","plug","carb","oilCan","pumpBelt","positive"}) do
  catalog[#catalog+1]={kind=k,name=k=="plug" and "Spark plugs   /   Set of eight" or sockets[k][2]}
 end
 local function ticket(d)
@@ -164,7 +165,7 @@ function F.rows(d)
   if p then
    mesh,category,price,spec=p[1],p[3],p[4],p[5]
    if k=="carb" then price=shadetree_bay1000.stock090(k) end
-   tip=k=="ground" and "For the removable customer battery strap. " or "Fits the stock 353. "
+   tip=(k=="ground" or k=="positive") and "Take the old clamp off its post, then fit the new cable in its place. " or "Fits the stock 353. "
   else
    local v,cost=shadetree_running600.item090(k,r.corner,1)
    mesh,category,price,spec=v.model,"chassis",math.ceil(cost/2),"OE   /   One corner"
@@ -478,6 +479,26 @@ function F.project(S,o,eye,f,apply)
  if p.kind=="pumpBelt" then
   if shadetree_bay1000.pump091 then return shadetree_bay1000.pump091(S,o,eye,f,apply) end
   return
+ end
+ if p.kind=="ground" or p.kind=="positive" then
+  local t=S.maintenanceTargets
+  local k=p.kind
+  local at=t and (t[k=="ground" and "clipGround130" or "clipPositive130"] or t[k])
+  if not at then return end
+  local v=at-eye
+  local depth=v:dot(f)
+  if depth<.02 or depth>2.25 or (v-f*depth):length()>.12 then return end
+  local s=S.data.systems
+  if not s or s.fitted.battery==0 then return false,"Fit the battery first" end
+  if s.links[k] then return false,"Take the old clamp off its post first" end
+  if not apply then return true,"E   Swap in "..o.label end
+  local old=shadetree_systems.renew120(S.data,k,p.wear)
+  if not old then return false,"Take the old clamp off its post first" end
+  local used=part(S.data,k,nil,old)
+  used.x,used.y,used.z=o.x,o.y,o.z
+  S.data.bay1000.items[S.grip10]=used
+  S.dirtyBench1000,S.visualChange=true,true
+  return true,"New cable on   /   Old one in hand"
  end
  if p.kind=="fuelElement" then
   local _,why,r=shadetree_parts120.target(S,{sku120="m4fuelFilter1"},eye,f)

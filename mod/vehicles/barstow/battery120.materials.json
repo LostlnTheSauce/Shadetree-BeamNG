@@ -1,0 +1,44 @@
+{
+ "sg4_lead120": {
+  "name": "sg4_lead120",
+  "mapTo": "sg4_lead120",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.33,
+     0.34,
+     0.36,
+     1
+    ],
+    "metallicFactor": 0.55,
+    "roughnessFactor": 0.56
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "sg4_leadDull120": {
+  "name": "sg4_leadDull120",
+  "mapTo": "sg4_leadDull120",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.25,
+     0.26,
+     0.265,
+     1
+    ],
+    "metallicFactor": 0.28,
+    "roughnessFactor": 0.78
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

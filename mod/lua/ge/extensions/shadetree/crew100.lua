@@ -4,7 +4,7 @@
 local M={}
 local N=extensions and require("stgNet100") or dofile("mod/lua/common/stgNet100.lua")
 local Y=extensions and require("stgSync100") or dofile("mod/lua/common/stgSync100.lua")
-local PROTO,BUILD=2,"1.1.9"
+local PROTO,BUILD=2,"1.2.0"
 local PORT=4460
 local z=vec3(0,0,1)
 local PREFS="settings/shadetree_multiplayer.json"

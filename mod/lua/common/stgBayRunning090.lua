@@ -66,6 +66,33 @@ function M.fixed(j,id)
  if w==nil then return end
  return w<65 and (not id:match("^brake") or other<65)
 end
+-- What each corner still does under braking. -1 for a corner with no wheel.
+function M.road120(j,faulty)
+ local out,leak={},false
+ for i,s in ipairs(sides) do
+  local c=at(j,s)
+  local n=1
+  local list=i<=2 and {"disc","pad","caliper","hose"} or {"drum","shoe"}
+  local gone=c and (c.hang or c.lineOff or digits(c,"union")~="3")
+  for _,k in ipairs(list) do if c and not fitted(c,k) then gone=true end end
+  local function worn(id)
+   local a,b=M.values(j,id..s)
+   if a==nil then return faulty(id..s) end
+   return a>=65 or id=="brake" and (b or 0)>=65
+  end
+  if gone then
+   n=0
+   if c.lineOff or i<=2 and (not fitted(c,"hose") or not fitted(c,"caliper")) or digits(c,"union")~="3" then leak=true end
+  elseif i<=2 and worn("roll") then n=.38
+  elseif worn("brake") then n=.55 end
+  if c and c.bleed then n=n*.4 end
+  if c and c.wheelOff then n=-1 end
+  out[i]=n
+ end
+ -- An open line drops the pedal for every corner.
+ if leak then for i=1,4 do if out[i]>0 then out[i]=out[i]*.35 end end end
+ return out
+end
 function M.allowance(j,id,bookPrice)
  local side=sideOf(id)
  local c=at(j,side)

@@ -851,6 +851,7 @@ local raise
 -- A friend has this car in the air. Their game holds the lift; this one
 -- only needs to know how high it is and what it stands on.
 function M.export100(S)
+ S=S.air120 or S
  local u=S.under
  -- What this game only copied from a friend is not its own to report.
  if not u or S.shared100 and not S.liftBase or not (S.liftBase or u.lift or u.rig350) then return end

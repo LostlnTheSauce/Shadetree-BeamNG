@@ -82,7 +82,11 @@ function M.hint(d,k)
   return "Battery "..percent(s.charge).."   "..voltage(s.charge).."   /   "..nextStep
  elseif k=="positive" or k=="ground" then
   local name=k=="positive" and "Red (+)" or "Black (-)"
-  return name..(s.links[k] and "   E   Release clip" or "   E   Attach clip")
+  if s.links[k] then return name.."   E   Release clip" end
+  local C=shadetree_systems.cable120
+  local n=C and C.amount(s,k) or 0
+  local eaten=s.eaten120 and s.eaten120[k]
+  return name.."   E   Attach clip"..(n>(eaten and 47 or 0) and "   /   Wheel   Scrub the clamp" or eaten and "   /   Copper strands eaten away" or "")
  end
 end
 local function running(d)
@@ -296,7 +300,19 @@ function M.position(S,spawn,move,q,v)
    if rear then part((attached and "rearOn160" or "rearFree160")..k,point,q)
    else part((attached and "m4" or "free130")..k,p,q) end
   end
-  if s.fitted.battery==0 then lead("ground");lead("positive") end
+  -- What has grown on each clamp, fixed to that clamp.
+  local C=shadetree_systems.cable120
+  local function crud(k,attached)
+   local model=C and C.model(C.amount(s,k),k)
+   if not model then return end
+   local side=k=="ground" and -.077 or .077
+   local at=attached and vec3(side,0,.036) or vec3(side,-.108,.017)
+   part(model,(rear and point or p+q*vec3(BX,BY,BZ))+q*at,q)
+  end
+  if s.fitted.battery==0 then
+   lead("ground");lead("positive")
+   crud("ground");crud("positive")
+  end
   if targets then
    -- An empty seat is aimed at on the tray floor. Once occupied the case
    -- sits above the floor and its posts must remain separately selectable.
@@ -307,7 +323,7 @@ function M.position(S,spawn,move,q,v)
    part(model,point,q)
    for _,k in ipairs({"ground","positive"}) do
     local sign=k=="ground" and -1 or 1
-    lead(k,s.links[k])
+    lead(k,s.links[k]);crud(k,s.links[k])
     if targets then
      t[k]=point+q*vec3(sign*.077,0,.054)
      if not s.links[k] then t[k=="ground" and "clipGround130" or "clipPositive130"]=point+q*vec3(sign*.077,-.108,.033) end

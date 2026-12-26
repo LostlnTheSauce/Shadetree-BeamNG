@@ -414,7 +414,8 @@ function M.act(S,eye,f,delta)
    if ok~=nil then return ok,msg end
   end
  end
- if delta~=0 and k~="filter" and not (k=="drain" and M.oil090.live(S.data)) and k~="charger" and k~="regulator" and k~="upperHose" and k~="lowerHose" then return false,"Use K" end
+ if delta~=0 and k~="filter" and not (k=="drain" and M.oil090.live(S.data)) and k~="charger" and k~="regulator" and k~="upperHose" and k~="lowerHose"
+  and k~="clipGround130" and k~="clipPositive130" then return false,"Use K" end
  return M.use(S,k,delta)
 end
 local function label(S,k,session)

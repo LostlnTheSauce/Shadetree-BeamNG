@@ -121,13 +121,13 @@ s.values120.m4fuelFilter1=0
 assert(not looseFilter(1))
 S.job={faults={{id="battery"},{id="belt"},{id="radiator"},{id="ground"}}}
 W.customer(S,spawn,move,Q,S.centre)
-assert(locations.bay513_battery.x==.587 and locations.bay513_ground.x==.433)
+assert(locations.bay513_battery2b.x==.587 and locations.bay513_ground2a.x==.433)
 assert(locations.bay513_belt.z==.750 and locations.bay513_radiator.z==0)
 S.job.faults[1].done=true;S.job.task="belt";S.job.phase=2
 W.customer(S,spawn,move,Q,S.centre)
-assert(locations.bay513_battery.z<0 and locations.bay513_belt.z<0 and locations.bay513_ground.z>0)
+assert(locations.bay513_battery2b.z<0 and locations.bay513_belt.z<0 and locations.bay513_ground2a.z>0)
 W.customer(S,spawn,move)
-assert(not S.evidence513 and locations.bay513_ground.z<0 and locations.bay513_radiator.z<0)
+assert(not S.evidence513 and locations.bay513_ground2a.z<0 and locations.bay513_radiator.z<0)
 """)
 art=Path("mod/art/shapes/shadetree_grant")
 materials=json.loads((art/"main.materials.json").read_text())
@@ -136,7 +136,7 @@ for model in models:
     doc=ET.parse(art/("stg_"+model+".dae"))
     assert doc.find(".//{*}triangles") is not None
     assert all(m.get("name") in materials for m in doc.findall(".//{*}material"))
-    installed={"Covered","Rear","Front","Timing","Corrosion","Belt","PumpBelt","Tank","TankStock"}
+    installed={"Covered","Rear","Front","Timing","Corrosion","crud","Belt","PumpBelt","Tank","TankStock"}
     assert model[7:] in installed or vm.eval('require("stgWear510").visual')(model),model
 assert len(models)==37
 print("PASS 34 corner states, fresh exchange, bench, held, cleanup, 3 missing seals, filters, impact radiator, Bay 2 and 37 assets")

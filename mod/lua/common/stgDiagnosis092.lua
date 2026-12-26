@@ -85,9 +85,12 @@ local function voltage(S,k,v)
  if k=="earth" then return 0 end
  if k=="posts" then return posts end
  if not s.links.ground then return end
- if k=="block092" then return rpm>0 and (rpm<450 and .1 or posts>13 and -.03 or 0) or 0 end
+ -- A crusted clamp only shows itself while the starter is pulling.
+ local C=shadetree_systems.cable120
+ local cranking=rpm>0 and rpm<450
+ if k=="block092" then return rpm>0 and (cranking and (C and C.drop(s,"ground") or .1) or posts>13 and -.03 or 0) or 0 end
  if k=="charge" and (not d.aux or d.aux.fitted.alt~=0) then
-  if s.links.chargeCable and s.links.positive then return posts end
+  if s.links.chargeCable and s.links.positive then return cranking and C and C.share(s,"positive")<1 and posts-C.drop(s,"positive") or posts end
   return shadetree_systems.generator091(d,rpm)
  end
 end

@@ -161,6 +161,17 @@ function E.key119(j,faulty)
  if out>=5 then return "crank",0,0 end
  return "run",out/8,E.fixed(j,"carb",faulty)==false and 1 or E.fixed(j,"carb",faulty)==nil and state(j,"carb",faulty) and 1 or 0
 end
+-- 2: nothing is moving coolant. 1: it copes on the road and boils in traffic.
+function E.heat120(j,faulty)
+ local e=j.engine090 or empty()
+ if e.off.pumpBelt or e.off.radiator or (e.coolant or 100)<30 then return 2 end
+ if e.off.pumpFan or (e.coolant or 100)<75 then return 1 end
+ for _,k in ipairs({"radiator","pumpBelt"}) do
+  local v=e.installed[k]
+  if v and worn(v) or not v and state(j,parts[k].id,faulty) then return 1 end
+ end
+ return 0
+end
 function E.closed(j)
  local e=j.engine090
  if not e then return true end

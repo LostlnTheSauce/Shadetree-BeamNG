@@ -496,15 +496,14 @@ export function computer500(root,safe){
   const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+paths[k]+'"/></svg>'
   const delivery=view210==='local'&&engine?.ready&&engine.serial&&(!work.stand||engine.serial===work.standSerial)
   function handback512(){
-   const back=work.standSerial?'<button data-return512="'+work.standSerial+'">Switch to my car</button>':''
    if(delivery){
     const price=engine.due!=null?' · '+cash(engine.due):''
     const detail=engine.optional||(engine.due?'Repair complete. Deliver to collect payment and free the bay.':'Repair complete. Deliver to free the bay.')
     return '<div class="handoff512"><div class="rival511"><b>'+safe(engine.name)+' · Engine #'+engine.serial+'</b><span>'+safe(detail)+'</span></div>'+
-     back+'<button class="pay512" data-deliver512="'+engine.serial+'">Deliver'+safe(price)+'</button></div>'
+     '<button class="pay512" data-deliver512="'+engine.serial+'">Deliver'+safe(price)+'</button></div>'
    }
    if(!work.stand)return ''
-   return '<div class="handoff512"><div class="rival511"><b>On the engine stand</b><span>Switching back saves the engine on the rack. You can resume it later.</span></div>'+back+'</div>'
+   return '<div class="handoff512"><div class="rival511"><b>On the engine stand</b><span>Walk up to your car to work on that instead. The engine waits on the stand.</span></div></div>'
   }
   const page=(title,body)=>'<div class="work511"><div class="heading210">'+title+'</div>'+
    handback512()+body+'</div>'
@@ -1326,7 +1325,7 @@ function hub210(p){
 #sd5 .fiStep button{padding:.4em .62em}
 #sd5 .fiGrid,#sd5 .fiLog{display:grid;grid-template-columns:1fr 2fr 1fr 2fr;align-items:center;gap:.75em;font-size:.9em;margin:1em 0}
 #sd5 .fiLog{grid-template-columns:repeat(7,1fr);font-family:Consolas,monospace;border-bottom:1px solid #3c494e}
-#sd5 .last220 .quick210{margin-top:.8em}#sd5 .last220 h3{margin:.6em 0 .3em}#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.1.9 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
+#sd5 .last220 .quick210{margin-top:.8em}#sd5 .last220 h3{margin:.6em 0 .3em}#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.2.0 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
    <div class="rail">${rail210(p)}</div><div class="body">${body}</div>
    <div class="foot"><div class="grow ${p.message?'hot':''}">${safe(app===60&&p.message?readable(p.message):p.message||p.shop||p.project||'Project garage')}</div>Esc &nbsp; ${app||view210!=='home'?'Back':'Close'}</div></div>`
   const find=x=>node.querySelector(x)

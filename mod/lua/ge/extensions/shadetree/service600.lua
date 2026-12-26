@@ -605,13 +605,17 @@ function M.dead119(S,car,dt)
  if not j or j.n~=S.job.ticket or not j.live30 then return end
  local mode,miss,lean=engine.key119(j,function(id) return faulty(profile(j),id) end)
  if mode~="dead" and mode~="click" and cannotCrank(j) then mode="click" end
- local healthy=mode=="run" and miss==0 and lean==0
- local k=car:getID()..":"..mode..":"..miss..":"..lean
+ local bad=function(id) return faulty(profile(j),id) and not done(j,id) end
+ local heat=engine.heat120 and engine.heat120(j,bad) or 0
+ local b=running and running.road120 and running.road120(j,bad) or {1,1,1,1}
+ local road=fmt("%d,%.3f,%.3f,%.3f,%.3f",heat,b[1],b[2],b[3],b[4])
+ local healthy=mode=="run" and miss==0 and lean==0 and road=="0,1.000,1.000,1.000,1.000"
+ local k=car:getID()..":"..mode..":"..miss..":"..lean..":"..road
  S.deadTime119=(S.deadTime119 or 0)+(dt or 0)
  -- Say it again now and then: a vehicle reset revives the engine.
  if S.dead119~=k and (S.dead119 or not healthy) or not healthy and S.deadTime119>1 then
   S.dead119,S.deadTime119=k,0
-  car:queueLuaCommand(fmt(keyLua,mode,miss,lean))
+  car:queueLuaCommand(fmt(keyLua,mode,miss,lean).."\nif not stgCustomer120 then extensions.load('stgCustomer120') end if stgCustomer120 then stgCustomer120.set("..road..") end")
  end
 end
 function ready(j)

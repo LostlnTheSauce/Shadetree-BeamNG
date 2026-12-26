@@ -3,6 +3,7 @@ import {welcome800} from './welcome800.js'
 import {computer500} from './desk500.js'
 import {race500} from './race500.js'
 import {pick119} from './pick119.js'
+import {gauges120} from './gauges120.js'
 import {careerPanel} from './scenarios.js'
 import {meshes} from './geometry.js'
 import {mountViewer} from './viewer.js'
@@ -208,7 +209,7 @@ function stations(p,btn){
  const entries=[[p.cell?"Load console":"Engine stand",'Calculated crank output',1],['Rolling road','Pin the garage · Alt K',p.rows.findIndex(a=>a.name.startsWith('Rollers'))+1],['Alder Drag Strip','West Coast USA · Ctrl Shift J',p.rows.findIndex(a=>a.slip)+1]]
  return '<div class="stations">'+entries.map(([name,help,id])=>id?btn('row',name+'<small>'+ (id===1?'Crank output':'Latest result')+'</small>',id,id===p.i?'current':'',true):'<div>'+name+'<small>'+help+'</small></div>').join('')+'</div>'
 }
-let previous='',lastHUD,metric=false,compact=false,scale=1
+let previous=''
 function send(a,n=0){
  if(window.stgPreview)return window.stgPreview(a,n)
  if(!/^[a-z]+$/.test(a)||!Number.isInteger(n))return
@@ -529,37 +530,7 @@ stage120.onpointerdown=e=>{
 }
 stage120.onlostpointercapture=stage120.onpointerup=stage120.onpointercancel=release120
 window.addEventListener('blur',release120)
-function gauges(v){
- lastHUD=v
- if(!v){hud.replaceChildren();return}
- const temp=x=>metric?(x-32)*5/9:x
- const ecu=v.efi130, turbo=v.turbo130, pressure=x=>metric?x*6.895:x, pUnit=metric?'kPa':'psi'
- const cell=(k,x,u,m,warn)=>'<section class="'+(warn?'warn':'')+'"><small>'+k+'</small><div class="value">'+(u==='V'||k==='Fuel pressure'||k==='Boost'?Number(x).toFixed(1):Math.round(x))+' <small style="font-size:.5em">'+u+'</small></div><meter max="'+m+'" value="'+x+'"></meter></section>'
- const fueling=v.fuelPsi==null?'':cell('Fuel pressure',pressure(v.fuelPsi),pUnit,pressure(ecu?100:10),v.rpm>400&&(ecu?v.fuelPsi<40:v.fuelPsi<3||v.fuelPsi>7.5))
- const charge=turbo||(v.kit?.roots?v.kit:null)
- const voltageLow=v.fire270?.cranking?(v.fire270.weak>.25||v.volts<9.6):v.volts<11.8||v.rpm>900&&v.volts<13
- const extra=compact?'':(charge?cell('Boost',pressure(turbo?turbo.psi:charge.boost),pUnit,pressure(20),charge.knock>.2)+cell('Charge air',temp(charge.iat),metric?'°C':'°F',temp(250),charge.iat>165):'')+(ecu?cell('Injector duty',ecu.duty,'%',100,ecu.duty>95)+cell('Lambda',ecu.lambda*100,'%',140,ecu.zone===3&&ecu.lambda>.94):'')
- hud.innerHTML='<div class="line"><b>/// VITALS</b><small>#'+v.id+'</small><button data-k="unit">'+(metric?'SI':'US')+'</button><button data-k="scale">Size</button><button data-k="mode">'+(compact?'Full':'Mini')+'</button></div><div class="grid">'+cell('Engine',v.rpm,'rpm',6500,v.rpm>5800)+cell('Oil pressure',metric?v.psi*6.895:v.psi,metric?'kPa':'psi',metric?550:80,v.rpm>400&&v.psi<10)+cell('Coolant',temp(v.coolantTemp),metric?'°C':'°F',temp(275),v.coolantTemp>230)+cell('Oil temp',temp(v.oilTemp),metric?'°C':'°F',temp(310),v.oilTemp>270)+(compact?'':cell('Oil level',100*v.oil/5,'%',100,v.oil<2)+cell('Coolant fill',v.coolant,'%',100,v.coolant<50)+(v.volts==null?'':cell('Voltage',v.volts,'V',16,voltageLow)+fueling ))+extra+'</div>'
- const run=v.fire270
- if(run && run.cranking){
-  const line=document.createElement('div')
-  line.style.cssText='padding:.52em .9em;font-size:.87em;border-top:1px solid #456166;color:#94ead2'
-  line.textContent='Cranking   ·   '+Math.round(run.rpm)+' rpm   ·   Oil '+Math.round(metric?v.psi*6.895:v.psi)+(metric?' kPa':' psi')+(run.efi?'':'   ·   Bowl '+Math.round(run.bowl)+'%')
-  hud.appendChild(line)
- }
- if(v.note155&&!compact){
-  const note=document.createElement('div')
-  note.style.cssText='padding:.55em .9em;color:'+(v.oilLamp155?'#ff9772':'#c4dfdc')+';font-size:.86em;line-height:1.32'
-  note.textContent=v.note155
-  hud.appendChild(note)
- }
-}
-hud.onpointerdown=e=>{
- const k=e.target.dataset.k
- if(k){if(k==='unit')metric=!metric;if(k==='mode')compact=!compact;if(k==='scale'){scale=scale>=1.25?.75:scale+.25;hud.style.fontSize=scale+'em'}gauges(lastHUD);return}
- hud.setPointerCapture(e.pointerId)
-}
-hud.onpointermove=e=>{if(hud.hasPointerCapture(e.pointerId)){hud.style.left=Math.max(0,Math.min(innerWidth-hud.offsetWidth,hud.offsetLeft+e.movementX))+'px';hud.style.top=Math.max(0,Math.min(innerHeight-hud.offsetHeight,hud.offsetTop+e.movementY))+'px'}}
+const gauges=gauges120(root,hud,safe)
 function measure(p){
  const el=$('measure')
  if(!p){el.replaceChildren();return}

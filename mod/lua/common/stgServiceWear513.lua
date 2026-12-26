@@ -135,15 +135,18 @@ end
 -- Bay 2 is a separate vehicle. A ticket carries the faults even before
 -- testing. Clear each witness as soon as the corresponding part is changed.
 local evidence={
- battery={"Corrosion",.587,1.818,.794,3},ground={"Corrosion",.433,1.818,.794,2},
+ battery={"crud",.587,1.818,.795,3},ground={"crud",.433,1.818,.795,2},
  radiator={"TankStock",0,0,0,2},pumpBelt={"PumpBelt",0,1.56,.540,1},belt={"Belt",0,1.20,.750,1}
 }
 function M.customer(S,spawn,move,pose,origin)
  local active=S.evidence513
  if pose and S.job then
   local function show(id,a)
+   -- Every ticket gets its own amount of crust, steady for that car.
+   local model="wear513"..a[1]
+   if a[1]=="crud" then model="crud120_"..(2+(S.job.ticket or 0)%2)..(a[2]<.5 and "a" or "b");id=id..model:sub(-2) end
    local key="bay513_"..id
-   if not S.objects[key] then spawn(key,"wear513"..a[1]) end
+   if not S.objects[key] then spawn(key,model) end
    move(key,origin+pose*vec3(a[2],a[3],a[4]),pose)
    active=active or {}
    active[key]=true
@@ -155,7 +158,7 @@ function M.customer(S,spawn,move,pose,origin)
    for k in pairs(e.worn090) do
     local a=evidence[k]
     if k=="radiator" then a={"Tank",0,1.85,.437} end
-    if k=="bayGround" then a=e.turns.bayMinus==0 and {"Corrosion",.433,1.715,.791} or evidence.ground end
+    if k=="bayGround" then a=e.turns.bayMinus==0 and {"crud",.433,1.710,.776} or evidence.ground end
     if a and not e.off[k] then show("090"..k,a) end
    end
   else

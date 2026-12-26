@@ -7,6 +7,7 @@ local corners={"front left","front right","rear left","rear right"}
 -- label, what to look at, how it goes back on
 local parts={
  battery={"Battery","Compare the case and both posts.","Red clamp first, black clamp last. 1/2 in on both."},
+ positive={"Positive cable","Look at the clamp and where the wire goes into it.","It joins the junction post to the red battery clamp."},
  ground={"Ground strap","Look along the braid and at both lugs.","It joins the block lug to the black battery clamp. 1/2 in on both."},
  pumpBelt={"Inner pump belt","Flex the belt to see between the sidewalls.","It sits behind the outer belt and the fan."},
  pumpFan={"Fan","Check the hub and blade roots.","Refit all four fasteners on the pump flange."},

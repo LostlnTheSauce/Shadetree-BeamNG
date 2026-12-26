@@ -72,12 +72,14 @@ function M.place(S,c,spawn,move,lamp)
  -- The right wall has three display positions. The full rack remains accessible on the laptop.
  for i=1,3 do
   for _,k in ipairs({"engineCradle","longblock"}) do
-   local item=d and d.rack[i]
+   local item=(S.primary1000 or d) and (S.primary1000 or d).rack[i]
+   -- The chosen engine is on the stand, not here.
+   if k=="longblock" and item and S.loft130 and shadetree_workshop and shadetree_workshop.onStand120 and shadetree_workshop.onStand120(item.serial) then item=nil end
    local model=k
    if k=="longblock" and item then model=item.yardPrice and "yardBlock" or k end
    local id="stored"..k..i
    if S[id]~=model then hide(id);S[id]=model end
-   put(id,model,S.loft130 and -5.28 or 4.18,-4.54+i*.86,k=="longblock" and .58 or .016,d and d.rack[i])
+   put(id,model,S.loft130 and -5.28 or 4.18,-4.54+i*.86,k=="longblock" and .58 or .016,k=="longblock" and item or k~="longblock" and d and (S.primary1000 or d).rack[i])
   end
  end
 end

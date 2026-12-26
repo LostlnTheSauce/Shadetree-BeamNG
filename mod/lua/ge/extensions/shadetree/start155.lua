@@ -245,7 +245,7 @@ function M.key096(d)
  local y=d and d.systems
  if not y then return "Nothing happens at the key." end
  if y.fitted.battery==0 or not y.links.positive or not y.links.ground or y.charge<2 then return "Nothing happens at the key. No lights." end
- if y.links.starterCable and y.charge<12 then return "The relay clicks. The engine does not turn." end
+ if y.links.starterCable and (y.charge<12 or shadetree_systems.cable120 and shadetree_systems.cable120.quality(y)<.1) then return "The relay clicks. The engine does not turn." end
  return "The lights come on. The starter does nothing."
 end
 -- A start the engine cannot attempt. The bench keeps the exact reason.

@@ -60,7 +60,7 @@ function M.work511(d,stand)
  board("service",19,shadetree_service600,1)
  if out.engine then
   local own=d.service and d.service.stage~="vehicle"
-  out.engine.where=stand and stand.serial==out.engine.serial and "On the blue stand" or own and "On the rack. Your own engine has the stand." or "On the rack. Press E at the blue stand to mount it."
+  out.engine.where=stand and stand.serial==out.engine.serial and "On the blue stand" or own and "On the rack. Your own engine has the stand." or "On the rack. Walk up to the blue stand to start on it."
  end
  return out
 end

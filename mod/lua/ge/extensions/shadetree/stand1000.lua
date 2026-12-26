@@ -104,6 +104,7 @@ function M.target090(S,eye,f)
  for i=1,math.min(#d.rack,3) do
   if S.objects and S.objects["storedlongblock"..i] and hit(-5.28,-4.54+i*.86,.265,.235) then
    local e=d.rack[i]
+   if shadetree_workshop and shadetree_workshop.onStand120 and shadetree_workshop.onStand120(e.serial) then return end
    return i,string.format("E   Select #%04d   /   %s",e.serial,e.projectName)
   end
  end

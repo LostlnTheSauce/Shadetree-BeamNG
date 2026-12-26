@@ -78,6 +78,13 @@ local function rough098(d)
   for i=1,4 do c.wear[i],c.psi[i]=54+roll(14),20+roll(7) end
   c.clutchWear=44+roll(12)
  end
+ -- Rolled last so the faults above stay the same for a given seed.
+ local C=shadetree_systems and shadetree_systems.cable120
+ if C and d.systems then
+  local crust=roll(3)
+  C.set(d.systems,"ground",crust==1 and 54+roll(26) or 10+roll(20))
+  C.set(d.systems,"positive",crust==2 and 54+roll(26) or 10+roll(20))
+ end
  if shadetree_running600 then
   local r=shadetree_running600.ensure(d)
   for k in pairs(r.wear) do r.wear[k]=45 end

@@ -21,7 +21,7 @@ for _,r in ipairs(L.market(d)) do
   rows[#rows+1]=r
  end
 end
-assert(#rows==28,#rows)
+assert(#rows==29,#rows)
 local function count(x)
  local total,tags=0,{}
  for id,v in pairs(x.bay1000.items) do
