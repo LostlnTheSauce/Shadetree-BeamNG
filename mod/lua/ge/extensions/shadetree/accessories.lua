@@ -26,7 +26,7 @@ end
 local function owns(a,item) return item and (item[5]==0 or a.paid[item[4]]==true) end
 -- Missing donor hardware differs from a removed part on the player's
 -- shelf. The normal speed-parts order can supply one side at a time.
-local replacement094={auxFan=62,auxPump=58,auxIron1=79,auxIron2=79,auxShort1=123,auxShort2=123,auxLong1=218,auxLong2=218}
+local replacement094={auxAlternator=89,auxFan=62,auxPump=58,auxIron1=79,auxIron2=79,auxShort1=123,auxShort2=123,auxLong1=218,auxLong2=218}
 local function missing(a,key) return a.out094 and a.out094[key] end
 M.new=fresh
 function M.bare(d)
@@ -79,12 +79,55 @@ function M.migrate230(d)
   d.aux.belt230=false
  end
 end
+-- The alternator left on the road. Its belt goes too, and the lead tears off.
+function M.lose119(d)
+ local b=d.bay1000
+ if not b or not d.top then return false end
+ local a=d.aux or fresh()
+ if a.fitted.alt==0 then return false end
+ local belt=M.belted230(d)
+ a.fitted.alt=0
+ a.belt230=false
+ a.out094=a.out094 or {}
+ a.out094.auxAlternator=true
+ d.aux=a
+ local front=d.top.front1100
+ if front then
+  front.frontAlt1,front.frontAlt2=nil,nil
+  if not next(front) then d.top.front1100=nil end
+ end
+ if belt and not (b.items and b.items.unit_auxBelt) then
+  b.issued090=b.issued090 or {}
+  b.issued090.auxBelt=true
+  if b.mounted090 then b.mounted090.auxBelt=nil end
+ end
+ local s=d.systems or shadetree_systems and shadetree_systems.new()
+ if s then
+  s.links.chargeCable=false
+  s.revision=s.revision%1000000000+1
+  d.systems=s
+ end
+ return true
+end
+-- The hard line to the carb belongs to whichever pump feeds it. Older saves
+-- can hold it as a loose part, which goes back on or away with the pump.
+function M.line117(d,S)
+ if not d.links then return end
+ local pump=(d.aux or fresh()).fitted.pump>0 or shadetree_efi120 and shadetree_efi120.replaces(d,"pump")
+ d.links.pump=pump and true or false
+ if not pump then d.links.fuel=false end
+ local items=d.bay1000 and d.bay1000.items
+ if items and items.unit_auxLine230 then
+  items.unit_auxLine230=nil
+  if S and S.grip10=="unit_auxLine230" then S.grip10=nil end
+ end
+end
 function M.parts120(d)
  local a=d.aux or fresh()
  local parts={{kind="service",id="auxbelt230",key="auxBelt",model="auxBelt",title="Alternator belt",
   label="Alternator belt",owned=true,installed=M.belted230(d),stock230=true},
   {kind="service",id="auxline230",key="auxLine230",model="feed105",title="Pump outlet",
-   label="Curved fuel line",owned=true,installed=d.links.pump,stock230=true}}
+   label="Curved fuel line",owned=d.bay1000~=nil and d.bay1000.items.unit_auxLine230~=nil,installed=d.links.pump,stock230=true}}
  for _,r in ipairs(list) do
   local k,n=r[1],r[2]
   if k=="exhaust" then
@@ -123,7 +166,7 @@ function M.rows(d)
    local where=shadetree_parts120.location(d,key)
    item.location=where;item.part120=key;item.nextPart=nil
    item.spec=r[6].."   /   "..(h and active>0 and active.."/2 installed" or where)
-   item.tip=r[7].." "..(k=="pump" and "Release the carb union, then the supply end. Loosen both mount bolts."
+   item.tip=r[7].." "..(k=="pump" and "Release the carb union, then loosen both mount bolts. The fuel line comes with it."
     or k=="fan" and "Loosen the four hub bolts before lifting the fan."
     or k=="starter" and d.bay1000 and "Loosen both nose plate bolts before lifting the starter."
     or h and (d.bay1000 and "Loosen the four flange bolts, then lift each side by hand." or "Fit each side by hand at its matching bank.")
@@ -206,7 +249,7 @@ function M.service(d,id,delta,variant)
  if not owns(a,by[k][n]) then return false,"Part not owned" end
  if k=="pump" then
   if not on and shadetree_efi120 and shadetree_efi120.replaces(d,k) then return false,"Remove EFI pump first" end
-  if variant and on and d.links.pump then return false,d.links.fuel and "Release carb fuel union, then supply end" or "Release supply end of fuel line" end
+  if variant and on and d.links.fuel then return false,"Release the carb fuel union first" end
  end
  if k=="alt" and shadetree_front1100 then
   local why=shadetree_front1100.change(d,k)
@@ -214,13 +257,12 @@ function M.service(d,id,delta,variant)
  end
  a.fitted[k]=on and 0 or n
  d.aux=a
+ if k=="pump" then M.line117(d) end
  return true,by[k][n][3]..(on and " on shelf   /   K fit "..by[k][a.nextFit[k]][3] or " fitted")
 end
 function M.fit120(d,row,on)
  if row.id=="auxline230" then
-  if d.service.stage=="hoist" then return false,"Lower the engine first" end
-  if on==d.links.pump then return false,"Check the pump outlet" end
-  return shadetree_assembly.connect(d,"pump")
+  return false,"The fuel line stays with its pump"
  end
  if row.id=="auxbelt230" then
   local a=d.aux or fresh()
@@ -275,9 +317,6 @@ function M.position(S,q,part,at,hidden)
  if S.service and a.fitted.alt>0 and a.fitted.pulley>0 and (M.belted230(d) or S.grip10=="unit_auxBelt" or belt) then
   -- Upper tangent of the crank and alternator V grooves, clear of the fan hub.
   S.serviceTargets.auxbelt230=at(-.123,.430,a.fitted.pulley==2 and -.195 or -.192)
- end
- if S.service and d.bay1000 and (d.links.pump or S.grip10=="unit_auxLine230") then
-  S.serviceTargets.auxline230=at(.20,.362,.030)
  end
  local b=d.bay1000 and d.bay1000.mounted090
  local inner=b and b.belt and b.belt.wear>=70 and d.top.belt

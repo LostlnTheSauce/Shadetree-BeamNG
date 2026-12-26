@@ -46,7 +46,7 @@ local function theory099(add)
  },"Change one thing at a time. If nothing changed, put it back.")
  add("Smoke and noise","Symptoms","cam","Colour tells you what is burning. Rhythm tells you how fast the noisy part moves.",{
   {"Blue smoke","Oil. Rings, bore or a hurt piston."},
-  {"White, stays warm","Coolant. Head gasket, or a head that no longer seals. A little steam on a cold start is normal."},
+  {"White, stays warm","Coolant. Head or intake gasket, or a head that no longer seals. A little steam on a cold start is normal."},
   {"Black smoke","Too much gas. Jets, float, pump shot or idle mixture."},
   {"Light tick","Half engine speed. Rocker, pushrod, lifter or cam. A loose manifold or plug puffs."},
   {"Deep knock","Bottom end. Rod or main bearings. Stop and check oil pressure."}
@@ -117,7 +117,7 @@ function M.extend(d,rows,book)
  add("Pistons & rods","Short block","piston","Each piston arrives with its rod, pin, rings and bearing. The eight complete units sit together on the center bench.",{
   {"Top side","Flip the block upright after tightening all ten main bolts."},
   {"Pistons","E lifts one assembly. E seats it in any open bore of the correct size. Repeat for all eight."},
-  {"Underneath","Flip the block over. Match each cap to its rod at the crank journal."},
+  {"Underneath","Flip the block over. Fit a cap to each rod at the crank journal. Any new cap fits any rod."},
   {"Rod bolts","Use 1/2 in and finish each pair at 35 ft-lb."}
  },"The rack numbers identify assemblies. They do not assign cylinders.")
  add("Seal the block","Short block","oil","The flywheel end faces the stand upright. The timing gears go at the opposite end.",{
@@ -128,14 +128,13 @@ function M.extend(d,rows,book)
  },"Fit the starter while you can still see its two bolt heads. The exhaust runs close to them.")
  add("Into the car","Installation","stand","Finish the engine upright. Leave the air cleaner off.",{
   {"Alternator belt","Loop the second belt over the alternator and crank pulley."},
-  {"Fuel line","Take the curved line from the tray. Seat it above the pump."},
   {"Lift","Press E at the red hoist control to lift, then again to lower."},
   {"Mounts","Use 5/8 in on both rubber mounts under the exhaust ports."},
   {"Back of V8","Use 9/16 in on six bellhousing bolts. Connect the harness by the driver-side head."}
  },"Tap Alt J to lean over the fender. Tap again to stand up.")
  add("Trace the lines","Installation","hose","Follow each loose end to its matching fitting. Start with the fuel union while the cleaner is off.",{
   {"Fuel","5/8 in at the carb. Connect the loose inlet to the brass fitting on the fuel filter."},
-  {"Hoses","Screwdriver on the loose ends. Short bypass to pump, upper to radiator by the cap, lower below alternator."},
+  {"Hoses","Screwdriver on the loose ends. Upper to radiator by the cap, lower below alternator."},
   {"Charge lead","Find the ring with the red sleeve at the alternator. Use 1/2 in."},
   {"Starter cable","Follow the thick red cable down the passenger side. Use 1/2 in on the stud."}
  },"Connect the battery last. Check the oil and coolant before starting.")

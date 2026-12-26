@@ -97,5 +97,22 @@ S.coachTargets={hood=p}
 mode("bay")
 d.vehicle600.fasteners120={hood={0,0,0,0}}
 mode("panel","hood")
+-- Engine mount bolts beside the inner fenders, both sides, over the fender.
+d.vehicle600={panels={fender_L=1,fender_R=1,innerfender_FL=1,innerfender_FR=1},mode=1}
+S.pos={};S.mount=vec3(0,1.22,.78)
+d.service=shadetree_assembly.new().service;d.service.mounts={1,1}
+for i,s in ipairs({-1,1}) do
+ local k="innerfender_F"..(s<0 and "L" or "R")
+ local fender=vec3(.55*s,1.43,.70);local bolt=vec3(.39*s,1.28,.57)
+ S.coachTargets={[k]=fender}
+ S.ready1000=true;S.serviceTargets={["mount"..i]=bolt}
+ eye=vec3(.95*s,1.9,1.5)
+ f=(bolt-eye):normalized();mode("bay")
+ local h=D.pick(S,eye,f);assert(h and h.id=="mount"..i and h.fastener,"mount "..i)
+ f=(bolt+vec3(.02*s,0,.015)-eye):normalized();mode("bay")
+ f=(fender-eye):normalized();mode("panel",k)
+ f=(fender+vec3(0,.12,.05)-eye):normalized();mode("panel",k)
+ S.serviceTargets={};f=(bolt-eye):normalized();mode("panel",k)
+end
 print("PASS walk-up tools, wheels, probes, jack stands, hands, panel fasteners and pickup")
 """)

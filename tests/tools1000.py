@@ -16,7 +16,7 @@ assert(d.business.tools1000==nil)
 
 -- Every assigned kind resolves, unknown ids do not.
 local known={{"wing",0},{"wing","nut"},{"bolt",4},{"rail","rail8"},{"service","coverBolt1"},{"service","bolt8"},
- {"service","mount2"},{"service","rocker16"},{"service","coolant"},{"service","harness"},{"surgery",16},{"surgery","bolt1"},
+ {"service","mount2"},{"service","rocker16"},{"service","harness"},{"surgery",16},{"surgery","bolt1"},
  {"shortblock","mainBolt10"},{"shortblock","rodBolt16"},{"shortblock","panBolt8"},{"shortblock",3},{"under","lug4_5"},
  {"under",20},{"under","lower1"},{"under","leaf4"},{"under","looseaxle"},{"under","box"},{"spark","plug8"},{"top",2},{"bottom","rodBolt1"}}
 for _,k in ipairs(known) do
@@ -196,7 +196,7 @@ ok,msg,adv=T.recommend(d,"under","lug1_1",-1,3)
 assert(ok and adv.tool=="impact" and not msg:find("3/4"),msg)
 ok,msg,adv=T.recommend(d,"spark","plug1",-1,3)
 assert(ok and adv.tool=="ratchet" and adv.size==nil)
-ok,msg,adv=T.recommend(d,"service","coolant",-1,3)
+ok,msg,adv=T.recommend(d,"service","harness",-1,3)
 assert(ok and adv.tool=="flat")
 ok,msg,adv=T.recommend(d,"wing",0,-1,3)
 assert(ok and adv.tool=="hand")
@@ -211,10 +211,10 @@ assert(ok and adv.tool=="combo" and fresh.business.tools1000==nil)
 assert(not T.check(d,"spark","plug1",-1,3))
 assert(T.select(d,"ratchet","5/8 spark"))
 assert(T.check(d,"spark","plug1",-1,3))
-ok,msg=T.check(d,"service","coolant",1,2)
+ok,msg=T.check(d,"service","harness",1,2)
 assert(not ok and msg:find("does not fit"),msg)
 assert(T.select(d,"flat"))
-ok,msg,step=T.check(d,"service","coolant",1,2)
+ok,msg,step=T.check(d,"service","harness",1,2)
 assert(ok and step==1,msg)
 -- Wing nut: one stop per tick by hand, three ticks end to end, whatever is in hand.
 level=3

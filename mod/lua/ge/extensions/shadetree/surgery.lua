@@ -117,7 +117,7 @@ function M.position(S,spawn,move,q)
      if active and fitted and not d.covers[b] then
        points[bolt]=seat+axis*vec3(0,0,.010)
        colors[bolt]=n
-       labels[bolt]="Head bolt "..i.."   "..({0,20,45,65})[n+1].." / 65 ft-lb   U / O"
+       labels[bolt]="Head bolt "..shadetree_top.number117(i).."   "..({0,20,45,65})[n+1].." / 65 ft-lb   U / O"
        if not d.rockers[i] then
          -- Aim at the retainer, then the exposed stem tip. The spring
          -- register lives at the foot of the stem, clear of the pull target.

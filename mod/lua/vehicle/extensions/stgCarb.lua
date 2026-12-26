@@ -387,7 +387,7 @@ local function support(m,e,dt,rpm,running,temp)
   m.oil=math.max(0,m.oil-dt*p[23]*.01*(.0007+.002*clip(rpm/5000)))
  end
  if p[5]==0 and running then m.coolant=math.max(0,m.coolant-dt*6) end
- if p[5]==0 or p[18]==0 or p[24]==1 and temp>88 then return running and 1.55*2.7 or 0 end
+ if p[5]==0 or p[18]==0 or (p[24] or 0)%2==1 and temp>88 then return running and 1.55*2.7 or 0 end
  local t=e.thermals
  local rad=v and v.data and v.data.mainEngine
  if running and t and t.additionalCoolantEnergyPerStep and rad and rad.radiatorArea
@@ -736,7 +736,8 @@ local function sample(e,dt)
     -- Replacing shells alone cannot seal a heavily worn crank journal.
     -- The larger clearance shows most clearly with warm, thin oil.
     local journal=.8*loss(h[76])*(.5+.5*clip((oilC-35)/55))
-    psi=psi*(1-.87*loss(h[77]))*(1-.70*math.max(loss(h[75]),worst(h,24),journal))
+    local thin=math.floor((m.support and m.support.config and m.support.config[24] or 0)/2)/10
+    psi=psi*(1-.25*thin)*(1-.87*loss(h[77]))*(1-.70*math.max(loss(h[75]),worst(h,24),journal))
   end
   -- Damage reads the true pressure. The gauge climbs toward it after a start.
   local starvation=clip((13-psi)/13)
@@ -751,15 +752,17 @@ local function sample(e,dt)
     local throttle=electrics.values.throttle_input or electrics.values.throttle or 0
     fire270.bed(m.fire,m,dt,rpm,running)
   end
+  -- Oil whipped up with coolant makes a poor film. Slow, but it adds up.
+  local milk=m.support and m.support.config and math.floor((m.support.config[24] or 0)/2)/10 or 0
   local overheat=clip(math.max((coolC-115)/23,(oilC-140)/25))
   local shaking=m.flags%8>=4 and clip((rpm-2400)/2600) or 0
   local stress=m.flags>=8 and clip((rpm-5300)/1100) or 0
-  local severity=math.max(starvation,overheat,shaking*.68,stress*.55)
+  local severity=math.max(starvation,overheat,shaking*.68,stress*.55,running and milk*.06 or 0)
   if running and severity>0 then
     m.exposed=m.exposed+dt*severity
     if m.exposed>2.5 then
       -- Heat takes the head gaskets first. The lower end follows if you keep going.
-      local lower=math.max(starvation,overheat*.3,shaking*.68,stress*.55)
+      local lower=math.max(starvation,overheat*.3,shaking*.68,stress*.55,milk*.06)
       m.wear=math.min(100,m.wear+dt*lower*(1.35+9*load*load))
     end
   else
@@ -840,7 +843,13 @@ local function assist1000(dt)
  obj:applyForceTime(map.h6l,map.ra3l,force,math.min(.035,dt))
  obj:applyForceTime(map.h6r,map.ra3r,force,math.min(.035,dt))
 end
+local key119
 local function update(dt)
+  local motor=powertrain.getDevice("mainEngine")
+  if motor and extensions then
+    key119=key119 or require("stgKey119")
+    key119.step(motor,dt)
+  end
   if lower230>0 then lowerHood230(dt) elseif lift1000>0 then assist1000(dt) end
   if not meter and fault==0 and cam==1 and tooth==0 then return end
   local e=powertrain.getDevice("mainEngine")
@@ -996,6 +1005,7 @@ function M.set(value,disconnected,profile,offset,serial,oil,coolant,wear,flags,h
   update(0)
 end
 function M.onReset()
+  if key119 then key119.reset() end
  local shape=package.loaded.shadetreeDamage420
  if shape then shape.clear() end
  lower230=0;lift1000=0
@@ -1010,6 +1020,6 @@ function M.onReset()
    M.spray(false);M.set(fault,blocked,cam,tooth,m.serial,m.oil,m.coolant,m.wear,m.flags,false,false,config,false,false,m.rating)
   else M.set(fault,blocked,cam,tooth) end
 end
-function M.onExtensionUnloaded() M.set(0) end
+function M.onExtensionUnloaded() M.set(0);if key119 then key119.release() end end
 M.updateGFX=update
 return M

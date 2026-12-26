@@ -1941,6 +1941,8 @@ local function target(S,e,f)
  end
  return best
 end
+-- Middle of a mounted panel's pickup area, nil for its bolts and other hardware.
+function M.face117(S,k) return mounts[k] and S.coachTargets and S.coachTargets[k] or nil end
 function M.walkup240(S,e,f)
  local a=S.data and S.data.vehicle600
  if not walkup(S) or not a or not a.panels or S.coach then return end

@@ -193,7 +193,7 @@ function M.drain(S,kind,fluid)
  local st=fluid.sync(S.data)
  if not st or not tip then return end
  local pool=st.pool
- local add=kind=="oil" and st.q/5 or st.c/100
+ local add=kind=="oil" and (st.q+(st.wet118 or 0))/5 or st.c/100
  st.pool=nil
  local x=fluid.drain(S.data,kind)
  st.pool=pool

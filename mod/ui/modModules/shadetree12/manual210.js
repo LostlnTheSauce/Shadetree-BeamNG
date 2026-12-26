@@ -99,10 +99,13 @@
      (i===1?repeat(25,j=>line('M'+(8*j-96)+' '+(14*Math.sqrt(1-((8*j-96)/109)**2))+'v28')):i===2?circle(-21,0,11)+circle(21,0,11)+hot(line('M-57 24H-99V47H-141')):line('M-13 0H13')))
    })
   }else if(kind==='torque'){
-   title='Head bolts • start in the middle'
-   shape=line('M14 49H362V214H14Z',gray)+repeat(4,i=>circle(61+i*84,131,38,cream)+circle(61+i*84,131,34))+
-    repeat(8,i=>hex(62+i%4*84,i<4?72:191,10))+
-    hot(line('M147 71L229 191M229 71L147 191M138 28H24L38 17M24 28L38 39M235 28H352L338 17M352 28L338 39'))+label(188,34,'OUT')
+   // Both heads from above, pulleys to the left. Numbers match the bolt you aim at.
+   title='Head bolts • tighten 1 to 8'
+   const bolts=(y,row)=>row.map((n,i)=>circle(98+i*77,y,15,n<3?rust:cream)+`<text x="${98+i*77}" y="${y+6}" text-anchor="middle" font-size="18" stroke="none" fill="${n<3?cream:ink}">${n}</text>`).join('')
+   const head=y=>line('M66 '+y+'H362V'+(y+96)+'H66Z',gray)+repeat(4,i=>circle(98+i*77,y+48,9,cream))
+   shape=head(18)+bolts(38,[6,2,3,7])+bolts(94,[8,4,1,5])+head(150)+bolts(170,[8,4,1,5])+bolts(226,[6,2,3,7])+
+    label(214,137,'INTAKE',14)+label(214,12,'EXHAUST',13)+label(214,261,'EXHAUST',13)+
+    group('translate(46 132) rotate(-90)',label(0,5,'PULLEY END',14))
   }else if(kind==='timing'&&name==='Set the cam'){
    title='Crank and cam • aligned marks'
    shape=circle(188,81,62)+circle(188,81,48)+hex(188,81,17)+circle(188,211,32)+hex(188,211,12)+

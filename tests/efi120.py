@@ -50,7 +50,7 @@ function lift(k,slot)
 end
 for _=1,3 do assert(A.turn(d,0,-1)) end
 lift("nut",1);lift("lid",3);lift("filter",4);lift("base",5)
-for _,k in ipairs({"fuel","throttle","vacuum","pump"}) do assert(A.connect(d,k)) end
+for _,k in ipairs({"fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
 for i=1,4 do for _=1,3 do assert(A.turn(d,i,-1,"1/2")) end end
 lift("quad",6)
 S.pos.quad=S.bench
@@ -111,7 +111,7 @@ end
 assert(rays==10, rays)
 print("Direct service ray selection passed for all six EFI parts and four mounting bolts")
 assert(Y.act(d,"feed",0))
-for _,k in ipairs({"pump","fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
+for _,k in ipairs({"fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
 assert(E.fault(d)=="Run setup")
 assert(E.adjust(d,"setup"))
 assert(not E.fault(d))
@@ -254,7 +254,7 @@ print("Vehicle pressure, key-on, dynamic zones, cold/warm learning, reset, stale
 vm.execute("""
 -- Reverse the conversion. Support parts stay loose, both bodies keep identity.
 S.grip10=nil
-for _,k in ipairs({"fuel","throttle","vacuum","pump"}) do assert(A.connect(d,k)) end
+for _,k in ipairs({"fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
 for i=1,4 do for _=1,3 do assert(A.turn(d,i,-1,"1/2")) end end
 lift("quad",7)
 local carbid
@@ -282,7 +282,7 @@ for _,t in ipairs({{"auxPump","auxpump"},{"m4fuelFilter1","fuelFilter"},{"m4regu
 end
 unbolt("auxpump",1)
 assert(Y.act(d,"feed",0))
-for _,k in ipairs({"pump","fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
+for _,k in ipairs({"fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
 assert(A.fault(d)==0,select(3,A.fault(d)))
 assert(E.packet(d)=="nil" and not E.installed(d))
 assert(shadetree_metering900.open(d))

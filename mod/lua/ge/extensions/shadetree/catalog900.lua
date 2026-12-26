@@ -9,7 +9,7 @@ local function int(n,b) return type(n)=="number" and n>0 and n<=b and n%1==0 end
 -- name, brand, price, cfm, secondary, throttle bore, venturi, pump cc, note
 -- Entry 1 is the supplied body; its flow follows the Speed shop body swap.
 local carbs={
- {"Shop 4V body","Speed shop",0,nil,nil,1.5625,1.1875,30,"Supplied 4V. Body swaps and jets stay in the Speed shop tab."},
+ {"Shop 4V body","Speed shop",0,nil,nil,1.5625,1.1875,30,"Supplied 4V. Jets and body swaps are listed with the carburetors."},
  {"Tri-County 570 vacuum","Tri-County",389,570,"vacuum",1.5625,1.125,30,"Strong signal for a stock 353 on a dual plane."},
  {"Tri-County 600 vacuum","Tri-County",419,600,"vacuum",1.5625,1.1875,30,"Street default. Secondaries open with demand."},
  {"Basin Flow 650 DP","Basin Flow",529,650,"mechanical",1.6875,1.3125,50,"Double pumper. Needs gearing to avoid a bog."},

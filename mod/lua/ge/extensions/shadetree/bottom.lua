@@ -302,8 +302,8 @@ function M.act(d,key,delta)
    if key=="oil" and not b.pan and delta>=0 then return false,"Fit oil pan first" end
    if key=="coolant" and delta>=0 then
      if b.petcockOpen then return false,"Close the coolant drain first" end
-     if not d.top or not shadetree_assembly or not shadetree_assembly.sealed then return false,"Complete the cooling system first" end
-     local ok,msg=shadetree_assembly.sealed(d)
+     if not d.top or not shadetree_assembly or not shadetree_assembly.jacket118 then return false,"Complete the cooling system first" end
+     local ok,msg=shadetree_assembly.jacket118(d)
      if not ok then return false,msg end
    end
    b[key]=delta<0 and 0 or key=="oil" and 5 or 100

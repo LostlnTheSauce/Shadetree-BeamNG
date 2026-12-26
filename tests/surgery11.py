@@ -33,6 +33,7 @@ for mod in ('service','surgery','top'):
     lua.globals()[mod]=lua.execute((folder/f'{mod}.lua').read_text())
 lua.execute("""
 shadetree_service=service
+shadetree_top=shadetree_top or {number117=function(i) return i end}
 local t=top.new()
 local d={stage="stand",index=0,links={coolant=false,harness=false,gearbox=false},covers={false,false},bolts={},rods={},rockers={},torque={},lifters={}}
 for j=1,16 do

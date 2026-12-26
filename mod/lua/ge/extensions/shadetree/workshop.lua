@@ -168,6 +168,11 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
  end
  if showVitals then guihooks.trigger("ShadetreeVitals",reading) end
  if b.oil~=oil or b.coolant~=coolant or b.wear~=wear then
+  -- What a missing gasket loses while running mostly ends up in the oil.
+  if coolant<b.coolant and rpm>=450 and A.holds118 and shadetree_dipstick130 then
+   local _,inside=A.holds118(record)
+   if inside>0 and shadetree_dipstick130.wet118(record,(b.coolant-coolant)*inside) then pending310=pending310 or {project=record,id=id} end
+  end
   b.oil,b.coolant,b.wear=oil,coolant,wear
   dirty=true
  end
@@ -782,7 +787,8 @@ local function position(v,dt806)
     local n=d.loc[k]
     local p,r
     local scale=n==0 and height[k]>=0 and S.stack800 or 1
-    if n==-2 and shadetree_bay1000 and shadetree_bay1000.hidden(d,k) then p=hidden;r=S.rot
+    -- Named garages have a toolbox. Older saves still list this ratchet.
+    if k=="ratchet" and S.rear1000 or n==-2 and shadetree_bay1000 and shadetree_bay1000.hidden(d,k) then p=hidden;r=S.rot
     elseif n==0 and A.seals[k] then p,r=sealPose241(S,q,A.seals[k])
     elseif n==0 then p=S.mount+q*vec3(0,0,height[k]*scale+(height[k]>=0 and S.rise120 or 0)+(S.twin900 and height[k]>=0 and .138 or 0));r=q
     elseif n==-1 and (not v or S.hand~=k and shadetree_crew100 and shadetree_crew100.on()) then p=hidden;r=S.rot
@@ -1211,7 +1217,7 @@ local function displayHome()
   if d then
     for _,k in ipairs(parts) do
       local n=d.loc[k]
-      if n>0 or n==-2 and not (shadetree_bay1000 and shadetree_bay1000.hidden(d,k)) then
+      if not (k=="ratchet" and S.rear1000) and (n>0 or n==-2 and not (shadetree_bay1000 and shadetree_bay1000.hidden(d,k))) then
         local p=n>0 and slot(n,A.seals[k]) or S.bench+S.rot*vec3(unpack(d.floor[k]))
         spawnProp(k,A.seals[k] and "seal" or nil)
         move(k,p,S.rot*quatFromEuler(0,0,d.yaw[k]))
@@ -1730,7 +1736,7 @@ local function aim(eye,f)
     end
     local closest,which=.054
     for _,k in ipairs(fittings) do
-      if k=="pump" or k=="fuel" and not d.links.pump or A.top(d)==1 then
+      if d.bay1000 and k~="pump" and A.top(d)==1 or not d.bay1000 and (k=="pump" or k=="fuel" and not d.links.pump or A.top(d)==1) then
         local dist=score(S.pos[k]+z*.01)
         if dist<closest and shadetree_service.clearFender180(S,eye,S.pos[k]) then closest,which=dist,k end
       end
@@ -1757,7 +1763,7 @@ local function aim(eye,f)
   if index then
     if empty(index) and h then return "bench",index,slot(index) end
     if not h then
-      for _,k in ipairs(parts) do if d.loc[k]==index then return "take",k,slot(index,A.seals[k]) end end
+      for _,k in ipairs(parts) do if d.loc[k]==index and not (k=="ratchet" and S.rear1000) then return "take",k,slot(index,A.seals[k]) end end
     end
   end
   local t,exposed=A.top(d)
@@ -2170,13 +2176,10 @@ local function baseAct(eye,f,delta)
       local fits,msg=shadetree_bay1000.fitting1100(S,"service","fuel")
       if not fits then return false,msg end
     end
-    if k=="pump" and d.bay1000 and shadetree_parts120 then
-      if not d.links.pump then return false,"Pick up the curved fuel line first" end
-      local ok,msg=shadetree_parts120.act(S,"service","auxline230",0)
-      if not ok then return false,msg end
+    if k=="pump" and d.bay1000 then return false,"The fuel line stays with its pump"
     else
       if not d.links.pump then
-        if k=="pump" or d.bay1000 and k=="fuel" then return false,"Pick up the curved fuel line first" end
+        if d.bay1000 and k=="fuel" then return false,"Fit the fuel pump first" end
         if k=="fuel" then k="pump" end
       end
       if k=="fuel" and S.transfer and d.links.pump then return false,"Connect fuel after installation" end
@@ -2688,6 +2691,8 @@ function M.computer(action,n)
  end
  if action=="app" or action=="open" then
   a.rows=rows()
+  a.body119=d.vehicle600 and d.vehicle600.orders and #d.vehicle600.orders>0 or nil
+  if a.app==52 then for i,r in ipairs(a.rows) do if r.id or r.none119 then a.i=i;break end end end
   if a.app==19 and a.rows[2] and a.rows[2].action=="Hand back" then a.i=2 end
   if linked080 and a.rows[linked080] then a.i=linked080
   elseif a.app==17 then
@@ -3185,7 +3190,7 @@ end
 function M.releaseHood901(v)
  if not grille901(v) then return false end
  if M.raisedHood180(v) then
-  if S and shadetree_performance and shadetree_performance.raised(S.data) and shadetree_coach600.hood(S.data)~=3 then
+  if S and not S.transfer and shadetree_performance and shadetree_performance.raised(S.data) and shadetree_coach600.hood(S.data)~=3 then
    note("Hood blocked by blower");return true
   end
   v:queueLuaCommand("if stgCarb and stgCarb.closeHood230 then stgCarb.closeHood230() end")
@@ -3275,7 +3280,9 @@ local function station800()
    end
   end
  end
- if not S.transfer and grille901(vehicle()) and shadetree_coach600.hood(S.data)~=0 then return 801,"HOOD",M.raisedHood180(vehicle()) and "Close hood" or "Release both latches" end
+ -- The car is still there with its engine on the stand. Leave the hood alone
+ -- only while the engine hangs over it.
+ if not (S.data.service and S.data.service.stage=="hoist") and grille901(vehicle()) and shadetree_coach600.hood(S.data)~=0 then return 801,"HOOD",M.raisedHood180(vehicle()) and "Close hood" or "Release both latches" end
 end
 -- All realtime input paths and the HUD use this same priority. Re-pick
 -- on key down so moving the crosshair never acts on last frame's part.
@@ -4025,7 +4032,17 @@ local function tick(dt,dtSim)
   if shadetree_strip then
     local player=be:getPlayerVehicle(0)
     local build=activeId and player and player:getID()==activeId and activeBuild or nil
+    local gone119=shadetree_distance806 and record and shadetree_distance806.meters(record)
     if shadetree_distance806 and shadetree_distance806.tick(activeId and player and player:getID()==activeId and not S and reading and reading.rpm>400 and record or nil,player,dtSim or dt) then dirty=true end
+    local shook=gone119 and not S and shadetree_front1100 and shadetree_front1100.shake119 and shadetree_front1100.shake119(record,shadetree_distance806.meters(record)-gone119)
+    if shook then
+     dirty=true
+     pending310=pending310 or {project=record,id=activeId}
+     if shook=="lost" then
+      if shadetree_systems then shadetree_systems.sound("metal",.6,.7) end
+      note("Something heavy just clattered down the road behind you")
+     end
+    end
     if shadetree_scale160 then shadetree_scale160.tick(dtSim or dt,home,S,player,activeId,record) end
     shadetree_strip.location(home and home.centre,home and home.rot,S~=nil,build)
     if shadetree_racing then shadetree_racing.bind(record,activeId,S~=nil or panel~=nil,persist,activeBuild,reading) end
@@ -4351,8 +4368,7 @@ local function tick(dt,dtSim)
     local title=carb and A.describe(d,carb) or "Carburetor off"
     debugDrawer:drawTextAdvanced(eye+f*.62+z*.136,title,ColorF(1,1,1,1),true,false,ColorI(16,21,25,230))
   elseif a=="link" then
-    if not d.links.pump and k=="fuel" then txt="K   Refit line to supply"
-    elseif k=="pump" and d.bay1000 then txt=not d.links.pump and "Bring curved fuel line" or d.links.fuel and "Release carb union first" or "E   Lift curved fuel line"
+    if not d.links.pump and k=="fuel" then txt=d.bay1000 and "Fit the fuel pump first" or "K   Refit line to supply"
     elseif k=="pump" and not d.links.pump then txt="Line stored on wood tray"
     elseif k=="pump" and not d.links.fuel then txt="K   Store line on wood tray"
     else txt="K   "..(d.links[k] and "Release " or "Connect ")..names[k] end

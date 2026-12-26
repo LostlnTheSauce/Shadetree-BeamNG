@@ -542,6 +542,10 @@ local function restorationIssue(car)
  end
  local code,link,msg=A.fault(d)
  if code~=0 or link then return msg or "Check engine connections" end
+ -- It drives with a slack or missing alternator. It is not finished.
+ local slack=shadetree_front1100 and shadetree_front1100.fault(d)
+ if slack then return slack end
+ if shadetree_accessories and not shadetree_accessories.belted230(d) then return "Fit the alternator and its belt" end
  local b,s=e.bottom,e.systems
  if not b.filter or (b.filterTurns090 or 3)<3 or not b.pump or not b.pickup or not b.frontSeal or not b.rearSeal or b.drainOpen or b.oil<3 then return "Check oil system" end
  if b.coolant<50 then return "Fill cooling system" end

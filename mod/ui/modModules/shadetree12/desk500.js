@@ -30,7 +30,7 @@ paths[63]='M3 21V4H14V21M2 21H16M6 8H11M14 13H16Q17 13 17 15V17Q17 21 20 18V8L17
 paths[64]=paths[27]
 // The legacy numeric IDs also serve physical shortcuts. Group related pages
 // here without moving their commands or their persisted row identifiers.
-Object.assign(titles,{0:'My project',4:'Engine jobs',6:'Job notices',7:'Garage upgrades',14:'Engine test',18:'My cars',19:'Service bay',25:'Body deliveries',27:'Controls',28:'Panel locator',32:'Career rules',33:'Letters',47:'Saved pulls',53:'Hand tools',62:'Dyno lab',170:'Deliveries'})
+Object.assign(titles,{12:'Used engines',21:'Suspension & brakes',22:'Wheels & tires',52:'My spares',0:'My project',4:'Engine jobs',6:'Job notices',7:'Garage upgrades',14:'Engine test',18:'My cars',19:'Service bay',25:'Body deliveries',27:'Controls',28:'Panel locator',32:'Career rules',33:'Letters',47:'Saved pulls',53:'Hand tools',62:'Dyno lab',170:'Deliveries'})
 const groups7=[
  ['Build & repair',[52,29,46,12,50]],
  ['Chassis & body',[1,21,22,23,24]],
@@ -42,25 +42,25 @@ const marketSections={57:'carb',58:'intake',35:'cams',36:'heads',37:'bottom'}
 // Keep the individual parts counters reachable if a profile has no catalog.
 const legacyGroups350=groups7.concat([['Engine parts',Object.keys(marketSections).map(Number)]])
 const families350=[
- [170,25],[62,47,14],[23,28,24,10],[29,44,45],[52,38,54,55,56],[3,8,9,51],[17,18],[19,4],[31,34],[41,43],[1,21,22],[11,2,12,50]]
-const extraPages=[38,56,54,55,44,45,28,10,9,43,34,47,14,25,6,33,27,11,2]
+ [170,25],[62,47,14],[23,28,24,10],[29,44,45],[52,38,54,55,56],[3,8,9,51],[17,18],[19,4],[31,34],[41,43],[1,21,22],[12,50]]
+const extraPages=[38,56,54,55,44,45,28,10,9,43,34,47,14,25,6,33,27]
 const aliases112={5:'used engines swap meet donor salvage buy sell flip pallet',63:'octane grade pump gasoline fuel gas race 100 e85 regular 87 premium 93',64:'book manual help assembly learn service',2:'jets carb tuning speed',11:'headers exhaust filter ignition parts',13:'timing tune fuel',14:'dyno',25:'delivery orders',26:'sleep skip time',27:'help controls',35:'camshaft cam',37:'stroke crank rods pistons stroker build sheets',47:'dyno pulls horsepower',53:'wrench spanner sockets',54:'valves springs quick assembly rocker roller retainers heads studs',1:'transmission clutch torque converter bellhousing gearbox rear end ratio exhaust driveshaft U joint differential lift',7:'shelves lighting stereo radio dimmer storage',8:'racing time slips weight mass 60 ft alder track history',21:'brakes shocks calipers pads spindles control arm rear springs',22:'wheels tires slicks tire mounting balancing',23:'hood body fender fiberglass deck trunk weight scales doors seats',24:'panel color primer finish spot paint',28:'remove trim accessories interior glass weight',55:'rings',57:'carb 4v 4bbl induction vacuum mechanical dp double pumper cfm',58:'4v 4bbl induction dual plane single plane tunnel ram',170:'delivery orders eta pallet freight shipping box wet kit'}
 // Display order is independent of the original shops' slots.
-Object.assign(aliases112,{52:'assembly benches heads stand pistons',29:'head work machining work orders',53:'hand tools ratchet impact socket spanner',170:'receiving delivery deliveries orders eta pallet freight shipping box wet kit body panels',62:'dyno test cell saved pulls power horsepower compare chart'})
+Object.assign(aliases112,{7:'air tools impact wrench air compressor task light shelves lighting stereo radio storage',24:'paint primer colour color respray clear coat',52:'my parts shelves owned loose spare stock',29:'head work machining work orders',53:'hand tools ratchet impact socket spanner',170:'receiving delivery deliveries orders eta pallet freight shipping box wet kit body panels',62:'dyno test cell saved pulls power horsepower compare chart'})
 const departments={
  efi:['EFI conversion','Injection & sensors','sniper throttle body electronic injection 4v high pressure wideband','M4 4H20V20H4ZM7 1V4M12 1V4M17 1V4M7 20V23M12 20V23M17 20V23M8 8H16V16H8Z'],
- carb:['Carburetors','4V bodies & upgrades','carb four barrel 4v 4bbl 4 barrel cfm induction','M5 3H19V6H5ZM7 6V10H4V18H20V10H17V6M2 21H22M10 10V15H14V10'],
- intake:['Intakes','Manifolds & runners','4v 4bbl induction manifold','M7 4H17V9H7ZM4 19V14Q4 9 9 9M20 19V14Q20 9 15 9M9 19V14Q9 9 12 9Q15 9 15 14V19M2 19H22'],
+ carb:['Carburetors','Carbs, jets & rebuild parts','carb four barrel 4v 4bbl 4 barrel cfm induction','M5 3H19V6H5ZM7 6V10H4V18H20V10H17V6M2 21H22M10 10V15H14V10'],
+ intake:['Intakes','Manifolds & air filters','4v 4bbl induction manifold','M7 4H17V9H7ZM4 19V14Q4 9 9 9M20 19V14Q20 9 15 9M9 19V14Q9 9 12 9Q15 9 15 14V19M2 19H22'],
  fuel:['Fuel systems','Pumps & regulators','fuel delivery gasoline gas petrol','M4 21V4H14V21M2 21H16M7 7H11V11H7ZM14 12Q17 12 17 15V17Q17 21 20 18V8L17 5M18 7V10H20'],
  exhaust:['Exhaust','Headers & collectors','exhaust pipes','M2 4H6V10Q6 14 11 14H14V20H11Q2 20 2 11ZM10 4V9Q10 12 15 12M14 4V8Q14 10 17 10H21V20H17M18 10V20'],
- boost:['Superchargers','Roots & pulley kits','blower roots supercharger blown boost forced induction compressor','M3 6H21M6 3H18V6M4 17H20V8H4ZM2 20H22M7 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M13 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
- turbo:['Single turbos','Hot side & charge air','turbocharger compressor boost wastegate intercooler 62 76 88','M12 2A10 10 0 1 0 22 12V3H12ZM12 7A5 5 0 1 0 12 17A5 5 0 1 0 12 7ZM12 7V17M7 12H17'],
+ boost:['Superchargers','Roots blowers & pulleys','blower roots supercharger blown boost forced induction compressor','M3 6H21M6 3H18V6M4 17H20V8H4ZM2 20H22M7 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M13 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
+ turbo:['Turbos','Turbos & wastegates','turbocharger compressor boost wastegate intercooler 62 76 88','M12 2A10 10 0 1 0 22 12V3H12ZM12 7A5 5 0 1 0 12 17A5 5 0 1 0 12 7ZM12 7V17M7 12H17'],
  nitrous:['Nitrous','Wet kit & refills','nitrous n2o nos spray bottle wet shot','M10 5H14V8Q17 9 17 12V21H7V12Q7 9 10 8ZM12 5V2M9 2H15M7 13H17M7 17H17'],
- cams:['Valvetrain','Cams, springs & rockers','valvetrain valve train','M2 10H22V14H2ZM5 10V5Q6 1 9 6V10M14 14V18Q17 23 18 18V14M12 10V6M20 10V5'],
+ cams:['Cams & valvetrain','Springs, lifters, rockers','valvetrain valve train','M2 10H22V14H2ZM5 10V5Q6 1 9 6V10M14 14V18Q17 23 18 18V14M12 10V6M20 10V5'],
  heads:['Cylinder heads','Heads, valves & seals','cylinder head top end','M2 6H22V17H2ZM5 6V3H19V6M5 10H8V14H5ZM11 10H14V14H11ZM17 10H20V14H17ZM4 20H20'],
- bottom:['Bottom end','Strokers & internals','short block internals bottom end rotating assembly','M6 3H18V13H6ZM6 6H18M6 9H18M10 13V17L8 21H16L14 17V13'],
- cooling:['Cooling & drive','Fans & pulleys','cooling accessory drive','M12 9C1 -1 22 -1 15 10C27 0 26 23 15 15C25 27 3 26 9 15C-3 25 -2 4 9 10ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
- electric:['Ignition & power','Plugs & charging','electrical charging','M2 6H22V20H2ZM5 6V3H9V6M15 6V3H19V6M5 12H10M7.5 9.5V14.5M14 12H19'],
+ bottom:['Bottom end','Kits, rods & bearings','short block internals bottom end rotating assembly','M6 3H18V13H6ZM6 6H18M6 9H18M10 13V17L8 21H16L14 17V13'],
+ cooling:['Cooling & belts','Radiators, hoses, pump','cooling accessory drive','M12 9C1 -1 22 -1 15 10C27 0 26 23 15 15C25 27 3 26 9 15C-3 25 -2 4 9 10ZM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'],
+ electric:['Ignition & charging','Plugs, battery, alternator','electrical charging','M2 6H22V20H2ZM5 6V3H9V6M15 6V3H19V6M5 12H10M7.5 9.5V14.5M14 12H19'],
  trans:['Transmissions','Clutch & converter','driveline transmission gearbox','M4 4V20M4 12H20V4M12 4V20M2 4H6M10 4H14M18 4H22M2 20H6M10 20H14'],
  gears:['Rear end','Gears & differentials','rear end rear axle rear gears diff differential gear ratio final drive ring pinion','M2 3H5V21H2ZM19 3H22V21H19ZM5 10H8Q12 4 16 10H19M5 14H8Q12 20 16 14H19M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],
  launch:['Launch aids','Line lock & two-step','drag launch control staging race','M4 17A9 9 0 1 1 20 17M3 12H6M6 6L8 8M12 3V6M18 6L16 8M18 12H21M12 14L17 9M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 20H16'],
@@ -69,16 +69,40 @@ const departments={
 }
 const deptIcon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+departments[k][3]+'"/></svg>'
 const normalize=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'')
+// Search works on whole word starts. Joining everything into one string made
+// "oil" find coilovers and "gas" find gaskets, while "cam" found nothing.
+const words119=s=>String(s||'').toLowerCase().replace(/(\d)[.](?=\d)/g,'$1').match(/[a-z]+|\d+/g)||[]
+const index119=s=>{const t=words119(s);return t.flatMap((_,i)=>[t[i],t.slice(i,i+2).join(''),t.slice(i,i+4).join('')])}
+const query119=q=>String(q||'').toLowerCase().trim().split(/\s+/).map(w=>w.replace(/[^a-z0-9]+/g,'')).filter(Boolean)
+const stem119=w=>w.length>4&&/[^s]s$/.test(w)?w.slice(0,-1):w
+const exact119=(tokens,w)=>tokens.includes(w)||tokens.includes(stem119(w))||tokens.includes(w+'s')
+const has119=(tokens,w)=>w.length<3?tokens.includes(w):tokens.some(t=>t.startsWith(stem119(w)))
+const find119=(text,q)=>{const t=index119(text),w=query119(q);return !!w.length&&w.every(x=>has119(t,x))}
+// Bare catalog names such as "Standard" and "As supplied" say what they are.
+const kind119={rocker:'rocker arms',spring:'valve springs',rod:'connecting rods',piston:'pistons',gasket:'head gaskets',runner:'intake runners',collector:'header collectors'}
+const name119=r=>{
+ const kind=r.source===3?'camshaft':r.source===4?'cylinder heads':r.source===5?'rotating kit':r.source===8?kind119[r.family]:''
+ return kind?r.name.replace(/^(As supplied|Standard|Original (beams|pins))$/,'Stock').replace(/ runner$/,'')+' '+kind:r.name
+}
+const alias119={ringPack:'piston rings',crankshaft:'crankshaft crank rods pistons',chain:'timing set',valve:'heads',plug:'ignition sparkplug tune up',mainsSet:'crankshaft bearings',rodCap:'connecting rod bearings',filter:'air cleaner element',lid:'air cleaner cover',base:'air cleaner',element120:'air filter cleaner',elementRace120:'air filter cleaner',auxIron:'exhaust manifold',auxLong:'long tube headers',auxShort:'short tube headers',u5pipes1:'muffler pipes',u5pipes2:'muffler pipes',auxAlternator:'charging generator',coil120:'ignition distributor',auxFuel:'mechanical high flow gas pump fuel line',auxPump:'gas pump fuel line',m4electricPump2:'electric fuel pump',pushLoose530:'push rods pushrods',cool550CoverSeal:'valve cover gaskets',m4upperHoseFree150:'coolant hoses',m4lowerHoseFree150:'coolant hoses',cool550Wax:'thermostat',conrod:'connecting rods',conrod600:'connecting rods',r6Case1:'671 blower',r6Case2:'871 blower',p5plate:'nitrous 50 75 100 150 shot'}
 const keywords=r=>{
  const [name,,tags]=departments[r.department]
- const alias={pushLoose530:'push rods pushrods valve train',cool550CoverSeal:'valve cover gaskets',m4upperHoseFree150:'coolant hoses',m4lowerHoseFree150:'coolant hoses',conrod:'connecting rods',conrod600:'connecting rods',plug:'ignition spark plugs',r6Case1:'671 blower',r6Case2:'871 blower',auxLong:'long tube headers',auxShort:'short tube headers',p5plate:'nitrous 50 75 100 150 shot',auxFuel:'mechanical high flow gas pump',m4electricPump2:'electric fuel pump'}
- return normalize([r.name,r.spec,name,tags,alias[r.mesh],r.family,r.name==='Drag 4-speed auto'?'transbrake trans brake':'',r.name.includes(' DP')?'double pumper':'',r.name.includes('automatic')?'auto transmission':'',r.name.includes('Limited slip')?'LSD posi':'',r.department==='bottom'&&r.source===5?'stroker crank piston rods':'',r.department==='trans'&&r.name.includes('converter')?'torque converter':'',r.department==='launch'&&r.name.includes('Two-step')?'2step limiter':''].join(' '))
+ return {strong:index119([name119(r),r.spec,alias119[r.mesh],r.source===3?'cam cams':'',r.family,r.name==='Drag 4-speed auto'?'transbrake trans brake':'',r.name.includes(' DP')?'double pumper':'',r.name.includes('automatic')?'auto transmission':'',r.name.includes('Limited slip')||r.name.includes('limited slip')?'LSD posi':'',r.department==='bottom'&&r.source===5?'stroker short block':'',r.department==='trans'&&r.name.includes('converter')?'torque converter':'',r.department==='launch'&&r.name.includes('Two-step')?'2step limiter':''].join(' ')),
+  weak:index119(name+' '+tags),name:index119(name119(r))}
 }
 const marketRows=p=>arr(p.market).map((r,i)=>({r,id:i+1,key:keywords(r)}))
 const matches=(rows,q,k='')=>{
- const words=q.toLowerCase().trim().split(/\s+/).map(normalize).filter(Boolean)
- const result=rows.filter(x=>(!k||x.r.department===k)&&words.every(w=>x.key.includes(w))&&!(words.includes('pump')&&x.r.department==='carb'))
- if(words.length)result.sort((a,b)=>Number(normalize(b.r.name).includes(words.join('')))-Number(normalize(a.r.name).includes(words.join(''))))
+ const words=query119(q)
+ const pick=test=>rows.filter(x=>(!k||x.r.department===k)&&words.every(w=>test(x.key.strong,w)||test(x.key.weak,w)))
+ // A short word is usually the whole word: gas, oil, cam. Half-typed words still match.
+ let result=pick((t,w)=>w.length<4?exact119(t,w):has119(t,w))
+ if(!result.length)result=pick(has119)
+ if(words.length){
+  // Named parts first, then parts that describe themselves that way, then the rest of the department.
+  const rank=x=>words.every(w=>exact119(x.key.name,w))?0:words.every(w=>has119(x.key.name,w))?1:words.every(w=>has119(x.key.strong,w))?2:3
+  const order=new Map(result.map(x=>[x,rank(x)]))
+  result.sort((a,b)=>order.get(a)-order.get(b))
+ }
  else if(k==='carb')result.sort((a,b)=>a.r.source-b.r.source||parseInt(a.r.spec,10)-parseInt(b.r.spec,10))
  return result
 }
@@ -183,20 +207,6 @@ const style7=`
 #sd5 .body input[type=search]{min-width:10em}
 #sd5 .datum7{border-bottom:1px solid #7e938b44;padding:.48em 0;line-height:1.4}
 `
-const mast7=(n)=> {
- const brands={
-  47:['APEX / 01','Rolling road   /   West Coast','sea'],48:['ALDER MOTOR CLUB','Weekly calendar & trophy case','red'],49:['HOT LAPS','Sector timing & personal best','gold'],50:['OIL CONTROL','Track endurance','sea'],51:['PIT LANE','Chassis & launch control','red'],
-  52:['BACK SHELVES','Spares & recovery','gold'],170:['FREIGHT','Orders, ETA & collection pallet','gold'],53:['TOOL CHEST','Wrenches & sockets','blue'],54:['BORE & STROKE','Head bench','red'],55:['BORE & STROKE','Piston bench','red'],56:['ENGINE STAND','Second project','sea'],
-  46:['HEARTBEAT','Engine history by serial number','red'],44:['BORE & STROKE','Cylinder head service','red'],45:['BORE & STROKE','Work orders','red'],43:['U-PULL','Inbound deliveries','gold'],17:['MotorMart','Private listings','sea'],29:['BORE & STROKE','Block & head services','red'],30:['U-PULL','Salvage inventory','gold'],
-  31:['DRIVER LOG','Milestones','sea'],32:['HOUSE RULES','Career settings','sea'],33:['POST OFFICE','Local mail','sea'],34:['COUNTY CREDIT','Ledger & expenses','sea'],
-  35:['VALVE TRAIN','Cam cards','red'],36:['VALVE TRAIN','Cylinder heads','red'],37:['BLUEPRINT','Rotating assemblies','blue'],57:['REDLINE','Induction   /   Four-barrel carburetors','gold'],58:['REDLINE','Induction   /   Intake manifolds','gold'],38:['THE BENCH','Handling & cleaning','gold'],
-  39:['WEST COAST','Route planner','blue'],40:['MotorMart','By appointment','sea'],41:['HAULAGE','Fleet dispatch','gold'],42:['SHADETREE','Workshop address','red']
- }
- if(!brands[n])return ''
- const [name,tag,brand]=brands[n]
- const [bg,ink]=({gold:['#58422a','#ffd679'],red:['#703630','#ffb390'],blue:['#224974','#96d8ff'],sea:['#20534c','#95e3cd']})[brand]
- return '<div class="brand7" style="--brand:'+bg+';--ink:'+ink+'"><strong>'+name+'</strong><span class="tag">'+tag+'</span>'+icon(n)+'</div>'
-}
 const swatches=['#667684','#d44a18','#245fac','#146c4d','#858e94','#efe6ce','#22232a','#951c28','#f1b465','#55aca2']
 function atlas7(app,i){
  const towns=[[215,205,'Alder'],[374,34,'Spearleaf'],[291,178,'Jerry’s'],[183,145,'Jefferson'],[93,96,'Belasco'],[51,46,'Rich’s'],[300,221,'Dragway'],[94,173,'Bore & Stroke']]
@@ -411,7 +421,7 @@ export function computer500(root,safe){
  function rail210(p){
   const g=p.learn210||navState,truck=p.truck700
   return '<div class="nav210">'+nav350('home','My project',0)+
-   (truck?open210(17):nav350('parts','Parts store',11,[1,21,22,23,60])+open210(170)+nav350('equipment','Shop equipment',53,[53])+nav350('local','Work',4,[4,19])+nav350('trips','Trips',39,[39,41,43,5])+nav350('racing','Racing',3,[3,8,9,51]))+
+   (truck?open210(17):nav350('parts','Parts store',11,[1,21,22,23,24,28,10,60,63,52,12,30,50])+open210(170)+nav350('equipment','Shop equipment',53,[53,7])+nav350('local','Work',4,[4,19])+nav350('trips','Trips',39,[39,41,43,5])+nav350('racing','Racing',3,[3,8,9,51]))+
    nav350('mail','Inbox'+(g.unread?' · '+g.unread:''),6,[6,33])+
    nav350('all','Find anything',28)+
    '<div class="tail210">'+open210(64)+nav350('help','Help & controls',27,[27])+'</div></div>'
@@ -420,10 +430,11 @@ export function computer500(root,safe){
   if(!app)return ''
   const allowed=i=>!p.truck700||truckApps.has(i)
   const ids=families350.find(a=>a.includes(app))
-  const tabs=ids?ids.filter(allowed).map(jump).join(''):
-   app===6||app===33?mailTabs(p):app===53?pick210('equipment','Equipment',1)+jump(53):app===27?pick210('help','Workshop help',27)+jump(27):''
+  const tabs=ids?ids.filter(i=>allowed(i)&&(i!==25||app===25||p.body119)).map(jump).join(''):
+   app===6||app===33?mailTabs(p):app===53||app===7?equipTabs119():app===27?pick210('help','Workshop help',27)+jump(27):''
   return tabs?'<div class="tabs350">'+tabs+'</div>':''
  }
+ const equipTabs119=()=>pick210('equipment','Equipment',1)+jump(53)+jump(7)
  function mailTabs(p){
   return pick210('mail','Workshop notes',6)+(p.truck700?'':jump(6))+jump(33)
  }
@@ -433,7 +444,7 @@ export function computer500(root,safe){
   const inventory=tools.filter(t=>t.owned)
   const item=t=>'<div class="tool350"><div><b>'+safe(t.name)+'</b><small>'+safe(t.tip||'')+'</small></div>'+
     (t.due&&!t.owned?'<small>On its way</small>':t.owned?(t.spare?'<small>Two here</small>':t.dueSpare?'<small>Spare on its way</small>':t.again?'<button data-equip290="'+(100+Number(t.id))+'">Buy a spare · '+cash(t.again)+'</button>':'<small>'+(t.starter?'Included':'Owned')+'</small>'):'<button data-equip290="'+Number(t.id)+'">Buy · '+cash(t.price)+'</button>')+'</div>'
-  return '<section><div class="flex"><h3 class="grow">Diagnostics</h3>'+open210(53,'Hand tools')+'</div>'+
+  return '<section><h3>Diagnostics</h3>'+
    (tools.length?'<p>Pick up instruments at the diagnostic tray. Keep them beside the car while you work.</p>'+
    '<details class="owned350"><summary>In your shop · '+inventory.length+' sets</summary>'+inventory.map(item).join('')+
    '</details>'+
@@ -560,7 +571,7 @@ function hub210(p){
    const buy=(id,title,cost)=>button210('data-equip290="'+id+'"',title+' · '+cash(cost),1)
    const installment=(id,t)=>t?'<p>'+cash(t.down)+' down, then up to '+cash(t.weekly)+' each Monday for eight weeks. Includes a '+cash(t.fee)+' fee. Any shortfall comes out of later income over $50.</p>'+buy(id,'Finance',t.down):''
    const agreement=h.equipment093
-   return box210(title210('This garage','Shop equipment')+
+   return box210(title210('This garage','Shop equipment')+'<div class="tabs350">'+equipTabs119()+'</div>'+
     (agreement?'<section class="tool350"><div><b>'+safe(agreement.name)+' financing / '+cash(agreement.left)+' left</b><small>'+cash(agreement.weekly)+' due each Monday. '+(agreement.due?'Outstanding payment '+cash(agreement.due)+'. ':'')+'Payments resume automatically above $50.</small></div>'+buy(95,'Pay off',agreement.left)+'</section>':'')+
     '<section class="tool350"><div><b>Engine run stand</b><small>Upgrades the blue stand. Connect its battery, fuel cell and radiator below the engine. Start and rev at the red panel.</small></div>'+
     (h.stand062?'<b>Installed</b>':buy(14,'Install',h.price062))+'</section>'+
@@ -601,15 +612,20 @@ function hub210(p){
    return box210(title210('Messages','Inbox')+'<div class="tabs350">'+mailTabs(p)+'</div><div class="mail210"><div>'+msgs.map(x=>button210('data-read210="'+Number(x.id)+'"',(x.read?'':'● ')+x.from,6,x.subject,mail210===x.id)).join('')+
     '</div><article>'+(m?'<small>'+safe(m.from)+'</small><h3>'+safe(m.subject)+'</h3><p>'+safe(m.body)+'</p>'+(m.app&&titles[m.app]&&(!p.truck700||truckApps.has(m.app))?open210(m.app):''):'<h3>'+(msgs.length?'Choose a note':'All caught up')+'</h3><p>Advice arrives as you build, drive and test the car.</p>')+'</article></div>')
   }
-  if(view210==='catalog')return catalogHome(p)
-  if(view210==='parts'){
+  if(view210==='parts'||view210==='catalog'){
    const goal=roadmap210[goal210],kit=arr(r.items).map(i=>stock[i-1]).filter(Boolean)
-   return box210('<div class="heading210">Parts store</div>'+
-    '<input type="search" id="parts350" placeholder="Search parts and categories…" aria-label="Search parts"><div class="findParts" hidden></div>'+
-    '<div class="departments501">'+pick210('catalog','Engine & performance',11,'Intake, fuel, ignition, boost')+open210(23,'Body & cabin','Panels, seats, trim, lights')+open210(22,'Wheels & tires','Mounted sets and tires')+
-    open210(1,'Driveline','Transmissions, clutches, gears')+open210(21,'Suspension & brakes','Springs, steering, brake parts')+open210(63,'Fuel & supply','Gasoline and race fuel')+'</div><article class="plan210"><h3>'+safe(r.title||'Check your shelves')+'</h3><p>'+safe(r.why||'Check what you have on hand first.')+'</p><div class="quick210">'+
-    (r.app?open210(r.app):kit.map(({id,r})=>button210('data-fit="'+id+'"',r.name,11,r.price?cash(r.price):'Already owned')).join(''))+(kit.length?'<b>'+(r.cost?cash(r.cost)+' in parts':'No purchase needed')+'</b>':'')+'</div>'+(r.steps?'<p>'+safe(r.steps)+'</p>':'')+'</article>'+
-    '<h3>Shop by goal</h3><div class="quick210">'+roadmap210.map(([t],i)=>'<button data-goal210="'+i+'" class="'+(goal210===i?'sel':'')+'">'+t+'</button>').join('')+'</div><p>'+goal[1]+'</p><div class="quick210">'+goal[2].filter(k=>departments[k]).map(k=>deptButton(k,true)).join('')+(goal210===4?pick210('equipment','Diagnostic tools',53):'')+open210(goal[3])+'</div>')
+   const tile=(attr,svg,t,s)=>'<button '+attr+'>'+svg+'<span>'+t+'<small>'+s+'</small></span></button>'
+   const dept=k=>tile('data-dept="'+k+'"',deptIcon(k),departments[k][0],departments[k][1])
+   const page=(i,t,s)=>tile('data-app="'+i+'"',icon(i),t,s)
+   const shelf=(t,body)=>'<h3>'+t+'</h3><div class="store119">'+body+'</div>'
+   return box210('<div class="flex"><div class="heading210 grow">Parts store</div><div class="quick210">'+open210(52)+open210(12,'Used engines')+open210(30)+'</div></div>'+
+    '<input type="search" id="parts350" placeholder="Search every part, tool and page…" aria-label="Search parts"><div class="findParts" hidden></div><div class="shop119">'+
+    shelf('Engine',['carb','intake','fuel','exhaust','electric','cams','heads','bottom','cooling','efi'].map(dept).join(''))+
+    shelf('Power adders and fuel',['boost','turbo','nitrous','launch'].map(dept).join('')+page(63,'Gas & race fuel','Pumps and jugs'))+
+    shelf('Rest of the car',page(1,'Driveline','Transmission, clutch, gears')+page(21,titles[21],'Springs, steering, brakes')+page(22,titles[22],'Mounted sets and tires')+page(23,'Body & cabin','Panels, seats, trim, lights')+page(24,'Paint booth','Colors and finishes'))+
+    '<article class="plan210"><h3>'+safe(r.title||'Check your shelves')+'</h3><p>'+safe(r.why||'Check what you have on hand first.')+'</p><div class="quick210">'+
+    (r.app?open210(r.app):kit.map(({id,r})=>button210('data-fit="'+id+'"',name119(r),11,r.price?cash(r.price):'Already owned')).join(''))+(kit.length?'<b>'+(r.cost?cash(r.cost)+' in parts':'No purchase needed')+'</b>':'')+'</div>'+(r.steps?'<p>'+safe(r.steps)+'</p>':'')+'</article>'+
+    '<h3>Not sure what to buy?</h3><div class="quick210">'+roadmap210.map(([t],i)=>'<button data-goal210="'+i+'" class="'+(goal210===i?'sel':'')+'">'+t+'</button>').join('')+'</div><p>'+goal[1]+'</p><div class="quick210">'+goal[2].filter(k=>departments[k]).map(k=>deptButton(k,true)).join('')+(goal210===4?pick210('equipment','Diagnostic tools',53):'')+open210(goal[3])+'</div></div>')
   }
   const truck=p.truck700, bare=r.stage==='stand', label=truck?'Shop truck':(p.project||'Gavril Barstow')
   return box210('<div class="blue210">'+car+'<div class="tag">Alder Motor Works &nbsp; / &nbsp; West Coast USA</div><div class="heading210">'+safe(label)+'</div><p>'+safe(truck?'Looking for a project':(bare?'353 V8  ·  Engine stand':(r.stage==='hoist'?'On the hoist':'Barstow')+'  ·  '+(r.induction||'V8')))+'</p>'+
@@ -655,7 +671,7 @@ function hub210(p){
  <div class="findParts" hidden></div>
  <div class="flex quick"><div class="tag">Go to</div>${[61,13,9,47,53].map(jump).join('')}</div>
  </div>`
- const listings=(xs,active)=>xs.map(({r,id})=>'<button class="'+(active===id?'sel':'')+'" data-stock="'+id+'"><em>'+safe(money(r))+'</em><b>'+safe(r.name)+'</b><small>'+safe(departments[r.department][0])+' &nbsp; / &nbsp; '+safe(readable(r.spec))+'</small></button>').join('')
+ const listings=(xs,active)=>xs.map(({r,id})=>'<button class="'+(active===id?'sel':'')+'" data-stock="'+id+'"><em>'+safe(money(r))+'</em><b>'+safe(name119(r))+'</b><small>'+safe(departments[r.department][0])+' &nbsp; / &nbsp; '+safe(readable(r.spec))+'</small></button>').join('')
  function findParts(q){
   const key=q.trim().toLowerCase(),grid=node.querySelector('.departments'),box=node.querySelector('.findParts')
   grid.hidden=!!key;box.hidden=!key
@@ -689,17 +705,17 @@ function hub210(p){
   list.querySelector('.sel')?.scrollIntoView({block:'nearest'})
   const other=stock.find(x=>x.id===pin&&pin!==id)?.r
   const model=geo500[r.mesh]||(typeof meshes!=='undefined'&&meshes[r.mesh])
-  const compare=v=>'<div><b>'+safe(v.name)+'</b><small>'+safe(money(v))+'</small><p>'+safe(readable(v.spec))+'</p><p>'+safe(readable(v.tip))+'</p>'+specs(v)+'</div>'
+  const compare=v=>'<div><b>'+safe(name119(v))+'</b><small>'+safe(money(v))+'</small><p>'+safe(readable(v.spec))+'</p><p>'+safe(readable(v.tip))+'</p>'+specs(v)+'</div>'
   const disabled=(r.part120&&['boost','nitrous'].includes(r.department)&&!r.price)||selected(r)||needsKit(r)||['Owned','Locked','Installed','Fitted','Ready','Staged'].includes(r.action)
   const links={turbo:[61,62],efi:[61,62],fuel:[61],gears:[9],trans:[9],launch:[51],carb:[13,47],electric:[13],tires:[51],chassis:[51],bottom:[29,50],cams:[13],heads:[54,44],nitrous:[13],boost:[13]}
   pane.innerHTML=`<div class="partScroll">
    <div class="flex"><span class="tag grow">${departments[r.department][0]}</span><button data-pin>${pin===id?'Unpin':pin?'Pin instead':'Pin to compare'}</button></div>
-   <div class="title">${safe(r.name)}</div><div class="partSpec">${safe(readable(r.spec))}</div>${other?'':mountCard(r)}
+   <div class="title">${safe(name119(r))}</div><div class="partSpec">${safe(readable(r.spec))}</div>${other?'':mountCard(r)}
    ${other?'<div class="compare">'+compare(other)+compare(r)+'</div><button data-unpin>Clear comparison ×</button>':(r.preview440||model)?'<canvas aria-label="Part preview"></canvas><div class="tag">Drag to rotate &nbsp; / &nbsp; Scroll to zoom</div>':''}
    ${other?'':'<p>'+safe(readable(r.tip))+'</p>'+specs(r)}
    ${r.stock!=null?'<p>On the rack &nbsp; '+Number(r.stock)+'</p>':''}
    ${r.spare090||r.tray090||r.element090?'':'<div class="flex related">'+(links[r.department]||[]).map(jump).join('')+'</div>'}
-   </div><div class="checkout112 flex"><b class="grow">${r.price>0?cash(r.price):needsKit(r)?'Requires kit':r.part120&&r.location!=='In stock'?'Already owned':selected(r)?'Already owned':'No charge'}</b>${r.department==='tires'?'<button class="act" data-app="22">Choose wheels &amp; tires →</button>':`${r.alder510?`<button class="act" data-alder510="1" data-order="${desk.marketVersion*1000+id}" ${disabled?'disabled':''}>Pick up at Alder</button>`:''}<button class="act" data-order="${desk.marketVersion*1000+id}" ${disabled?'disabled':''}>${r.repair510?'Deliver':safe(saleAction(r))}</button>`}</div>`
+   </div><div class="checkout112 flex"><b class="grow">${r.price>0?cash(r.price):needsKit(r)?'Requires kit':r.part120&&r.location!=='In stock'?'Already owned':selected(r)?'Already owned':r.action==='Locate'?'Yours':'No charge'}</b>${r.department==='tires'?'<button class="act" data-app="22">Choose wheels &amp; tires →</button>':`${r.alder510?`<button class="act" data-alder510="1" data-order="${desk.marketVersion*1000+id}" ${disabled?'disabled':''}>Pick up at Alder</button>`:''}<button class="act" data-order="${desk.marketVersion*1000+id}" ${disabled?'disabled':''}>${r.repair510?'Deliver':safe(saleAction(r))}</button>`}</div>`
   const canvas=pane.querySelector('canvas')
   if(!other&&canvas){
    canvas.dataset.part=r.mesh||''
@@ -941,20 +957,19 @@ function hub210(p){
  }))
  const groupFor501=(id,x)=>departments501[id]?.find(g=>g.slots.includes(x.slot501))
  const category501=x=>groupFor501(app,x)?.name||'Other parts'
- const words501=q=>q.toLowerCase().trim().split(/\s+/)
  const fits501=(x,name,q)=>{
   if(name!==all501&&category501(x)!==name)return false
   if(group500==='Used offers'&&!x.used500||group500==='Sell parts'&&!x.sell500)return false
   if(!q.trim())return true
   const g=groupFor501(app,x),text=(x.name+' '+x.spec).toLowerCase()
-  return words501(q).every(w=>text.includes(w)||g?.name.toLowerCase().includes(w))
+  return find119(text+' '+(g?.keywords||''),q)
  }
  let aisle501='',pending501=null,indexQuery501=''
  function suggestions501(q){
   if(!q||desk.truck700)return ''
   const links=[]
   for(const id of [23,21,1])for(const g of departments501[id]){
-   if(words501(q).every(w=>g.keywords.includes(w)))
+   if(!g.slots.some(s=>s==='front'||s==='rear')&&find119(g.keywords,q))
     links.push('<button data-shop501="'+id+'" data-aisle501="'+safe(g.name)+'">'+safe(g.name)+' <small>› '+titles[id]+'</small></button>')
   }
   return links.length?'<div class="quick210 links501">'+links.slice(0,6).join('')+'</div>':''
@@ -1125,23 +1140,29 @@ function hub210(p){
   const sold080=market080&&r.action==='Sold'
   const switch080=market080&&!sold080&&review080?
     '<button data-market080="'+(p.i+(report080?-1:1))+'">'+(report080?'Back to price':review080.action==='Inspect'?'Inspection '+cash(review080.price):review080.action==='Negotiate'?'Discuss price':'Report')+'</button>':''
-  const count514=app===170&&!rows[0]?.id?0:app===17?Math.floor(rows.length/2):rows.length
+  const count514=app===52?rows.filter(x=>x.id).length:app===170&&!rows[0]?.id?0:app===17?Math.floor(rows.length/2):rows.length
   const detail=app===46&&r?log806():r?`<div class="tag">${safe(r.spec)}</div><div class="title">${safe(r.name)}</div>
    ${app===17?"":app===47?sheet900():app===48?arr(p.goals900).map(g=>'<div class="datum7"><b>'+safe(g.title)+'</b> '+safe(g.detail)+'</div>').join(''):app===53?toolDrawing():app>=49?"":app===39||app===40?atlas7(app,p.i):app===24?livery(p.finish600):r.preview440||geo500[r.mesh]&&(app===21||app===22)?"":diagram(app,p.i)}
    ${r.preview440||geo500[r.mesh]&&(app<=2||app===21||app===22||app>=52)?'<canvas></canvas><div class="tag">Drag to rotate &nbsp; / &nbsp; Scroll to zoom</div>':''}
    ${tires500}<div class="muted">${safe(r.tip)}</div>${arr(report080?listing080?.lines:r.lines).filter(t=>t!==r.tip&&t!==r.spec).map(t=>'<div class="datum7">'+safe(t)+'</div>').join('')}
-   <div class="flex checkout5" style="flex-wrap:wrap"><div class="grow title">${r.price?cash(r.price):''}</div>${r.used500?'<button data-trade="used500">Used '+cash(r.used500)+'</button>':''}${r.sell500&&r.action!=='Sell'?'<button data-trade="sell500">Sell '+cash(r.sell500)+'</button>':''}${app===51&&r.action==='Adjust'?'<button data-step900="-1">−</button><button data-step900="1">+</button>':''}${switch080}${market080&&!sold080?'<button data-app="40">Visit seller</button>':''}${app===40&&r.action?'<button data-seller069>Set GPS</button>':''}${freight514&&r.canHold514?'<button style="border:1px solid #68918f;color:#91e6d6" data-freight514="hold514" data-id="'+Number(r.id)+'">Switch to pickup at Alder</button>':''}${freight514&&r.method514?'<button class="act" data-freight514="'+safe(r.method514)+'" data-id="'+Number(r.id)+'">'+safe(r.action)+'</button>':r.action&&!sold080&&(!report080||r.action!=='Fully checked')?'<button class="act" data-use>'+safe(r.action)+'</button>':''}</div>`:app===56?'<div class="title">Your rack is empty</div><p class="muted">Order a project motor in Engines to work beside the Barstow.</p><button data-app="12">Engines</button>':wheelPage?(p.filter500?.mode==='Sell'?'Store both takeoffs on the wheel rack to offer them for sale.':'No matches. Try Reset or change the selected axle.'):'No listings available'
-  const ordered=rows.map((x,i)=>({x,i})).filter(({x,i})=>app===17?(!i||i%2===1):!shopping||aisle501===all501||category501(x)===aisle501)
+   <div class="flex checkout5" style="flex-wrap:wrap"><div class="grow title">${r.price?cash(r.price):''}</div>${r.used500?'<button data-trade="used500">Used '+cash(r.used500)+'</button>':''}${r.sell500&&r.action!=='Sell'?'<button data-trade="sell500">Sell '+cash(r.sell500)+'</button>':''}${app===51&&r.action==='Adjust'?'<button data-step900="-1">−</button><button data-step900="1">+</button>':''}${switch080}${market080&&!sold080?'<button data-app="40">Visit seller</button>':''}${app===40&&r.action?'<button data-seller069>Set GPS</button>':''}${freight514&&r.canHold514?'<button style="border:1px solid #68918f;color:#91e6d6" data-freight514="hold514" data-id="'+Number(r.id)+'">Switch to pickup at Alder</button>':''}${freight514&&r.method514?'<button class="act" data-freight514="'+safe(r.method514)+'" data-id="'+Number(r.id)+'">'+safe(r.action)+'</button>':r.action&&!sold080&&(!report080||r.action!=='Fully checked')?'<button class="act'+(/^(Selected|Equipped|Assembled|Installed|Fitted|Owned|Locked|In progress|Active|Unavailable)$/.test(r.action)?' still119':'')+'" data-use>'+safe(app===52&&r.action==='Recover'?'Move to shelf':r.action)+'</button>':''}</div>`:app===56?'<div class="title">Your rack is empty</div><p class="muted">Order a project motor in Engines to work beside the Barstow.</p><button data-app="12">Engines</button>':wheelPage?(p.filter500?.mode==='Sell'?'Store both takeoffs on the wheel rack to offer them for sale.':'No matches. Try Reset or change the selected axle.'):'Nothing here yet'
+  const ordered=rows.map((x,i)=>({x,i})).filter(({x,i})=>app===52?x.id||x.none119:app===17?(!i||i%2===1):!shopping||aisle501===all501||category501(x)===aisle501)
   // Sort the shelf by airflow, retaining the purchase index in the saved catalog.
   if(app===57)ordered.sort((a,b)=>!a.i||!b.i?a.i-b.i:parseInt(a.x.spec,10)-parseInt(b.x.spec,10))
   const groups={1:'Hardware',5:'Tires & suspension',14:'Brakes & launch',19:'Manual ratios',25:'Automatic shifts',29:'Boost by gear',33:'Progressive nitrous'}
   const items=ordered.map(({x,i})=>(app===51&&groups[i+1]?'<div class="pitSection">'+groups[i+1]+'</div>':'')+'<button data-row="'+(i+1)+'" class="'+(r===x||listing080===x?'sel':'')+'">'+((app>=57||wheelPage||shopping)&&x.price?'<span class="cost112">'+cash(x.price)+'</span>':'')+safe(app===17&&x.action==='Sold'?'Sold / '+x.name:app===8?x.event+' · '+fixed(x.elapsed,3)+'s':x.name)+'<div class="tag">'+safe(app===8?x.date:x.spec)+'</div></button>').join('')
-  const body=tabs350(p)+(directory?categoryIndex501(rows):app===63?fuelPage210(p):!app&&p.learn210?hub210(p):app===62?dynoLab(p.lab130||{}):app===61?fiPanel(p.efi120):app===60?marketBody():!app?(stock.length?catalogHome(p):home(p)):`${wheelPage?wheelHeader(p):shopping?crumb501:app===17?"":mast7(app)}<div class="flex" ${wheelPage||shopping?'style="display:none"':''}><div class="title grow">${app===17?"Private listings":titles[app]}</div>${app===17?(!market080?'<button data-app="40">Visit sellers</button>':''):app===40?'<button data-app="17">MotorMart</button>':app===18?'<button data-app="17">Find a project</button>':app===51?'<button data-app="8">Run book →</button>':''}${merch&&!wheelPage&&!shopping?'<input id="filter" type="search" placeholder="Search">':''}<span class="tag">${count514} ${app===17?"listings":app===170?(count514===1?"order":"orders"):(count514===1?"record":"records")}</span></div>
+  const body=tabs350(p)+(directory?categoryIndex501(rows):app===63?fuelPage210(p):!app&&p.learn210?hub210(p):app===62?dynoLab(p.lab130||{}):app===61?fiPanel(p.efi120):app===60?marketBody():!app?(stock.length?catalogHome(p):home(p)):`${wheelPage?wheelHeader(p):shopping?crumb501:""}<div class="flex" ${wheelPage||shopping?'style="display:none"':''}><div class="title grow">${app===17?"Private listings":titles[app]}</div>${app===17?(!market080?'<button data-app="40">Visit sellers</button>':''):app===40?'<button data-app="17">MotorMart</button>':app===18?'<button data-app="17">Find a project</button>':app===51?'<button data-app="8">Run book →</button>':''}${merch&&!wheelPage&&!shopping?'<input id="filter" type="search" placeholder="Search">':''}<span class="tag">${count514} ${app===17?"listings":app===170?(count514===1?"order":"orders"):(count514===1?"item":"items")}</span></div>
    <div class="split ${app>=57?'induction112':''} ${[29,33,34,35,36,37,44,45,46].includes(app)?'paper7':''}"><div class="items">${items}</div><div class="empty112" hidden></div><div class="detail">${app===8?analysis(rows,r):app===9&&r?planner(r):detail}</div></div>`)
   node.innerHTML=`<style>${css}${style7}
-#sd5 .departments501{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65em}
-#sd5 .departments501 button{font-size:1.05em}
-#sd5 .departments501 small{font-size:.86em}
+#sd5 .store119{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5em}
+#sd5 .shop119:not([hidden]){display:flex;flex-direction:column;gap:.62em}
+#sd5 .shop119>h3{font-size:1em;color:#ffbf77;margin:.35em 0 0}
+#sd5 .page210 .store119 button{padding:.62em .7em;gap:.6em;min-height:3.9em;line-height:1.22}
+#sd5 .page210 .store119 small{font-size:.8em}
+#sd5 .store119 svg{width:1.6em;height:1.6em;flex:none}
+#sd5 .store119 span{min-width:0}
+#sd5 .act.still119{background:#2b4147;color:#bcd3d3}
+#sd5 .items .tag,#sd5 .page210 button small,#sd5 .tool350 small{font:400 .88em/1.35 "Segoe UI",sans-serif;text-transform:none;letter-spacing:0}
 #sd5 .grid501{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em;align-items:start}
 #sd5 .grid501 section{border:1px solid #364a50;background:#19292f;border-radius:.6em;padding:0 .5em .4em}
 #sd5 .grid501 h3{display:flex;align-items:center;gap:.75em;color:#ffbf7a;font:650 .93em/1.4 Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;padding:.9em .6em;margin:0}
@@ -1194,7 +1215,7 @@ function hub210(p){
 #sd5 .tabs350 button,#sd5 .bar [data-back350]{background:#20353b;font-size:.9em}
 #sd5 .tabs350 button.sel{background:#34505a}
 #sd5 .tabs350 button:hover,#sd5 .tool350 button:hover,#sd5 .bar [data-back350]:hover{background:#40565b}
-#sd5 .page210 .findParts{flex:none;max-height:17em;overflow:auto}
+#sd5 .page210 .findParts{flex:none}#sd5 .page210 .findParts>*+*{margin-top:.55em}
 #sd5 .page210 .findParts .catalogList{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
 #sd5 .marketTop select{min-width:0;font:inherit;font-weight:600;background:#20353b;color:white;padding:.52em}
 #sd5 .page210 .project350{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -1298,7 +1319,7 @@ function hub210(p){
 #sd5 .fiStep button{padding:.4em .62em}
 #sd5 .fiGrid,#sd5 .fiLog{display:grid;grid-template-columns:1fr 2fr 1fr 2fr;align-items:center;gap:.75em;font-size:.9em;margin:1em 0}
 #sd5 .fiLog{grid-template-columns:repeat(7,1fr);font-family:Consolas,monospace;border-bottom:1px solid #3c494e}
-#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.1.6 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
+#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.1.7 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
    <div class="rail">${rail210(p)}</div><div class="body">${body}</div>
    <div class="foot"><div class="grow ${p.message?'hot':''}">${safe(app===60&&p.message?readable(p.message):p.message||p.shop||p.project||'Project garage')}</div>Esc &nbsp; ${app||view210!=='home'?'Back':'Close'}</div></div>`
   const find=x=>node.querySelector(x)
@@ -1450,26 +1471,30 @@ function hub210(p){
   if(e.target.id==='parts350'||e.target.id==='search210'){
    const q=e.target.value.trim().toLowerCase()
    const xs=q?matches(stock,q):[]
-   const results=node.querySelector('.findParts')
+   const results=node.querySelector('.findParts'),shop=e.target.id==='parts350'
    results.hidden=!q
    const matches501=suggestions501(q)
-   results.innerHTML=matches501+(xs.length?'<div class="catalogList">'+listings(xs.slice(0,5),0)+'</div>'+
-    (xs.length>5?'<button data-more350>See all '+xs.length+' matching parts →</button>':''):
-    e.target.id==='parts350'&&!matches501?'<p>No matching parts.</p>':'')
-   if(e.target.id==='parts350')return
+   const ok=i=>!desk.truck700||truckApps.has(i)
+   const hit=(label,tags)=>q&&find119(label+' '+tags,q)
+   const tasks=[['equipment','Shop equipment',53,'diagnostic tools probes motor oil water coolant antifreeze jugs bottles jack lift hoist charger '+arr(desk.learn210?.garage290?.tools350).map(t=>t.name).join(' ')],['local','Work',4,'performance jobs customers work orders'],['trips','Trips',39,'map directions gps destinations pickup swap meet'],['racing','Racing',3,'dragway race rival friday night timeslips'],['mail','Inbox',6,'letters job notices'],['help','Help & controls',27,'apprentice guidance field guide']]
+   const links=tasks.filter(([k,label,i,tags])=>(!desk.truck700||['mail','help'].includes(k))&&hit(label,tags)).map(([k,label,i])=>pick210(k,label,i))
+   const listed=new Set(groups7.flatMap(g=>g[1]))
+   const deep=[...new Set(shop?[...listed,...extraPages]:extraPages)].filter(i=>ok(i)&&hit(titles[i],aliases112[i]||'')).map(jump)
+   const limit=shop?14:6
+   results.innerHTML=(shop&&links.concat(deep).length?'<div class="quick210">'+links.concat(deep).join('')+'</div>':'')+matches501+(xs.length?'<div class="catalogList">'+listings(xs.slice(0,limit),0)+'</div>'+
+    (xs.length>limit?'<button data-more350>See all '+xs.length+' matching parts →</button>':''):
+    shop&&!matches501&&!links.length&&!deep.length?'<p>No matching parts. Try a shorter or more general name.</p>':'')
+   if(shop){const rest=node.querySelector('.shop119');if(rest)rest.hidden=!!q;return}
    directoryQuery=e.target.value
    let n=0
    node.querySelectorAll('.dir210 section').forEach(group=>{
     let count=0
     group.querySelectorAll('button').forEach(b=>{
-     b.hidden=!(b.textContent+' '+group.querySelector('h3').textContent+' '+(aliases112[b.dataset.app]||'')).toLowerCase().includes(q)
+     b.hidden=!!q&&!hit(b.textContent+' '+group.querySelector('h3').textContent,aliases112[b.dataset.app]||'')
      if(!b.hidden)count++
     })
     group.hidden=!count;n+=count
    })
-   const deep=extraPages.filter(i=>q&&(!desk.truck700||truckApps.has(i))&&(titles[i]+' '+(aliases112[i]||'')).toLowerCase().includes(q)).map(jump)
-   const tasks=[['equipment','Shop equipment',53,'diagnostic tools probes oil water coolant jugs bottles jack lift '+arr(desk.learn210?.garage290?.tools350).map(t=>t.name).join(' ')],['local','Work',4,'performance jobs customers work orders'],['trips','Trips',39,'map directions gps destinations pickup swap meet'],['racing','Racing',3,'dragway race rival friday night timeslips'],['mail','Inbox',6,'letters job notices'],['help','Help & controls',27,'apprentice guidance difficulty field guide']]
-   const links=tasks.filter(([k,label,i,tags])=>q&&(!desk.truck700||['mail','help'].includes(k))&&(label+' '+tags).toLowerCase().includes(q)).map(([k,label,i])=>pick210(k,label,i))
    node.querySelector('.results350').innerHTML=links.concat(deep).join('')
    node.querySelector('#empty210').hidden=!!(n+xs.length+links.length+deep.length+matches501.length)
    return

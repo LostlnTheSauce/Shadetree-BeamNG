@@ -193,6 +193,9 @@ function M.effects(d)
   local n=#rockers(d)
   local hot=d.bottom and clip(((100-(d.bottom.coolant or 100))/60)) or 0
   out.smoke=clip(g*(.55+.45*live.load)+open*.12+hot*g*.3)
+  -- Coolant drawn into the ports past a missing intake gasket.
+  local loc=d.loc or {}
+  if (missing(loc,1) or missing(loc,2)) and d.bottom and (d.bottom.coolant or 0)>3 then out.smoke=max(out.smoke,.6) end
   out.tick=n>0 and clip(.3+n*.12)*(.6+.4*idle) or 0
   out.rough=clip((l+r)*.6*(.4+.6*idle))
   out.knock=clip((max(l,r)-.1)*1.6*live.load*live.load*clip(live.rpm/2500))

@@ -476,6 +476,10 @@ function M.leaks096(d)
     end
    end
   end
+  if shadetree_assembly and shadetree_assembly.holds118 then
+   local _,_,rate,where=shadetree_assembly.holds118(d)
+   if rate>0 then at("water",clip(.2+rate*.5),where) end
+  end
   -- An unevenly pulled down head sweats at the deck seam while the gasket
   -- can still be saved.
   for i=1,2 do

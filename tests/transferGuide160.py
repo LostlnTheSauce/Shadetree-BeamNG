@@ -34,7 +34,7 @@ for _,t in ipairs(T.picker(d).items) do
  if t.name:lower():find("screwdriver") then count=count+1;assert(#t.sizes==1) end
 end
 assert(count==1 and b.tools1000.tool=="phillips")
-for _,pair in ipairs({{"service","harness"},{"service","coolant"},{"maintenance","upperHose"},{"maintenance","lowerHose"}})do
+for _,pair in ipairs({{"service","harness"},{"maintenance","upperHose"},{"maintenance","lowerHose"}})do
  assert(B.fitting1100(s,unpack(pair)))
  assert(T.feedback111(s,unpack(pair))=="fit")
  assert(T.inspect(unpack(pair)):find("screwdriver"))
@@ -55,14 +55,14 @@ assert(not W.lift() and message:find("air cleaner") and s.liftGuide=="remove",me
 look(vec3(2.73,3.89,1.19))
 G.onUpdate(.2)
 assert(card and card.transfer170 and card.objective:find("fuel union") and card.tip:find("air cleaner"))
-act("harness")
 for i=1,6 do act("bell"..i,-1) end
 act("mount2",-1);act("fuel")
-check("coolant",2)
+check("harness",2)
 act("mount1",-1)
-check("coolant",1)
-assert(not W.lift() and message:find("bypass hose clamp") and message:find("Screwdriver"))
-assert(H.options(s,eye,f).tip:find("bypass hose clamp"))
+check("harness",1)
+assert(not A.serviceAction(d,"coolant",0),"the bypass hose is not a step")
+assert(not W.lift() and message:find("harness plug") and message:find("Screwdriver"))
+assert(H.options(s,eye,f).tip:find("harness plug"))
 assert(W.toolbox(true) and W.choose(1004) and not s.liftGuide)
 -- The second pendant was removed. Its former spot must stay inert.
 look(vec3(-1.94,4.65,1.19))
@@ -74,18 +74,17 @@ do
 end
 assert(not C.input("use",1) and s.liftGuide=="remove")
 C.input("use",0)
-act("coolant")
+act("harness")
 look(vec3(0,1,1))
 G.onUpdate(.2)
 assert(card.title=="Ready to lift")
 assert(W.lift() and d.service.stage=="hoist" and not s.liftGuide)
 assert(W.lift() and d.service.stage=="stand")
 assert(W.lift() and W.lift() and d.service.stage=="vehicle" and s.liftGuide=="install")
-check("mount1",6);act("mount1",1)
-check("mount2",5);act("mount2",1)
-for i=1,6 do check("bell"..i,4);act("bell"..i,1) end
-check("harness",3);act("harness")
-check("coolant",2);act("coolant")
+check("mount1",5);act("mount1",1)
+check("mount2",4);act("mount2",1)
+for i=1,6 do check("bell"..i,3);act("bell"..i,1) end
+check("harness",2);act("harness")
 assert(G.transferGuide(s).objective:find("Expose"))
 act("fuel")
 G.onUpdate(.2)

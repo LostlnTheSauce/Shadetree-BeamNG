@@ -144,13 +144,13 @@ local function hit(S,eye,f)
    local side=S.rot*vec3(0,-1,0)
    -- Keep the cart from capturing rays through the engine or old table.
    if f.z<-.08 and (S.loft130 or f:dot(front)<-.08) and v:length()<1.92 and (eye-t.centre):dot(front)<1.37 then
-     for _,k in ipairs(S.loft130 and {"ratchet"} or {"handle","ratchet"}) do
+     for _,k in ipairs({"handle","ratchet"}) do if t[k] then
        local r=t[k]-eye
        local depth=r:dot(f)
        local offset=f*depth-r
        if depth>.04 and depth<2.45 and math.abs(offset:dot(side))<.093
            and math.abs(offset:dot(front))<.25 and math.abs(offset.z)<.095 then return k,true end
-     end
+     end end
      local best,which=math.huge,nil
      for i=1,4 do
        local r=t[i]-eye
@@ -237,9 +237,11 @@ function M.position(S,spawn,move)
  local c=S.centre+S.rot*(vec3(-2.79,S.cartParked and 2.39 or 1.14,.929)+(shadetree_loft130 and shadetree_loft130.offset(S.centre,"cart") or vec3(0,0,0)))
  local q=quatFromDir(S.rot*vec3(1,0,0),up)
  local t={centre=c,handle=c+q*vec3(-.77,0,.04),ratchet=c+q*vec3(.747,0,.006)}
+ -- Named garages use the toolbox. The first builds' bench ratchet did nothing there.
+ if S.rear1000 then t.ratchet=nil end
  S.cartTargets=t
  if not S.loft130 then put("rollingCart","serviceCart",c,q) else t.handle=nil end
- if S.data.loc.ratchet and S.data.loc.ratchet>0 then put("cartTool","ratchet",t.ratchet-up*.037,q) end
+ if t.ratchet and S.data.loc.ratchet and S.data.loc.ratchet>0 then put("cartTool","ratchet",t.ratchet-up*.037,q) end
  S.pickSlots={}
  for i=1,4 do
    t[i]=c+q*vec3((i-2.5)*.32,0,shifts[i])

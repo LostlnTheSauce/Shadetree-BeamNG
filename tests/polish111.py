@@ -45,6 +45,12 @@ local heard={}
 shadetree_spark={sound=function(v)heard[#heard+1]=v end}
 assert(T.feedback111(s,"bolt",1,3)=="fit")
 assert(T.feedback111(s,"rail",1,3)=="mismatch")
+-- The panel names the size it wants, on any bolt and with any tool in hand.
+for _,x in ipairs({{"rail",1,"9/16 in"},{"service","fuel","5/8 in"},{"service","mount1","5/8 in"},{"shortblock","panBolt1","3/8 in"}}) do
+ local fit,why=T.feedback111(s,x[1],x[2],3);assert(fit=="mismatch" and why:find("Needs "..x[3],1,true),why)
+ local bare=s.bare10;s.bare10=true;fit,why=T.feedback111(s,x[1],x[2],3);s.bare10=bare
+ assert(fit=="empty" and why:find("Choose a "..x[3].." wrench",1,true),why)
+end
 assert(T.feedback111(s,"wing","nut",3)=="hand")
 assert(not B.fitting1100(s,"service","fuel"))
 assert(heard[1]=="111reject" and T.current(d).size=="1/2")

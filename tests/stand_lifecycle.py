@@ -104,14 +104,14 @@ local function targets(q,n)
    seen=seen+1
    local eye=p-f*.7
    assert(svc.target(S,eye,f)==k,k)
-   assert(#svc.label(S,k)>5)
+   assert(#svc.label(S,k)>5 and k~="coolant")
    wall=.01;assert(not svc.target(S,eye,f));wall=3
    assert(not svc.target(S,p-f*4,f))
  end
  assert(seen==n,seen..' vs '..n)
  count=count+seen
 end
-targets(S.rot,11)
+targets(S.rot,10)
 for i=1,40 do
  assert(M.toggle(S,v));redraw()
  assert(service.stage=="hoist" and S.objects.longblock==S.objects.liftChains)
@@ -155,7 +155,7 @@ for i=1,40 do
  checkRestored()
  assert(S.objects.longblock.z<0)
 end
-assert(count==923)
-print('PASS: 923 service targets, labels, occlusion and reach')
+assert(count==922)
+print('PASS: 922 service targets, labels, occlusion and reach')
 print('PASS: 40 transfers, 360 parked and active reloads, upright interlock, live edits and alpha restoration')
 """)

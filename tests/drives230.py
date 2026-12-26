@@ -61,12 +61,17 @@ for _,inspect in ipairs({false,true}) do
   assert(not P.act(S,"service","auxline230",0))
   assert(d.links.pump and d.links.fuel)
   assert(A.connect(d,"fuel"))
-  assert(P.act(S,"service","auxline230",0))
-  assert(not d.links.pump and S.grip10=="unit_auxLine230")
-  assert(not A.connect(d,"fuel"))
+  assert(not P.act(S,"service","auxline230",0) and not S.grip10 and d.links.pump)
   assert(A.valid(d));d=reload_save(d);S.data=d
-  fit("auxline230")
-  assert(d.links.pump and not d.links.fuel)
+  -- The line leaves and returns with the pump.
+  d.aux.fitted.pump=0;shadetree_accessories.line117(d);assert(not d.links.pump and not A.connect(d,"fuel"))
+  -- A 1.1.6 save can still hold the loose part, on the tray or in hand.
+  d.bay1000.items.unit_auxLine230=shadetree_bay1000.item120("feed105","Curved fuel line")
+  d.bay1000.items.unit_auxLine230.sku120="auxLine230"
+  d.aux.fitted.pump=1;assert(P.valid(d) and A.valid(d),"old loose line")
+  S.grip10="unit_auxLine230";assert(P.reconcile(d,S))
+  assert(d.links.pump and not d.links.fuel and not d.bay1000.items.unit_auxLine230 and not S.grip10)
+  assert(P.valid(d) and P.reconcile(d,S) and not d.bay1000.items.unit_auxLine230)
   assert(A.connect(d,"fuel"))
   assert(A.valid(d))
  end

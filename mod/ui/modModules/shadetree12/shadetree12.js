@@ -2,6 +2,7 @@ import {manual210 as manual805} from './manual210.js'
 import {welcome800} from './welcome800.js'
 import {computer500} from './desk500.js'
 import {race500} from './race500.js'
+import {pick119} from './pick119.js'
 import {careerPanel} from './scenarios.js'
 import {meshes} from './geometry.js'
 import {mountViewer} from './viewer.js'
@@ -305,6 +306,8 @@ function suppliesPanel(root,safe){
  }
 }
 const supplies=suppliesPanel(root,safe)
+// Before the desk, so an open list gets its keys first.
+pick119(root)
 const careers=typeof careerPanel==='function'?careerPanel(root):()=>{}
 icons[26]='M4 26V6M28 26V6M3 26h5m16 0h5M4 19H28M8 17V12l4-5h8l4 5v5M10 14h12M11 17v3m10-3v3'
 icons[27]='M7 5h10M12 5v9L5 25q-1 2 2 2h17q3 0 2-2l-10-11V5M10 18h10M21 7h7M24 4v6'
@@ -715,11 +718,11 @@ function fluid130(p) {
    panel.style.cssText='pointer-events:none;position:absolute;top:6.5vh;left:50%;transform:translateX(-50%);width:min(28em,48vw);background:linear-gradient(135deg,#1d2b32f7,#0c171dfc);border:1px solid #79939b91;border-radius:.65em;box-shadow:0 1em 3em #0007;padding:.95em 1.2em 1.05em;font-feature-settings:"tnum"'
    root.appendChild(panel)
  }
- const oil=p.kind==='oil',max=oil?5:100,v=Math.max(0,Math.min(p.value,max)),full=v>=max-.005
+ const oil=p.kind==='oil',max=oil?5:100,over=oil&&p.value>5.05,v=Math.max(0,Math.min(p.value,over?5.45:max)),full=v>=max-.005
  const color=oil?'#ffbf57':'#6bddf2',hot=!oil&&p.temp>=210,low=v<(oil?4:70),pour=p.mode==='pour',carry=p.mode==='carry'||p.mode==='stop'||p.mode==='full'
  const why=typeof p.issue==='string'?p.issue.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):''
- const status=hot?'HOT':why?'CHECK':pour?'POURING':full?'FULL':low?'LOW':'TOP UP'
- const tone=hot||low&&!pour?'#ff8c71':full?'#70eac0':color
+ const status=hot?'HOT':why?'CHECK':pour?'POURING':over?'OVER FULL':full?'FULL':low?'LOW':'TOP UP'
+ const tone=hot||over||low&&!pour?'#ff8c71':full?'#70eac0':color
  const wet=Math.max(0,Math.round((v-3)*141))
  // 0.57: the stain itself carries the engine's condition. No words, only
  // colour, pale beads of emulsion and metal flecks that catch the light.
@@ -765,7 +768,7 @@ function fluid130(p) {
    'Add '+(5-v).toFixed(1)+' qt with the black jug'+where:'Take the blue coolant jug'+where
  panel.innerHTML=`<div style="display:flex;align-items:center;gap:.75em">
   <div style="flex:1"><small style="color:${color};font-weight:700;letter-spacing:.14em">${oil?(p.mode==='dipstick'?'OIL DIPSTICK':'ENGINE OIL'):'COOLANT LEVEL'}</small>
-  <div style="font-size:1.52em;font-weight:750">${oil?v.toFixed(1)+' qt':Math.round(v)+'%'} <span style="font-size:.63em;color:#b8ccd3;font-weight:500">${oil?'of 5 qt':Number.isFinite(p.temp)?Math.round(p.temp)+' °F':''}</span></div></div>
+  <div style="font-size:1.52em;font-weight:750">${oil?(over?p.value:v).toFixed(1)+' qt':Math.round(v)+'%'} <span style="font-size:.63em;color:#b8ccd3;font-weight:500">${oil?'of 5 qt':Number.isFinite(p.temp)?Math.round(p.temp)+' °F':''}</span></div></div>
   <b style="font:700 .95em Consolas,monospace;letter-spacing:.08em;padding:.38em .65em;border-radius:.32em;color:${tone};background:${tone}1f">${status}</b></div>
   ${display}<div style="line-height:1.36;font-weight:500;color:#d9e6e9">${detail}</div>`
  fluidExpiry130=setTimeout(()=>panel.remove(),pour?1600:p.mode==='full'?1700:7000)

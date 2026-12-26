@@ -59,8 +59,11 @@ h=hit("service","mount1");assert(h.fastener and h.level==3)
 -- Reach and intake shadowing.
 assert(D.pick(S,at(S.serviceTargets.bolt1,2.5))==nil)
 S.pos.pump=S.serviceTargets.bolt1-dir*.3-vec3(0,0,.01)
-assert(D.pick(S,at(S.serviceTargets.bolt1))==nil)
-S.pos.pump=nil
+assert(D.pick(S,at(S.serviceTargets.bolt1)),"the fixed fuel line end is not a target")
+S.pos.throttle,S.pos.pump=S.pos.pump,nil
+do local top=A.top;A.top=function() return 1 end
+assert(D.pick(S,at(S.serviceTargets.bolt1))==nil);A.top=top end
+S.pos.throttle=nil
 -- An active mode keeps direct idle.
 S.surgery=true
 assert(not D.prepare(S) and D.pick(S,at(S.serviceTargets.bolt1))==nil)

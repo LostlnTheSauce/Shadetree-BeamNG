@@ -210,12 +210,14 @@ local function newService()
    covers={true,true},bolts=filled(8,3),rockers=filled(16,true),torque=filled(16,3),
    rods=filled(16,true),lifters=filled(16,true)}
 end
-local connection={coolant="Bypass hose clamp",harness="Harness plug",gearbox="Bellhousing bolt"}
+-- links.coolant was the bypass hose clamp until 1.1.7. The short hose now goes
+-- on and off with the water pump. Saves keep the field, nothing reads it.
+local connection={harness="Harness plug",gearbox="Bellhousing bolt"}
 local sizes={mounts=2,covers=2,bolts=8,rockers=16,torque=16,rods=16,lifters=16}
 local levels={mounts=true,bolts=true,torque=true}
 -- The hoist and the work card must agree even when a player works out of order.
-local removal={"fuel","coolant","harness","gearbox","mount1","mount2"}
-local installation={"mount1","mount2","gearbox","harness","coolant","fuel"}
+local removal={"fuel","harness","gearbox","mount1","mount2"}
+local installation={"mount1","mount2","gearbox","harness","fuel"}
 function M.bell230(s,i)
  return s.bell230 and s.bell230[i] or (s.links.gearbox and 3 or 0)
 end
@@ -258,7 +260,7 @@ local function validService(d)
  end
  if s.stage~="vehicle" and s.stage~="hoist" and s.stage~="stand" then return false end
  if s.stage~="stand" and s.index~=0 then return false end
- for k in pairs(connection) do if type(s.links[k])~="boolean" then return false end end
+ for _,k in ipairs({"coolant","harness","gearbox"}) do if type(s.links[k])~="boolean" then return false end end
  if s.bell230~=nil then
   if type(s.bell230)~="table" or s.links.gearbox then return false end
   for i=1,6 do if not integer(s.bell230[i],0,3) then return false end end
@@ -371,7 +373,7 @@ local function serviceFault(s,bench,inspect806)
  if not bench then
   if s.stage~="vehicle" then return "Engine on "..s.stage end
   if s.mounts[1]<3 or s.mounts[2]<3 then return "Loose engine mounts" end
-  for _,k in ipairs({"gearbox","harness","coolant"}) do
+  for _,k in ipairs({"gearbox","harness"}) do
     if not s.links[k] then return connection[k].." disconnected" end
   end
  end
@@ -385,21 +387,43 @@ local function serviceFault(s,bench,inspect806)
  if not inspect806 and (not s.covers[1] or not s.covers[2]) then return "Valve cover off" end
  for i=1,8 do if s.bolts[i]<3 and (not inspect806 or s.covers[i<=4 and 1 or 2]) then return "Loose cover bolt "..i end end
 end
--- The cooling jacket only holds water with both heads torqued on their
--- gaskets, the water pump on the cover and the intake crossover sealed.
-function M.sealed(d)
+-- Coolant needs castings to stand in. Gaskets and torque are the player's to
+-- remember: M.holds118 says how high it stands without them.
+function M.jacket118(d)
  local t=d.top
- for b=1,2 do
-   if t.head[b]==0 then return false,"Fit head "..b end
-   local n=shadetree_top.nextBolt(t,b)
-   if n then return false,"Torque head bolt "..n end
- end
+ for b=1,2 do if t.head[b]==0 then return false,"Fit head "..b end end
  if not t.pump then return false,"Fit the water pump" end
- if not seal(d,-1) or not seal(d,1) then return false,"Fit both intake gaskets" end
  if not M.manifold(d) then return false,"Fit the intake manifold" end
- if railCount(d,3)<8 then return false,"Tighten all eight intake bolts" end
- if d.service.stage=="vehicle" and not d.service.links.coolant then return false,"Connect the coolant hoses" end
  return true
+end
+-- Level the jacket can hold, the share of the rest that finds the lifter
+-- valley and the sump, and how fast hot coolant is pushed out while running.
+function M.holds118(d)
+ local hold,inside,rate,where,most=100,0,0,nil,0
+ local t=d.top
+ if not t or not d.loc or not M.jacket118(d) then return hold,inside,rate end
+ local function run(flow,at) rate=rate+flow;if flow>most then most,where=flow,at end end
+ local function open(level,share,flow,at)
+  if level<hold then hold,inside=level,share end
+  run(flow,at)
+ end
+ for _,side in ipairs({-1,1}) do if not seal(d,side) then open(60,.6,1.5,"intake") end end
+ local slack,free=0,0
+ for i=1,8 do
+  local n=d.rail[i] or 3
+  if n<3 then slack=slack+1 end
+  if n==0 then free=free+1 end
+ end
+ if free>1 then open(75,.4,0) end
+ run(math.max(0,slack-2)*.15,"intake")
+ for i=1,16 do if t.bolt[i]==0 then open(45,.5,.5,i<=8 and "deckL" or "deckR");break end end
+ if shadetree_front1100 then
+  for i=1,4 do
+   local n=shadetree_front1100.level(d,"frontPump"..i)
+   if n==0 then open(40,0,.5,"pump") elseif n and n<3 then run(.15,"pump") end
+  end
+ end
+ return hold,inside,rate,where
 end
 -- Parts with nowhere to sit return to the cart, and an open jacket on the
 -- stand cannot hold coolant. Also settles saves made before 0.3.5.
@@ -420,8 +444,10 @@ local function settle(d)
  end
  if s.coil and t.head[1]==0 and t.head[2]==0 then s.coil=false end
  if d.bottom.drainOpen then d.bottom.oil=0 end
- if d.service.stage=="stand" and d.bottom.coolant>0 and not M.sealed(d) then d.bottom.coolant=0 end
+ if d.service.stage=="stand" and d.bottom.coolant>0 and not M.jacket118(d) then d.bottom.coolant=0 end
  if d.service.stage=="vehicle" and (not t.pump or t.head[1]==0 or t.head[2]==0) then d.bottom.coolant=0 end
+ -- An engine closed up without its gaskets lets the level fall to the open seam.
+ if d.bottom.coolant>0 then d.bottom.coolant=math.min(d.bottom.coolant,(M.holds118(d))) end
 end
 
 -- Optional 1000 records, each module's valid(d) takes the whole save. Unloaded
@@ -685,7 +711,7 @@ function M.connect(d,k)
    if not l.pump and d.aux and d.aux.fitted.pump==0 and not (shadetree_efi120 and shadetree_efi120.replaces(d,"pump")) then return false,"Fit a fuel pump first" end
    if l.fuel then return false,"Release carb end first" end
  elseif not M.installed(d) then return false,"Fit a carb first"
- elseif k=="fuel" and not l.pump then return false,"Fit the curved line to the pump outlet first" end
+ elseif k=="fuel" and not l.pump then return false,"Fit the fuel pump first" end
  l[k]=not l[k]
  return true
 end

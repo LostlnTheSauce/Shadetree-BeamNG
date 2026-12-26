@@ -304,7 +304,7 @@ function M.off(d,S)
    or o.sku120 or o.run500 or o.drive240 and o.drive240~="core090" or o.wheel2302 or o.trim090
   local gone=o.box170 or o.part090 and (o.part090.owner or o.part090.parcel) or o.trim090 and o.trim090.owner
   if mine and not gone then
-   local label,n=tostring(o.label or "Part"):match("^(.-)%s+/%s+Cyl (%d+)$")
+   local label,n=tostring(o.label or "Part"):match("^(.-)%s+/%s+From cyl (%d+)$")
    if not label and o.minor then label,n=tostring(o.label):match("^(%a[%a ]-) (%d+)$") end
    if label=="Plug" then label="Spark plug" end
    if not label then label=tostring(o.label or "Part"):gsub("^Project%s+/%s+",""):gsub("%s+/%s+",", ") end

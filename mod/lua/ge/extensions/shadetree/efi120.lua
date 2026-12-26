@@ -9,7 +9,7 @@ local products={
  {"efiHarness","Redline engine harness",79,"Snap the grouped power and sensor plug into the side of the throttle body.",{-.111,-.075,.046}},
  {"efiO2","Redline wideband O2",95,"Fit on the left exhaust. The controller learns once the engine warms up.",{-.335,.12,-.17}},
  {"efiScreen","Redline handheld controller",139,"Dock on the rear edge of the engine bay for first setup. Removable after calibration.",{.405,-.335,-.02}},
- {"efiRacePump","Redline race EFI pump",389,"Optional high-flow replacement for the HP pump. Disconnect the fuel inlet and both ends of the supply line. Swap the two 1/2 inch bolts.",nil,nil,"efiPump"},
+ {"efiRacePump","Redline race EFI pump",389,"Optional high-flow replacement for the HP pump. Disconnect the fuel inlet and the line at the throttle body. Swap the two 1/2 inch bolts.",nil,nil,"efiPump"},
  {"efiRacePack","Redline 4 x 150 injector kit",499,"Includes a matched harness. Unplug the standard harness, then snap this kit into the same socket on the throttle body. Check pump pressure under boost.",nil,nil,"efiHarness"}
 }
 local index={}
@@ -108,7 +108,7 @@ function M.fit120(d,row,on)
  local a=d.aux or {fitted={pump=1}}
  if id=="efiPump" or id=="efiReg" or id=="efiFilter" then
   if s.links.feed then return false,"Disconnect the fuel inlet first" end
-  if id=="efiPump" and not on and d.links.pump then return false,"Disconnect the throttle body and supply end first" end
+  if id=="efiPump" and not on and d.links.fuel then return false,"Disconnect the fuel line at the throttle body first" end
   if on then
    if id=="efiPump" and (s.fitted.electricPump>0 or a.fitted.pump>0) then return false,"Remove the mechanical pump and any booster first" end
    if id=="efiReg" and s.fitted.regulator>0 then return false,"Remove the carb regulator first" end
@@ -118,6 +118,7 @@ function M.fit120(d,row,on)
  elseif id=="efiO2" and on and not d.top.exhaust[1] then return false,"Fit the left exhaust first" end
  e.on[key]=on or nil
  changed(d,e)
+ if id=="efiPump" and shadetree_accessories then shadetree_accessories.line117(d) end
  return true,row.label..(on and " fitted" or " removed")
 end
 local function location(d)

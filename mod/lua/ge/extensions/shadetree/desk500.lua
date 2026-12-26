@@ -139,7 +139,19 @@ local function sources()
   {"turbo",shadetree_turbo130 and shadetree_turbo130.rows or function() return {} end,shadetree_turbo130 and shadetree_turbo130.buy},
   {'carb',cb and cb.rows or function() return {} end,cb and cb.buy},
   {function(v) return v.department end,spares.rows,spares.buy},
-  {"electric",spares.trayRows,spares.buyTray}
+  {"electric",spares.trayRows,spares.buyTray},
+  -- Shop spares. The factory carb is already listed with the freight parts.
+  {{sport="carb",quad="carb",iron="intake",dual="intake",filter="intake",lid="intake",base="intake"},
+   function(x)
+    local out={}
+    for i,r in ipairs(shadetree_bay1000 and shadetree_bay1000.rows(x) or {}) do
+     if r.id or r.none119 then break end
+     r.family=r.mesh
+     if r.mesh=="quad" or r.mesh=="dual" then r.name="Spare shop "..(r.mesh=="quad" and "4V carburetor" or "4V dual plane") end
+     out[i]=r
+    end
+    return out
+   end,function(x,i) return shadetree_bay1000.buy(x,i) end}
  }
 end
 function M.market(d)

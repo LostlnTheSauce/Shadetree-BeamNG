@@ -43,14 +43,9 @@ local function ready(d,k)
   if (d.bottom.filterTurns090 or 3)<3 then return false,"Tighten the oil filter by hand" end
  else
   if d.bottom.petcockOpen then return false,"Close the coolant drain first" end
-  local ok,msg=shadetree_assembly.sealed(d)
+  -- Missing gaskets and loose bolts take the coolant and lose it again.
+  local ok,msg=shadetree_assembly.jacket118(d)
   if not ok then return false,msg end
-  if shadetree_front1100 then
-   for i=1,4 do
-    local stop=shadetree_front1100.level(d,"frontPump"..i)
-    if stop and stop<3 then return false,"Tighten water pump bolt "..i end
-   end
-  end
   if d.service.stage=="vehicle" and d.systems then
    local s=d.systems
    if s.fitted.radiator==0 or not s.links.upperHose or not s.links.lowerHose then return false,"Fit radiator and both hoses" end
@@ -184,13 +179,28 @@ local function keep095(S)
 end
 -- The parts code empties an opened cooling system wherever it was opened.
 -- Watch the level here so that coolant lands in the basin or on the floor.
+-- Coolant past a missing gasket runs into the sump and down the front of the
+-- block. The level in the engine stays where the open seam leaves it.
+function M.escape118(S,amount,inside)
+ local d=S.data
+ if shadetree_dipstick130 then shadetree_dipstick130.wet118(d,amount*inside) end
+ if not S.loft130 or not S.out118 or not shadetree_dipstick130 or not basin.shown095(S) then return end
+ if shadetree_dipstick130.lost095(S,S.out118,amount*(1-inside),d.bottom.coolant) then
+  S.notice,S.noticeTime="Coolant on the floor   /   Pads beside the jugs",3
+ end
+end
 local function opened095(S,q)
  local d=S.data
  local b=d.bottom
  if not S.loft130 or not b or not d.top or not shadetree_dipstick130 or not basin.shown095(S) then return end
  local stage,h=d.service.stage,S.cool095
+ S.out118=S.mount and S.mount+q*vec3(.043,.335,-.2)
  if b.coolant>0 then
   h=h or {}
+  if h.id==d.serial and h.stage==stage and h.left and h.left-b.coolant>2 and not (S.maintenance and S.maintenance.pouring) then
+   local hold,inside=shadetree_assembly.holds118(d)
+   if hold<100 and b.coolant==hold then sound("pour");M.escape118(S,h.left-hold,inside) end
+  end
   if h.id~=d.serial or h.stage~=stage then h.tank=nil end
   local t=S.maintenanceTargets
   h.id,h.stage,h.left,h.tank=d.serial,stage,b.coolant,t and t.petcock or h.tank
@@ -201,7 +211,7 @@ local function opened095(S,q)
  if not h or h.id~=d.serial or h.stage~=stage or b.petcockOpen then return end
  local t,out=d.top
  if stage=="vehicle" and d.systems and d.systems.fitted.radiator==0 then out=h.tank
- elseif stage=="vehicle" and (not t.pump or t.head[1]==0 or t.head[2]==0) or stage=="stand" and not shadetree_assembly.sealed(d) then
+ elseif stage=="vehicle" and (not t.pump or t.head[1]==0 or t.head[2]==0) or stage=="stand" and not shadetree_assembly.jacket118(d) then
   out=S.mount+q*vec3(.043,.335,-.2)
  end
  if not out then return end
@@ -465,6 +475,15 @@ function M.advance(S,dt)
  local max=amounts[k]
  b[k]=math.min(max,b[k]+dt*max/3.2)
  m.pouring=m.pouring+dt
+ if k=="coolant" then
+  -- Past an open seam the level stops climbing and the rest runs out.
+  local hold,inside=shadetree_assembly.holds118(S.data)
+  if b.coolant>hold then
+   m.over118=(m.over118 or 0)+b.coolant-hold
+   b.coolant=hold
+   if m.over118>=12 then M.escape118(S,m.over118,inside);m.over118=nil end
+  end
+ end
  if b[k]>=max then
   if shadetree_dipstick130 then shadetree_dipstick130.change(S,m,"full") end
   -- The fill stops here. The same jug, yaw and last saved landing spot

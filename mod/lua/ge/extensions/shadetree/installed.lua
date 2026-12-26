@@ -299,7 +299,7 @@ function M.selection(d)
   if n>0 and not (k=="radiator" and n==1) then m["m4"..k..n]=true end
  end
  m.necks150=sys.fitted.radiator>0
- if t.pump then m[d.service.links.coolant and "bypass1501" or "bypass1500"]=true end
+ if t.pump then m.bypass1501=true end
  for k,on in pairs(sys.links) do
   if k=="upperHose" or k=="lowerHose" then
    local cool=shadetree_systems and shadetree_systems.cool550

@@ -85,10 +85,37 @@ function M.fault(d,ignition)
  for _,k in ipairs({"cover","pump","alt"}) do
   if present(d,k) then
    local why=waiting(d,k,3)
-   -- With both fasteners engaged the arm can lose tension under load.
-   if why and not (ignition and k=="alt" and M.level(d,"frontAlt1")>0 and M.level(d,"frontAlt2")>0) then return why end
+   -- A slack alternator squeals and stops charging. It never stops the engine.
+   if why and not (ignition and k=="alt") then return why end
   end
  end
+end
+-- Driving shakes a slack bracket looser. With both bolts backed out the
+-- alternator can drop onto the road and take its belt along. Uses distance,
+-- so nothing is lost while the car is parked.
+local shaken=setmetatable({},{__mode="k"})
+M.shakeStep,M.dropStep=500,150
+function M.shake119(d,meters,roll)
+ if not enabled(d) or not present(d,"alt") or type(meters)~="number" or meters<=0 or meters>1000 then return end
+ local a,b=M.level(d,"frontAlt1"),M.level(d,"frontAlt2")
+ if math.min(a,b)>1 then shaken[d]=nil;return end
+ local x=(shaken[d] or 0)+meters
+ shaken[d]=x
+ if a+b>0 then
+  if x<M.shakeStep then return end
+  shaken[d]=x-M.shakeStep
+  local id=(a>0 and (b==0 or a<=b)) and "frontAlt1" or "frontAlt2"
+  local t=d.top
+  t.front1100=t.front1100 or {}
+  t.front1100[id]=M.level(d,id)-1
+  return "looser"
+ end
+ if x<M.dropStep then return end
+ shaken[d]=x-M.dropStep
+ if (roll or math.random())>.3 then return end
+ if not shadetree_accessories or not shadetree_accessories.lose119(d) then return end
+ shaken[d]=nil
+ return "lost"
 end
 function M.position(S,q,part,at,hidden)
  local d=S.data

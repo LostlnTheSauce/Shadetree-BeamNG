@@ -376,9 +376,11 @@ function M.rows(d)
  local ids={}
  for id,o in pairs(b.items) do if not o.haul390 and not o.press080 then ids[#ids+1]=id end end
  table.sort(ids)
+ if #ids==0 then out[#out+1]={name="No spares yet",spec="Shelves are empty",tip="Loose engine parts you take off or have delivered are listed here with where they are.",none119=true} end
  for _,id in ipairs(ids) do
   local o=b.items[id]
-  out[#out+1]={name=o.label.."   /   "..id,spec=string.format("%.1f across   %.1f back   %.1f high",o.x,o.y,o.z),tip="Recover a misplaced item to a free space on the back shelves.",action="Recover",id=id}
+  local where=o.z<.1 and "On the shop floor" or math.abs(o.y-6.97)<.34 and (o.x<0 and "Left rear shelf" or "Right rear shelf") or "Set down in the garage"
+  out[#out+1]={name=o.label,spec=where,tip="Can't reach it? Move it to a free space on the back shelves.",action="Recover",id=id}
  end
  return out
 end

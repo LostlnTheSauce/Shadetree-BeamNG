@@ -12,7 +12,7 @@ local function d(tool,size,torque) return {business={tools1000={v=1,owned={impac
 local want={surgery={"bolt1"},bottom={"mainBolt1","rodBolt1"},shortblock={"mainBolt10","rodBolt16"},top={"bolt16"}}
 for kind,ids in pairs(want) do for _,id in ipairs(ids) do assert(T.critical105(kind,id),kind..id) end end
 local plain={bottom={"panBolt1"},bolt={"bolt1"},rail={"rail1"},spark={"plug1"},wing={"nut"},
- service={"frontPump1","frontTiming1","frontAlt1","bell1","mount1","bolt1","rocker1","fuel","coolant","gearbox"},
+ service={"frontPump1","frontTiming1","frontAlt1","bell1","mount1","bolt1","rocker1","fuel","harness","gearbox"},
  maintenance={"upperHose","lowerHose","chargeCable","starterCable"},
  under={"lug1_1","lower1","upper1","knuckle1","shock1","box","tie1","sway","leaf3","axle","rearShock3","hub1","rearHub3","caliper1","cylinder3","master",
   "crossBolt1","caseBolt1","housingBolt2","coverBolt1"}}

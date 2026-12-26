@@ -31,6 +31,7 @@ local function send(S,id,mode)
  if not guihooks then return end
  if not id then guihooks.trigger("ShadetreeFluid130",{});return end
  local value=S.data.bottom[id]
+ if id=="oil" and mode~="pour" then local st=fluid057.state(S.data);value=value+(st and st.wet118 or 0) end
  local r=reading(S)
  guihooks.trigger("ShadetreeFluid130",{kind=id,mode=mode,value=value,
    moved=S.data.business and S.data.business.spots350 and S.data.business.spots350[id.."Jug"]~=nil or false,
@@ -81,7 +82,9 @@ function M.check(S,m,k,keepJug)
  send(S,id,k)
  local b=S.data.bottom
  if id=="oil" then
-  return true,string.format("Oil    %.1f / 5 qt",b.oil)
+  -- Coolant in the sump lifts the oil past the full mark.
+  local st=fluid057.state(S.data)
+  return true,string.format("Oil    %.1f / 5 qt",b.oil+(st and st.wet118 or 0))
  end
  return true,string.format("Coolant    %.0f%%",b.coolant)
 end
@@ -166,15 +169,19 @@ function M.drain090(S,outlet,percent)
  st.pool=fluid.pool
  return miss
 end
+function M.wet118(d,percent) return fluid057.soak118(d,percent) end
 -- Coolant from a radiator, pump or head removed before draining. The engine
 -- already reads empty, so put the level back for as long as it takes to pour.
-function M.lost095(S,outlet,percent)
+function M.lost095(S,outlet,percent,keep)
  local proxy=setmetatable({ready1000=true,maintenanceTargets={drain=outlet,petcock=outlet}},{__index=S})
  local m=type(S.maintenance)=="table" and S.maintenance or S.fluids1000 or {}
  local b=S.data.bottom
+ local st=keep and fluid057.sync(S.data)
+ local k=st and st.k
  b.coolant=percent
  local miss=M.drain057(proxy,m,"coolant")
- b.coolant=0
+ b.coolant=keep or 0
+ if st then st.c,st.k=b.coolant,k end
  if m.drip057 then m.drip057.customer=outlet end
  return miss
 end

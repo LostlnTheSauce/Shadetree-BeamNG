@@ -40,7 +40,7 @@ local oilNode,radiator
 local seams={oil={rate=0},water={rate=0}}
 local spots={front={"e2r","e2l"},rear={"e1r","e1l"},coverL={"e3l","e4l"},coverR={"e3r","e4r"},
  deckL={"e1l","e2l","e3l","e4l"},deckR={"e1r","e2r","e3r","e4r"},pump={"e2r","e2l","e4r","e4l"},
- upper={"e4r","e4l","radiator"},lower={"e2r","e2l","radiator"},radiator={"radiator"}}
+ intake={"e3r","e4r","e3l","e4l"},upper={"e4r","e4l","radiator"},lower={"e2r","e2l","radiator"},radiator={"radiator"}}
 local spotNodes={}
 local function resetVisuals()
  coast,cycle=0,0

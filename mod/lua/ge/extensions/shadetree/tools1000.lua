@@ -34,7 +34,7 @@ local catalog={
  rail={rail=f("9/16",30,"Intake bolt",8)},
  service={frontPump=f("9/16",30,"Water pump bolt",4),frontTiming=f("7/16",12,"Timing cover bolt",8),frontAlt=f("1/2",30,"Alternator bolt",2),
   bell=f("9/16",50,"Bellhousing bolt",6),mount=f("5/8",60,"Engine mount",2),bolt=f("3/8",12,"Valve cover bolt",8),rocker=f("5/8",24,"Rocker nut",16),
-  coolant=f("flat",3,"Bypass hose clamp"),harness=f("flat",2,"Harness plug"),
+  harness=f("flat",2,"Harness plug"),
   fuel=f("5/8",20,"Fuel union"),gearbox=f("9/16",50,"Bellhousing bolt")},
  maintenance={upperHose=f("flat",3,"Upper radiator hose"),lowerHose=f("flat",3,"Lower radiator hose"),
   chargeCable=f("1/2",14,"Alternator lead"),starterCable=f("1/2",14,"Starter cable")},
@@ -105,6 +105,7 @@ function M.spec(kind,id)
  c=k and list[k]
  n=tonumber(n)
  if not c or not c.count or not int(n,1,c.count) then return nil end
+ if c==catalog.surgery.bolt and shadetree_top and shadetree_top.number117 then n=shadetree_top.number117(n) end
  return out(c,c.title.." "..n)
 end
 local function crit(kind,id)
@@ -289,14 +290,14 @@ function M.feedback111(s,kind,id,level)
  local spec,critical=crit(kind,id)
  if not spec or spec.size=="hand" then return "hand" end
  if s.bare10 then
-  local tool=spec.size=="flat" and "screwdriver" or spec.size==PLUG and "plug socket" or "wrench"
+  local tool=spec.size=="flat" and "screwdriver" or spec.size==PLUG and "plug socket" or sizeName(spec.size).." wrench"
   return "empty","Tab   Choose a "..tool
  end
  local c=M.current(s.data)
  if spec.size~=c.size then
   if spec.size==PLUG then return "mismatch","Tab   Choose plug socket" end
   if #byId[c.tool].sizes==1 or spec.size=="flat" then
-   return "mismatch",spec.size=="flat" and "Tab   Choose screwdriver" or "Tab   Choose SAE wrench"
+   return "mismatch",spec.size=="flat" and "Tab   Choose screwdriver" or "Tab   Choose a "..sizeName(spec.size).." wrench"
   end
   local sizes=byId[c.tool].sizes
   local from,to
@@ -304,10 +305,10 @@ function M.feedback111(s,kind,id,level)
    if size==c.size then from=i end
    if size==spec.size then to=i end
   end
-  if from and to then return "mismatch",to>from and "Alt + wheel up   Larger size" or "Alt + wheel down   Smaller size" end
-  return "mismatch","Tab   Choose SAE wrench"
+  if from and to then return "mismatch",(to>from and "Alt + wheel up   " or "Alt + wheel down   ").."Needs "..sizeName(spec.size) end
+  return "mismatch","Tab   Choose a "..sizeName(spec.size).." wrench"
  end
- if not level and c.tool=="torque" then return "mismatch","Tab   Choose wrench" end
+ if not level and c.tool=="torque" then return "mismatch","Tab   Choose a "..sizeName(spec.size).." wrench" end
  if critical and level==2 then
   if c.tool~="torque" then return "final","Tab   Choose torque wrench" end
   if c.torque~=spec.torque then return "setting",c.torque<spec.torque and "Tab   Raise torque or inspect" or "Tab   Lower torque or inspect" end
@@ -330,7 +331,6 @@ function M.caption240(S,kind,id,finalTorque)
  local label=spec.label
  if shadetree_learning210 and shadetree_learning210.level(S.data)==1 then
   if finalTorque and M.critical105(kind,id) then return label.." - Target "..lb(spec.torque).." ft-lb" end
-  if S.contact111=="mismatch" or S.contact111=="empty" then return label.." - "..sizeName(spec.size) end
  end
  return label
 end

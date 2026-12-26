@@ -132,7 +132,9 @@ local function history(d,sku,i,n)
  how=how and how["s"..n]
  return {sku=sku,slot=n,index=i,tag=label,w=w,how097=how and w>0 and math.min(how,w) or nil}
 end
-function R.detach(d,o,kind,id)
+-- Stock laid out for a first build has never been in a cylinder, so its label
+-- names none. A part taken off an engine says where it came from.
+function R.detach(d,o,kind,id,new117)
  local sku,i,n=match(kind,id)
  if not sku or not physical(d) then return end
  o.repair510=history(d,sku,i,n)
@@ -144,7 +146,7 @@ function R.detach(d,o,kind,id)
  if sku==6 then o.repair510.oil512=select(4,shadetree_health.plug512(d,i)) end
  state(d).empty510[kind..":"..id]=true
  local cyl=spec[sku][4]==16 and math.ceil(i/2) or spec[sku][4]==8 and i
- o.label=spec[sku][6]..(cyl and "  /  Cyl "..cyl or spec[sku][4]>1 and " "..i or "")
+ o.label=spec[sku][6]..(cyl and (new117 and "" or "  /  From cyl "..cyl) or spec[sku][4]>1 and " "..i or "")
  o.minor=nil
  return true
 end
@@ -153,10 +155,12 @@ function R.missing(d,kind,id)
 end
 function R.migrate(d,project)
  if not physical(d) then return end
- for _,o in pairs(d.bay1000.items) do
+ for key,o in pairs(d.bay1000.items) do
+  local new=tostring(key):find("^crate_")~=nil
   local m=o.minor
-  if m and (m.kind~="spark" or d.parts and d.parts.tags["p"..(56+(tonumber(m.id:match("%d+$")) or 0))]) then R.detach(d,o,m.kind,m.id) end
+  if m and (m.kind~="spark" or d.parts and d.parts.tags["p"..(56+(tonumber(m.id:match("%d+$")) or 0))]) then R.detach(d,o,m.kind,m.id,new) end
   local r=o.repair510
+  if r and type(o.label)=="string" then o.label=o.label:gsub("  /  Cyl (%d+)$",new and "" or "  /  From cyl %1") end
   if r and r.sku==6 and r.index and r.oil512==nil then
    r.oil512=select(4,shadetree_health.loosePlug512(d,o))
   end

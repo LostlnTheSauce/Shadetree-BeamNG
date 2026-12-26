@@ -118,7 +118,7 @@ local function intake(S,eye,f,depth)
  end
  local top,exposed=A.top(d)
  for _,k in ipairs({"fuel","pump","throttle","vacuum"}) do
-  if (k=="pump" or k=="fuel" and not d.links.pump or top==1) and pos[k] and near(pos[k]+up*.01,.054) then return true end
+  if k~="pump" and top==1 and pos[k] and near(pos[k]+up*.01,.054) then return true end
  end
  local ratchet=(d.loc.ratchet or 0)>0
  if top==0 and A.manifold(d) and ratchet then
@@ -367,9 +367,6 @@ local actions={
     if id=="pump" and S.data.top.pump and a.fan~=0 then return false,"Remove fan first" end
     if id=="balancer" and S.data.top.balancer and a.pulley~=0 then return false,"Remove crank pulley first" end
    end
-   if id=="pump" and S.data.service.stage=="vehicle" and S.data.service.links.coolant then
-    return false,"Disconnect coolant hoses at the engine first"
-   end
    local ok,msg=shadetree_top.act(S.data,id,delta)
    if ok and shadetree_accessories then msg=shadetree_accessories.exhaust(S.data,id) or msg end
    return ok,msg
@@ -421,6 +418,21 @@ end
 -- Keep the mechanical lift session alive. Only a chassis part in hand,
 -- moving equipment, or an actual target captures input. All other work is
 -- still reachable, including work on the engine or at the delivery pallet.
+-- A loose panel is picked from a wide area around its middle. The inner fenders
+-- have no bolts, so they always count as loose and used to cover the engine
+-- mounts, leads and hoses beside them. Whatever is nearer the crosshair wins.
+local function beside117(S,eye,f,k)
+ local C=shadetree_coach600
+ local face=C.face117 and C.face117(S,k)
+ local h=face and M.pick(S,eye,f)
+ if not h or not h.pos then return false end
+ if not h.fastener then
+  if h.id=="pan" then return false end
+  for _,box in ipairs(S.solids099 or {}) do if h.kind=="surgery" and box.id==h.id then return false end end
+ end
+ local function off(p) local v=p-eye;return (v-f*v:dot(f)):length() end
+ return off(h.pos)<off(face)
+end
 function M.focus240(S,eye,f,station)
  if not S or not S.rear1000 or not S.centre then return end
  if S.coach then return "body" end
@@ -473,7 +485,7 @@ function M.focus240(S,eye,f,station)
  end
  if shadetree_coach600 and shadetree_coach600.walkup240 then
   local k=shadetree_coach600.walkup240(S,eye,f)
-  if k then return "panel",k end
+  if k and not beside117(S,eye,f,k) then return "panel",k end
  end
  if wheel then
   -- Picking up a loose fender or a part by the wheel takes precedence.

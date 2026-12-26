@@ -264,16 +264,7 @@ local function create(b,r)
  local v=shadetree_bay1000.item120(r.model,r.label)
  v.sku120=r.key
  if r.id=="auxbelt230" then v.material="rubber" end
- if r.id=="auxline230" then
-  -- Seat on both hooks of the existing wood tray. Never stack on a player's part.
-  v.x,v.y,v.z=4.2413,1.95,.9224
-  for _,other in pairs(b.items) do
-   if math.abs(other.x-v.x)<(v.w+other.w)*.5+.01 and math.abs(other.y-v.y)<(v.l+other.l)*.5+.01 and other.z+other.h>v.z and other.z<v.z+v.h then
-    if not shadetree_bay1000.recover120(b,v) then return end
-    break
-   end
-  end
- elseif not shadetree_bay1000.recover120(b,v) then return end
+ if not shadetree_bay1000.recover120(b,v) then return end
  b.items[uid(r)]=v
  return v
 end
@@ -284,6 +275,7 @@ function M.reconcile(d,S,stock170)
  local b=shadetree_bay1000.bag120(d)
  if b.stops120 then b.stops120.fixbattery1=nil end
  if shadetree_accessories and shadetree_accessories.migrate230 then shadetree_accessories.migrate230(d) end
+ if shadetree_accessories and shadetree_accessories.line117 then shadetree_accessories.line117(d,S) end
  local ok=true
  -- 0.17.0: a newly owned unit ships in a delivery box instead of appearing on the shelf.
  local D=not stock170 and shadetree_delivery170
@@ -400,6 +392,7 @@ function M.act(S,kind,id,delta)
  if kind~="service" and kind~="maintenance" and kind~="surgery" and kind~="performance" then return end
  local r=slot(d,kind,id)
  if not r then return end
+ if id=="auxline230" then return false,"The fuel line stays with its pump" end
  if r.package090 then return false,"Bring the matching set to the mount" end
  if S.grip10 or S.hand or S.carry then return false,"Set down the part first" end
  if delta~=0 then
@@ -421,7 +414,7 @@ function M.act(S,kind,id,delta)
  return true,r.label.."   /   In hand"
 end
 function M.mountHint(S,o)
- local tips={auxLine230="E at the brass union above the fuel pump",auxBelt="E between the crank and alternator pulleys",p5plate="Lift the carb or EFI body. Aim at the single 4V flange.",
+ local tips={auxBelt="E between the crank and alternator pulleys",p5plate="Lift the carb or EFI body. Aim at the single 4V flange.",
   p5blue="Blue solenoid   /   Left edge of the wet plate",p5red="Red solenoid   /   Right edge of the wet plate",
   p5line="Follow the blue feed to the union beside the engine",p5feedT="Aim at the brass tee beside the fuel line",
   p5bottle="Open the trunk and aim at the bottle cradle",p9exchange="Open the trunk and aim at the bottle cradle"}
@@ -468,7 +461,6 @@ function M.fit(S,r)
  if not ok then return false,msg end
  spare090.mount(d,b.items[S.grip10],r.key)
  b.items[S.grip10]=nil;S.grip10=nil
- if r.id=="auxline230" then return true,d.service.stage=="vehicle" and "Pump end seated   /   E at carb union with 5/8 in spanner" or "Pump end seated   /   Connect carb after lowering the engine into the car" end
  if exchange then return true,"Bottle exchanged   /   10 lb"..(d.performance.free230 and "   /   E on blue union to connect" or "") end
  if r.id=="battery" and shadetree_battery130 then return true,"Battery seated   /   Red clip first, then black" end
  return true,pending(d,r,3) or r.label.." fitted"

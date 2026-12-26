@@ -120,7 +120,7 @@ local function fluidTip(d)
  local b=d.bottom
  if b.oil<5 then return shadetree_maintenance and "Take the black jug in Fluids & systems. K at the oil filler pours up to 5 qt." or "K at the oil filler fills the sump to 5 qt." end
  if b.coolant<100 then
-  local sealed,why=shadetree_assembly.sealed(d)
+  local sealed,why=shadetree_assembly.jacket118(d)
   if not sealed then return "Coolant waits for a sealed jacket • "..why.."." end
   return shadetree_maintenance and "Take the blue jug in Fluids & systems. K at the coolant neck pours." or "K at the coolant neck fills the block."
  end

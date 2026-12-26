@@ -178,7 +178,7 @@ local run,why=shadetree_dyno.pull(d)
 assert(run,why);r.hp=run.peakHP
 install()
 row("service","mount",2,"5/8")
-assert(not B.fitting1100(S,"service","coolant"));set("flat","flat");fit("service","coolant")
+assert(not S.serviceTargets or not S.serviceTargets.coolant)
 set("flat","flat");fit("service","harness")
 row("service","bell",6,"9/16")
 assert(not B.fitting1100(S,"service","fuel"));set("combo","5/8")

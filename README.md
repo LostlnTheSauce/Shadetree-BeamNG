@@ -84,7 +84,7 @@ Press **F1** in the garage to see every key.
 
 ## Get help or say hi
 
-**[Join the Shadetree Discord](https://discord.gg/3tEN8eZKkC)** if you're stuck, want someone to play with, or want to show off your car. There's a button for it in the mod's main menu too.
+**[Join the Shadetree Discord](https://discord.gg/3tEN8eZKkC)** if you're stuck, want someone to play with, or want to show off your car. The mod's main menu has a button that copies the link for you.
 
 ## Help us test
 

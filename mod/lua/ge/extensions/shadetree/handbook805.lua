@@ -4,7 +4,7 @@ local M={}
 -- Named garages: the player picks tool, size and torque. Wheel down loosens, up tightens.
 local named={
  [3]={tip="Wheel down loosens, up tightens. Alt C spanner, Alt Scroll size, Alt R tools. Alt V and Alt N / M for torque."},
- [5]={tip="On the last stop, use Alt V, Alt Scroll to 5/8 in, then Alt N / M to 65 ft-lb."},
+ [5]={tip="Alt V for the torque wrench, Alt Scroll to 5/8 in, Alt N / M to 65 ft-lb. Scroll up until it clicks."},
  [6]={rows={[4]={"Pivot","5/8 in. Wheel up until all 16 rockers are tight."},[5]={"Valve covers","3/8 in. Wheel up until all eight bolts are tight."}}},
  [7]={rows={[2]={"Manifold","Alt Scroll to 9/16 in for the eight rail bolts."},[3]={"Carburetor","Match the flange. Alt Scroll to 1/2 in for all four nuts."}}}
 }
@@ -36,11 +36,11 @@ function M.pages(named1100)
   },
   {
    title="Torque stops", kicker="Fastener chart", art="torque",
-   intro="Only three jobs on this engine need the torque wrench. Bring each bolt up in three steps.",
+   intro="Only three jobs on this engine need the torque wrench. One pass at the final number is all it takes.",
    rows={
-    {"Main caps","20 / 45 / 65 ft-lb, center cap first, then outward"},
-    {"Rod caps","10 / 20 / 35 ft-lb, swapping between the two bolts"},
-    {"Head bolts","20 / 45 / 65 ft-lb, from the center out"},
+    {"Main caps","65 ft-lb, center cap first, then outward"},
+    {"Rod caps","35 ft-lb, both bolts on each cap"},
+    {"Head bolts","65 ft-lb, 1 to 8 as drawn"},
     {"Wheels, covers, intake","Snug all of them, then tighten criss-cross"},
     {"Loose hardware","Can leak, rattle, wear or come off"}
    },
@@ -60,11 +60,11 @@ function M.pages(named1100)
   },
   {
    title="Seat the heads", kicker="Cylinder heads", art="torque",
-   intro="Fit the gasket. Odd bolts are on the exhaust side, even bolts inside. Three passes, middle out, squeeze the gasket flat.",
+   intro="Fit the gasket, then the head. Tighten the bolts in the order they are numbered so the gasket squeezes flat.",
    rows={
-    {"First head","4   5   3   6   2   7   1   8"},
-    {"Second head","12   13   11   14   10   15   9   16"},
-    {"Three passes","All eight to 20, all eight to 45, then all eight to 65 ft-lb"},
+    {"Order","1 to 8, the same on both heads. Aim at a bolt to see its number."},
+    {"Torque","65 ft-lb. One pass is enough."},
+    {"Out of order?","Back all eight off and start over. An uneven head weeps once hot, then loses its gasket."},
     {"Bare castings","Install each valve before its spring."},
     {"Exhaust","Connect the exhaust on both banks."}
    },
@@ -92,7 +92,7 @@ function M.pages(named1100)
     {"Connections","Check the fuel line, throttle and vacuum connection."},
     {"Air cleaner","Base, filter, lid, then three turns on the wing nut."}
    },
-   tip="The intake seals the coolant crossover. Finish both rails before filling the cooling system."
+   tip="The intake seals the coolant crossover. Forget a gasket and coolant runs into the oil. Milky oil has to be changed."
   },
   {
    title="Trace the leads", kicker="Ignition", art="firing",

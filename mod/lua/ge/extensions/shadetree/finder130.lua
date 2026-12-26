@@ -78,7 +78,21 @@ local function target(S,g)
   return cart[id] or S.handlingTargets and S.handlingTargets[id],S.loft130 and "Parts bench" or "Parts cart"
  end
  if title=="Main caps" then return minor("crate_shortblock_main"..i,b) end
- if title=="Rod caps" then return minor("crate_shortblock_rodCap"..i,b) end
+ if title=="Rod caps" then
+  -- Any cap fits any rod: point at the open seat, or at whichever cap is left.
+  local all=S.data.bay1000 and S.data.bay1000.items or {}
+  local function cap(o) return o and (o.repair510 and o.repair510.sku==2 or o.minor and tostring(o.minor.id):find("^rodCap")) end
+  if S.grip10 and cap(all[S.grip10]) then
+   g.tip="In hand   /   Aim at any open rod and press E."
+   return b["rodCap"..i] or engine,"Fit to V8"
+  end
+  local key="crate_shortblock_rodCap"..i
+  if not all[key] then
+   key=nil
+   for k,o in pairs(all) do if cap(o) and not o.box170 and (not key or tostring(k)<tostring(key)) then key=k end end
+  end
+  return key and loose(S,key)
+ end
  if bolt[title] then return b[bolt[title]..i],"Bolt "..i end
  if title=="Lower end" then
   local id=lower[g.objective:match("Fit the (.-)%.")]

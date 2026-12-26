@@ -287,8 +287,8 @@ for _,explicit in ipairs({false,true}) do
  for i=1,3 do
   assert(F.turn(d,"frontAlt1",-1))
   assert(A.testFault(d))
-  if i<3 then spin(d);assert(lo<1300 and hi==1420 and temp==normal and chirp)
-  else assert(A.fault(d)==-1) end
+  -- Fully slack still starts and runs. It barely charges.
+  spin(d);assert(lo<1300 and temp==normal and (i==3 or hi==1420 and chirp))
  end
  for i=1,3 do assert(F.turn(d,"frontAlt1",1)) end
  spin(d);assert(lo==1420 and temp==normal and not chirp)

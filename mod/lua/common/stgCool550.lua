@@ -103,14 +103,21 @@ local function losses(d,s)
   local fitted=b[k] or k=="seal" and t.seal and t.cover or k:match("^cover") and d.service and d.service.covers and d.service.covers[tonumber(k:sub(6))]
   if fitted then oil=oil+leak(C.wear(d,k)) end
  end
+ if shadetree_assembly and shadetree_assembly.holds118 then
+  local _,_,rate=shadetree_assembly.holds118(d)
+  supply=supply+rate
+ end
  return supply,oil
 end
 C.losses=losses
 function C.packet(d,s,p)
  local water,oil=losses(d,s)
  local stuck=s.fitted.thermostat>0 and fault(d,"thermostat")
- if water>0 or oil>0 or stuck then
-  p[22],p[23],p[24]=math.floor(water*100+.5),math.floor(oil*100+.5),stuck and 1 or 0
+ -- Milky oil rides along with the thermostat flag: tenths, doubled.
+ local st=d.fluid057
+ local milk=type(st)=="table" and type(st.w)=="number" and math.floor(min(1,max(0,st.w))*10) or 0
+ if water>0 or oil>0 or stuck or milk>1 then
+  p[22],p[23],p[24]=math.floor(water*100+.5),math.floor(oil*100+.5),(stuck and 1 or 0)+2*milk
  end
 end
 -- Vitals are sampled at 8 Hz. Heat cycles age the rubber, sustained high
@@ -184,8 +191,8 @@ local function validTest(d,v)
  if s.fitted.radiator==0 then return "Fit a radiator first" end
  if not s.links.upperHose or not s.links.lowerHose then return "Reconnect both radiator hoses" end
  if not d.top or not d.top.pump then return "Fit the water pump first" end
- if shadetree_assembly and shadetree_assembly.sealed then
-  local sealed,why=shadetree_assembly.sealed(d)
+ if shadetree_assembly and shadetree_assembly.jacket118 then
+  local sealed,why=shadetree_assembly.jacket118(d)
   if not sealed then return why end
  end
  if not d.bottom or (d.bottom.coolant or 0)<25 then return "Fill the cold radiator before testing" end

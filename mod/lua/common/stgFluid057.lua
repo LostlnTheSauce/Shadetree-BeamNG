@@ -44,6 +44,7 @@ end
 function M.valid(st)
  if type(st)~="table" or st.v~=1 or not unit(st,OIL) or not num(st.t,0,1) or not num(st.k,0,1)
     or not num(st.q,0,5) or not num(st.c,0,100) or type(st.f)~="boolean" or not num(st.km,0,1e12) or not num(st.idle,0,1e6) then return false end
+ if st.wet118~=nil and not num(st.wet118,0,6) then return false end
  local p=st.pool
  if p~=nil and (type(p)~="table" or not unit(p,OIL) or not num(p.k,0,1) or not num(p.q,0,50) or not num(p.c,0,1000)) then return false end
  local u=st.used
@@ -76,6 +77,10 @@ function M.sync(d)
   for _,k in ipairs(OIL) do st[k]=st[k]*r end
  end
  st.q=oil
+ if not b.pan then st.wet118=nil end
+ -- Coolant lying in the sump mixes with whatever oil is there.
+ if st.wet118 and oil>0 then st.w=max(st.w,clip(1.6*st.wet118/(st.wet118+oil)))
+ elseif st.wet118 then st.w=1 end
  if cool>st.c+1e-6 then st.k=st.k*st.c/cool end
  st.c=cool
  local fitted=b.filter and true or false
@@ -101,6 +106,18 @@ function M.sync(d)
  return st
 end
 
+-- Coolant that found its way past a missing gasket. A full system is about
+-- 16 qt. True when the oil got visibly worse, so the engine can be told.
+function M.soak118(d,percent)
+ local st=M.state(d)
+ local b=st and d.bottom
+ if not st or not num(percent,0,1000) or percent<=0 or not b.pan or b.drainOpen then return false end
+ local was=math.floor(st.w*10)
+ st.wet118=min(6,(st.wet118 or 0)+percent*.16)
+ local oil=num(b.oil,0,5) and b.oil or 0
+ if oil>0 then st.w=max(st.w,clip(1.6*st.wet118/(st.wet118+oil))) end
+ return math.floor(st.w*10)~=was
+end
 -- Whatever leaves through the plug or petcock lands in the basin and mixes
 -- with what is already there. Returns the drained sample.
 function M.drain(d,kind)
@@ -108,9 +125,12 @@ function M.drain(d,kind)
  if not st then return end
  local p=st.pool or {q=0,w=0,m=0,s=0,a=0,c=0,k=0}
  if kind=="oil" then
-  if st.q<=0 then return end
-  local n=p.q+st.q
-  for _,k in ipairs(OIL) do p[k]=(p[k]*p.q+st[k]*st.q)/n end
+  local out=st.q+(st.wet118 or 0)
+  if out<=0 then return end
+  if st.q<=0 then st.w=1 end
+  st.wet118=nil
+  local n=p.q+out
+  for _,k in ipairs(OIL) do p[k]=(p[k]*p.q+st[k]*out)/n end
   p.q=min(50,n)
   st.pool=p
   return {w=st.w,m=st.m,s=st.s,a=st.a}

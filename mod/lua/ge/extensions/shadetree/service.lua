@@ -10,10 +10,9 @@ local up=vec3(0,0,1)
 -- Match valve241.py. Dimensions in metres, measured ball centre to ball centre.
 local rodLength=.216414408
 local rockerCup=vec3(-.025,0,-.007)
-local names={coolant="Bypass hose clamp",harness="Harness plug",gearbox="Bellhousing bolt",fuel="Fuel union"}
+local names={harness="Harness plug",gearbox="Bellhousing bolt",fuel="Fuel union"}
 -- Clamp and plug screw in each pose. The rear flange has six independent bolts.
 local links={
- coolant={"bypass150",vec3(.150,.359,-.117),vec3(.109,.391,-.149)},
  harness={"loomPlug150",vec3(-.281,-.347,.008),vec3(-.281,-.347,-.023)},
 
 }
@@ -79,17 +78,9 @@ function M.position(S,spawn,move,q)
   end
   -- Keep both ends visible during normal bay work as well as transfer.
   if vehicle and S.data.top.pump then
-    local on=d.links.coolant
-    for n=0,1 do
-      local key="bypass150"..n
-      if on==(n==1) then place(key,key,S.mount,q)
-      elseif S.objects["svc_"..key] then move("svc_"..key,hidden,q) end
-    end
+    place("bypass1501","bypass1501",S.mount,q)
   else
-    for n=0,1 do
-      local key="svc_bypass150"..n
-      if S.objects[key] then move(key,hidden,q) end
-    end
+    if S.objects.svc_bypass1501 then move("svc_bypass1501",hidden,q) end
   end
   if vehicle then place("bell230","bell230",S.mount,q)
   elseif S.objects.svc_bell230 then move("svc_bell230",hidden,q) end
@@ -112,13 +103,11 @@ function M.position(S,spawn,move,q)
     for k,off in pairs(links) do
       local on=d.links[k]
       targets[k]=S.mount+q*off[on and 3 or 2]
-      if k~="coolant" then
-       for n=0,1 do
+      for n=0,1 do
         local key=off[1]..n
         if on==(n==1) or S.objects["svc_"..key] then
           place(key,key,on==(n==1) and S.mount or hidden,q)
         end
-       end
       end
     end
     place("saddles150","saddles150",S.mount,q)

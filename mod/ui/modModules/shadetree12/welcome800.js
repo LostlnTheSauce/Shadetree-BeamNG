@@ -144,6 +144,8 @@ export function welcome800(root,scope,safe){
  const SANDBOX114={name:'Sandbox',kind:'Play with everything',defaultCash:500000,description:'Start from scratch with $500,000. Buy whatever parts and tools you like, and build whatever you want.'}
  const starts114=()=>{const rows=STARTS113.map(id=>list(p.stories).find(t=>t.id===id)).filter(Boolean),base=rows.find(t=>t.id===10);return base?[...rows,{...base,...SANDBOX114,key:'sand'}]:rows}
  const DISCORD112='https://discord.gg/3tEN8eZKkC'
+ // BeamNG only opens its own site, Steam and YouTube, so hand over the link.
+ let copied117=false
  const list=x=>Array.isArray(x)?x:[]
  const pics=[0,1,3,4,2,9,5,6,9,0,10]
  const story=()=>form.sand?starts114().find(s=>s.key):list(p.stories).find(s=>s.id===form.story)||{}
@@ -464,7 +466,7 @@ let musicCtx,track,beat=0
   if(v==='title'){
    const last=list(p.saves).find(s=>s.id===p.last&&s.ok)||list(p.saves).find(s=>s.ok&&!s.friend)
    body='<div><h1>SHADETREE</h1><div class="sub"><i class="stripe"></i>WELCOME HOME</div><nav>'+
-    (last?btn('load-'+last.id,'Continue <span>›</span>',true):'')+btn('new','New game <span>›</span>',!last)+btn('load','Load game')+btn('crew','Multiplayer')+btn('settings','Settings')+btn('discord112','Get help on Discord <small style="margin-left:auto;color:inherit;font-size:.66em;text-transform:none;letter-spacing:0">'+DISCORD112.slice(8)+'</small>')+btn('back','Return to BeamNG')+'</nav></div>'
+    (last?btn('load-'+last.id,'Continue <span>›</span>',true):'')+btn('new','New game <span>›</span>',!last)+btn('load','Load game')+btn('crew','Multiplayer')+btn('settings','Settings')+btn('discord112',(copied117?'Link copied':'Get help on Discord')+' <small style="margin-left:auto;color:inherit;font-size:.66em;text-transform:none;letter-spacing:0">'+(copied117?'Paste in your browser':DISCORD112.slice(8))+'</small>')+btn('back','Return to BeamNG')+'</nav></div>'
    if(last){
     const shot=last.thumbnail?last.thumbnail+'?v='+last.updated:img(pics[last.story])
     body+='<div class="recent"><img class="thumb" style="height:5em;width:8.9em" src="'+safe(shot)+'" data-fallback="'+img(pics[last.story])+'"><div><small>Day '+Number(last.day)+' &nbsp; / &nbsp; '+safe(last.player)+'</small><strong>'+safe(last.name)+'</strong><span>'+safe(last.project)+'</span></div></div>'
@@ -499,11 +501,12 @@ else if(v==='loading'){
   }else if(v==='crew'){
    title='MULTIPLAYER';bg=9;body=friends();foot='Everyone needs the same version of Shadetree &nbsp; / &nbsp; Up to 3 players'
   }else{body=more(v);title=v.toUpperCase()}
-  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.6</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
+  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.7</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
  }
  function action(k){
   if(k==='launch')return launch()
-  if(k==='discord112')return window.bngApi.engineLua('openWebBrowser('+JSON.stringify(DISCORD112)+')')
+  if(k==='discord112'){window.bngApi.engineLua('setClipboard('+JSON.stringify(DISCORD112)+')');copied117=true;return draw('title')}
+  copied117=false
   if(k==='board-shut'||page==='board'&&k==='back'){flushNote();return cmd('resume')}
   if(page==='loading')return
   if(k==='back')return page==="title"?cmd('back'):page==='pause'||page==='intro'?cmd('resume'):draw(page==='imports'||page==='confirm'?'load':p.save?'pause':'title')

@@ -89,27 +89,21 @@ local function service(d)
   end
   local l=t(s.links)
   if l then
-   for _,k in ipairs({"gearbox","harness","coolant"}) do
+   for _,k in ipairs({"gearbox","harness"}) do
     if l[k]==false then return say("Connection open","Connect "..LINK[k]..".","Work around the engine before you reach for the key.") end
    end
   end
  end
 end
-local function loose230(d,w,line)
- local id=line and "unit_auxLine230" or "unit_auxBelt"
+local function loose230(d,w)
+ local id="unit_auxBelt"
  if w and w.grip10==id then
-  if line then
-   return say("Fuel line","E   Seat the brass end above the fuel pump.",
-    "Follow the rigid pipe up beside the water pump. Leave the carb end loose until the V8 is in the car.","auxline230")
-  end
   return say("Front drive","E   Loop the alternator belt over both pulleys.",
    "Slacken the pivot and adjuster. Aim from the alternator to the outer crank groove.","auxbelt230")
  end
  local v=d.bay1000 and d.bay1000.items[id]
- local tray=line and v and math.abs(v.x-4.2413)<.1 and math.abs(v.y-1.95)<.17
- local where=tray and "The wood tray is beside the carburetors on the parts bench."
-  or v and v.z<.1 and "Check the shop floor." or v and math.abs(v.y-6.97)<.34 and (v.x<0 and "Check the left rear shelf." or "Check the right rear shelf.") or "Pick it up where you left it."
- local g=say(line and "Fuel line" or "Front drive",line and "E   Pick up the curved fuel line." or "E   Pick up the alternator belt.",where)
+ local where=v and v.z<.1 and "Check the shop floor." or v and math.abs(v.y-6.97)<.34 and (v.x<0 and "Check the left rear shelf." or "Check the right rear shelf.") or "Pick it up where you left it."
+ local g=say("Front drive","E   Pick up the alternator belt.",where)
  g.looseKey=id
  return g
 end
@@ -131,7 +125,7 @@ local function engine(d)
 end
 local function lines099(d)
  local l=t(d.links)
- if l and l.pump==false then return loose230(d,nil,true) end
+ if l and l.pump==false then return say("Fuel pump","Fit the fuel pump beside the timing cover.","The fuel line comes with it. Use 1/2 in on both bolts.") end
 end
 local function tuneup(d)
  local rack=t(d.rack)
@@ -237,7 +231,7 @@ local function scratch(d,w)
   if not b.pan or missed(b.panBolt,3) then
    if s.index==0 then return flip("upside down") end
    local i=missed(b.rodCap,true)
-   if i then return say("Rod caps",fmt("Fit rod cap %d of 8 to its rod on the crank.",i),right) end
+   if i then return say("Rod caps",fmt("Fit rod cap %d of 8. Any cap fits any rod on the crank.",i),right) end
    issue=tighten("Rod bolts",b.rodBolt,"1/2",45)
    if issue then return issue end
    for _,q in ipairs({{"rearSeal","rear crank seal"},{"flywheel","flywheel"},{"frontSeal","front crank seal"},{"pump","oil pump"},{"pickup","oil pickup"},{"panSeal","oil pan gasket"},{"pan","oil pan"}}) do
@@ -297,7 +291,7 @@ local function scratch(d,w)
     return say("Head "..i,"E   Lift the assembled head from the center workbench.","E at the gasket to lower the casting onto the block.")
    end
    local j=shadetree_top.nextBolt(t,i)
-   if j then return say("Head bolts",fmt("Bank %d   /   Torque all eight bolts.",i),"Tab   5/8 in torque wrench at 65 ft-lb. The pattern is in the shop manual under Seat the heads.") end
+   if j then return say("Head bolts",fmt("Bank %d   /   Torque all eight bolts.",i),"Tab   5/8 in torque wrench at 65 ft-lb. One pass, bolt 1 to bolt 8. The shop manual has the drawing under Seat the heads.") end
    if not t.exhaust[i] then return say("Exhaust","Fit the cast manifold on the outside of bank "..i..".",left) end
    issue=front(d,"Exhaust bolts / bank "..i,"fixexhaust"..i,4,"9/16")
    if issue then return issue end
@@ -333,7 +327,7 @@ local function scratch(d,w)
    if a and a.fitted[q[1]]==0 then return say("Accessories","Fit the "..q[2]..".",right) end
    if q[3] and (q[1]~="alt" or shadetree_accessories.belted230(d)) then issue=front(d,({pump="Fuel pump bolts",alt="Alternator bolts",fan="Fan bolts"})[q[1]],q[3],q[4],q[5]);if issue then return issue end end
   end
-  if a and not shadetree_accessories.belted230(d) then return loose230(d,w,false) end
+  if a and not shadetree_accessories.belted230(d) then return loose230(d,w) end
   if d.loc.newL~=0 and d.loc.oldL~=0 then return say("Intake gaskets","Fit the new left intake gasket.","E   Take the long narrow strip from the parts bench. Aim along the inside of the head.") end
   if d.loc.newR~=0 and d.loc.oldR~=0 then return say("Intake gaskets","Fit the new right intake gasket.","E   Take the matching strip and lay it on the other bank.") end
   if not shadetree_assembly.manifold(d) then return say("Intake","Choose a 2V or 4V intake.","E   Lift either manifold from the parts bench and seat it between the heads. Match the carb to your intake.") end
@@ -368,7 +362,6 @@ local function scratch(d,w)
   if issue then return issue end
   if not d.links.throttle then return say("Throttle","E   Connect the throttle clip at the carb.","Follow the linkage to the lever on the side of the carb.") end
   if not d.links.vacuum then return say("Vacuum","E   Seat the vacuum hose behind the carb.","Follow the small rubber hose from the distributor.") end
-  if not d.links.pump then return loose230(d,w,true) end
   return say("Ready for the crane","Press E on the red hoist control beside the stand.","Leave the air cleaner off until you have connected the fuel line.")
  end
  if not b.crank or not b.pan or missed(b.piston,true) or t.cam==0 then
@@ -379,14 +372,14 @@ local function scratch(d,w)
  issue=tighten("Engine mounts",s.mounts,"5/8")
  if issue then issue.focus="mount"..missed(s.mounts,3);issue.tip="Look down each fender beside the middle exhaust ports. Scroll up on the silver bolt on each rubber mount." end
  if issue then return issue end
- for _,q in ipairs({{"gearbox","bellhousing bolt between the distributor and driver-side head","9/16 in spanner"},{"harness","harness plug by the rear of the driver-side head","screwdriver"},{"coolant","bypass hose clamp on the short hose above the pump","screwdriver"}}) do
+ for _,q in ipairs({{"gearbox","bellhousing bolt between the distributor and driver-side head","9/16 in spanner"},{"harness","harness plug by the rear of the driver-side head","screwdriver"}}) do
   if q[1]=="gearbox" and not s.links.gearbox then
    local i=shadetree_assembly.nextBell230(s,true)
    return say("Bellhousing","Tighten bolt "..i.." of 6 behind the V8.","9/16 in spanner. Lean over the "..(i<=3 and "driver" or "passenger").." fender and look down the rear flange.","bell"..i)
   end
   if not s.links[q[1]] then return say("Engine connections",(q[1]=="gearbox" and "E   Secure the " or "E   Connect the ")..q[2]..".","Tab   Select the "..q[3]..".",q[1]) end
  end
- if a and a.fitted.alt>0 and a.fitted.pulley>0 and t.belt and a.belt230==false then return loose230(d,w,false) end
+ if a and a.fitted.alt>0 and a.fitted.pulley>0 and t.belt and a.belt230==false then return loose230(d,w) end
  -- The intake can be changed in the car after the first build. Only
  -- offer removal when the player has actually freed all four corners.
  if not shadetree_assembly.manifold(d) then
@@ -406,7 +399,7 @@ local function scratch(d,w)
  if issue then return issue end
  if not d.links.throttle then return say("Throttle","E   Connect the throttle clip.","Follow the spring to the lever on the carb.") end
  if not d.links.vacuum then return say("Vacuum","E   Connect the vacuum hose.","Look behind the carb, toward the distributor.") end
- if not d.links.pump then return loose230(d,w,true) end
+ if not d.links.pump then return say("Fuel pump","Fit the fuel pump beside the timing cover.","The fuel line comes with it. Use 1/2 in on both bolts.") end
  if not d.links.fuel then return say("Fuel union","E   Connect the fuel line to the carb.","Tab   Select the 5/8 in spanner. Lift off the air cleaner first if you fitted it early.","fuel") end
  for _,q in ipairs({{"radiator","radiator behind the grille"},{"thermostat","thermostat at the upper hose outlet"},{"regulator","regulator beside the fuel filter"},{"fuelFilter","fuel filter by the battery tray"}}) do
   if sy.fitted[q[1]]==0 then return say("Engine bay","Install the "..q[2]..".","Collect it with E at the left rear shelf. Press E on its mount in the car.") end
@@ -459,8 +452,7 @@ end
 local fittings={
  fuel={"carb fuel union","5/8 in spanner. Follow the fuel line to the carb."},
  gearbox={"bellhousing bolt","9/16 in spanner. Look between the distributor and the driver-side head."},
- harness={"harness plug","Screwdriver. Look behind the driver-side head."},
- coolant={"bypass hose clamp","Screwdriver. Follow the short curved hose above the water pump."}
+ harness={"harness plug","Screwdriver. Look behind the driver-side head."}
 }
 function M.transferGuide(w)
  if not w or not w.liftGuide or w.primary1000 or w.data.service.stage~="vehicle" then return end
@@ -485,7 +477,7 @@ function M.transferGuide(w)
  end
  if k=="fuel" then
   if install and not shadetree_assembly.installed(d) then return say(title,"Fit the carb before reconnecting the fuel line.","Seat the carb on the intake and tighten its four nuts.") end
-  if install and not d.links.pump then return loose230(d,w,true) end
+  if install and not d.links.pump then return say(title,"Fit the fuel pump beside the timing cover.","The fuel line comes with it. Use 1/2 in on both bolts.") end
   if shadetree_assembly.top(d)>1 then
    return say(title,"Expose the carb fuel union.","Remove the air cleaner first. Use empty hands on the wing nut.")
   end

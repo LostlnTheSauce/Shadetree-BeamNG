@@ -117,7 +117,7 @@ end
 local count=0
 for u,o in pairs(d.bay1000.items) do
  count=count+1
- assert(o.z>=.18 and (u=="unit_auxLine230" and o.y==1.95 or o.y==6.95 or o.y==6.82 and o.z==1.39),u)
+ assert(o.z>=.18 and (o.y==6.95 or o.y==6.82 and o.z==1.39),u)
  for j,p in pairs(d.bay1000.items) do
   if u~=j and o.z==p.z then
    assert(math.abs(o.x-p.x)>=((o.yaw==0 and o.w or o.l)+(p.yaw==0 and p.w or p.l))*.5,"overlap "..u.." / "..j)
@@ -171,17 +171,9 @@ assert(d.aux.belt230 and not shadetree_top.act(d,"belt",0))
 check("long")
 """)
 sub('seat("base");seat("filter");seat("lid")',r"""
-check("line loose")
-unit("service","auxline230")
-assert(d.links.pump and not d.links.fuel and not A.connect(d,"fuel"))
+assert(d.links.pump and not d.links.fuel and not A.connect(d,"fuel") and not d.bay1000.items.unit_auxLine230)
+assert(not shadetree_parts120.act(S,"service","auxline230",0))
 check("line seated")
-assert(shadetree_parts120.act(S,"service","auxline230",0))
-assert(S.grip10=="unit_auxLine230" and not d.links.pump)
-probe(S,"service","auxline230")
-local seatLine=S.serviceTargets.auxline230
-aimAt(seatLine+vec3(.55,.22,.49),seatLine)
-assert(B.act(S,"use",0,aim))
-assert(d.links.pump and not S.grip10)
 seat("base");seat("filter");seat("lid")
 """)
 sub('if not d.links.pump then assert(A.connect(d,"pump")) end','assert(d.links.pump and not d.links.fuel)')

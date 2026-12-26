@@ -110,6 +110,9 @@ assert(station800()==801)
 local count=0
 function v:queueLuaCommand(cmd) assert(cmd:find("hoodLatchCoupler") and cmd:find("hoodCatchCoupler"));count=count+1 end
 assert(M.releaseHood901(v) and M.releaseHood901(v) and count==2)
+S.transfer={};assert(station800()==801,"engine on the stand")
+local was=S.data.service
+S.data.service={stage="hoist"};assert(station800()==nil,"engine over the bay");S.data.service=was;S.transfer=nil
 front=old
 S.hand="ratchet";assert(station800()==nil);S.hand=nil
 S.truck700=true;assert(station800()==nil)

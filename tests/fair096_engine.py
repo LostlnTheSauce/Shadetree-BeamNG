@@ -145,7 +145,7 @@ for i=1,120 do assert(not T.heat230(d,2000,190)) end
 x=H.leaks096(d);assert(x.water>.15 and x.waterAt=="deckL" and H.diagnostic(d,1).percent>before-1 and H.diagnostic(d,1).percent>H.diagnostic(d,5).percent)
 assert(d.health.damage[78]==0,"the warning comes before the damage")
 for i=1,8 do while d.top.bolt[i]>0 do assert(T.act(d,"bolt"..i,-1)) end end
-assert(d.top.skew230[1]==0 and H.leaks096(d).water==0)
+x=H.leaks096(d);assert(d.top.skew230[1]==0 and x.waterAt=="deckL","a head with no bolts leaks at the deck")
 ''')
 print('PASS aged seals and hoses bead at their own seam, a badly pulled head sweats before it fails')
 

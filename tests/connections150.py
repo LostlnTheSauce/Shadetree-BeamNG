@@ -45,7 +45,7 @@ for _,delta in ipairs({-1,1}) do
  assert(d.service.bell230==nil and d.service.links.gearbox==(delta>0))
 end
 print("PASS all six bellhousing bolts, saved after every turn")
-for _,item in ipairs({{"coolant","bypass150","flat"},{"harness","loomPlug150","flat"}})do
+for _,item in ipairs({{"harness","loomPlug150","flat"}})do
  local k,m,tool=unpack(item)
  assert(T.spec("service",k).size==tool)
  d.service.links[k]=false

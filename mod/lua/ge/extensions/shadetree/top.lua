@@ -125,6 +125,10 @@ function M.heat230(d,rpm,temp)
  return failed
 end
 local sequence={4,5,3,6,2,7,1,8}
+-- Players see each head's bolts numbered in tightening order, 1 to 8.
+local shown117={}
+for n,j in ipairs(sequence) do shown117[j]=n end
+function M.number117(i) return shown117[(i-1)%8+1] end
 -- Any order turns. The head only pulls down flat from the middle outward, in
 -- one pass or three. Starting bolts by hand and the 20 ft-lb snug do no harm.
 local ring={4,3,2,1,1,2,3,4}
@@ -154,7 +158,7 @@ function M.fault(t,ignition)
  for b=1,2 do
    if t.head[b]==0 then return "Missing head "..b end
    local nextBolt=M.nextBolt(t,b)
-   if nextBolt then return "Loose head bolt "..nextBolt end
+   if nextBolt then return "Loose head bolt "..M.number117(nextBolt)..", bank "..b end
    if not t.exhaust[b] then return "Exhaust disconnected at head "..b end
    for i=b*8-7,b*8 do
      if not t.valve[i] then return "Missing valve "..i end
@@ -259,7 +263,7 @@ local function head(d,b)
  local count=0
  for i=b*8-7,b*8 do
    if d.service.rods[i] or d.service.rockers[i] then return false,"Remove pushrods and rockers" end
-   if t.bolt[i]~=0 then return false,"Loosen head bolt "..i end
+   if t.bolt[i]~=0 then return false,"Loosen head bolt "..M.number117(i) end
    count=count+(t.spring[i] and 1 or 0)+(t.valve[i] and 1 or 0)
  end
  local fitted=t.head[b]~=0
@@ -334,7 +338,7 @@ function M.act(d,k,delta)
  local bay=s.stage=="vehicle" and shadetree_maintenance
  if (s.stage~="stand" and not bay) or s.index~=0 then return false,"Use the upright stand" end
  if bay and k=="cam" then return false,"Pull the engine for camshaft clearance" end
- if bay and (k=="pump" or k=="cover") and s.links.coolant then return false,"Disconnect radiator hoses in Connections" end
+ if bay and k=="pump" and t.pump and d.systems and d.systems.fitted.radiator>0 and d.systems.links.lowerHose then return false,"Release the lower radiator hose first" end
  if type(k)~="string" or not int(delta,-1,1) then return false,"Invalid top end action" end
  local kind,num=k:match("^(%a+)([1-9]%d?)$")
  if delta~=0 and kind~="bolt" and k~="camgear" then return false,"Use K here" end
@@ -369,7 +373,7 @@ function M.act(d,k,delta)
     for j=b*8-7,b*8 do if t.bolt[j]>0 then clear=false end end
     if clear then t.skew230[b]=0 end
    end
-   return true,"Bolt "..i.."  "..({0,20,45,65})[n+1].." / 65 ft-lb"
+   return true,"Bolt "..M.number117(i).."  "..({0,20,45,65})[n+1].." / 65 ft-lb"
  end
  if s.rockers[i] then return false,"Remove rocker first" end
  local X=shadetree_heads160
