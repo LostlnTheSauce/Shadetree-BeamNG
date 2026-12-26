@@ -210,15 +210,14 @@ local function walkKit(S)
  elseif S.under then
   if not (S.lifting or S.liftBase or S.under.hand) then offer(27,"Leave chassis work") end
  else
-  if d.stage=="stand" then offer(11) end
-  if d.stage=="vehicle" and (not shadetree_garage290 or not shadetree_garage290.owns350 or shadetree_garage290.owns350(S.data,"timing")) then
-   offer(13,S.timingLight and "Put timing light away" or "Timing light")
-  end
+  if d.stage=="stand" then offer(11,"Calipers") end
+  if S.timingLight then offer(13,"Put timing light away") end
   if not S.loft130 then offer(27,"Floor jack") end
-  if not S.primary1000 then offer(9) end
-  if d.stage~="hoist" then offer(30,"Paint & body rack");offer(26) end
+  -- The newer garage has a pendant on the hoist itself.
+  if not S.primary1000 and not S.loft130 then offer(9) end
  end
- offer(12);offer(14);offer(20,"Service manual");offer(29)
+ -- 1.1.8: the book, laptop, test tray, radio, hoist and tool chest are all
+ -- things you walk up to. Paint and finishes start at the laptop.
  if not S.loft130 then offer(15);offer(16) end
  local tip="Use E at a part, a diagnostic tool or a wheel. Scroll on a fastener to turn it."
  if S.diagnosis then tip="E tests a fitting or sets the probe down. Esc returns it."

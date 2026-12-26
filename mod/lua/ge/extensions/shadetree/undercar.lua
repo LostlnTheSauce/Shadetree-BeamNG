@@ -882,8 +882,7 @@ function M.toggle(S)
  if S.under then
   if S.under.hand then return false,"Set down the part first" end
   if S.under.rig350 and S.under.rig350.sent then return false,"Clear the stands and roll the jack away" end
-  local why=wheelsOff(state(S.data))
-  if why and not (S.data.vehicle600 and S.data.vehicle600.bare) then return false,why end
+  -- On the floor by now. A missing wheel leaves the car on its wood blocks.
   S.under=nil;S.underTargets={};S.underParked=nil
   return true,"Chassis tools stowed"
  end
@@ -930,17 +929,19 @@ end
 local function storeWear(c,id,n)
  if c.spare[id] then c.spare[id],c.used[id]=nil,nil else c.used[id]=n end
 end
-local function lowerBlock(d)
- -- A bare rolling project has built-in cribs in its parked model.
- if not (d.vehicle600 and d.vehicle600.bare) then return wheelsOff(state(d)) end
+local function lowerBlock(d,post)
+ -- A bare rolling project has built-in cribs in its parked model. The post
+ -- lift sets a car with a wheel off down on the same wood blocks.
+ if not post and not (d.vehicle600 and d.vehicle600.bare) then return wheelsOff(state(d)) end
 end
 local function lower(S,u)
  if u.transJack then return false,"Roll the transmission jack clear" end
- local why=lowerBlock(S.data)
+ local blocks=u.lift=="post" and wheelsOff(state(S.data))
+ local why=lowerBlock(S.data,u.lift=="post")
  if why then return false,why end
  local ok,msg=shadetree_chassis.lift(S,0)
  if ok then u.descending=u.lift;u.lift=nil;sound("lift") end
- return ok,ok and "Car coming down   /   Keep clear" or msg
+ return ok,ok and (blocks and "Coming down onto wood blocks   /   "..blocks or "Car coming down   /   Keep clear") or msg
 end
 -- One support at a time. Name the next step to free the car.
 local function otherLift(u,k)
@@ -1219,7 +1220,7 @@ local function work(S,k,delta)
  if k=="handle501" and delta==0 then return lift501(M.ensure(S.data),u,"board501") end
  if u.rig350 then
   local function interlock()
-   return u.transJack and "Roll the transmission jack clear" or lowerBlock(S.data)
+   return u.transJack and "Roll the transmission jack clear" or lowerBlock(S.data,u.lift=="post")
   end
   if k=="stands" then return false,"Pick up one stand at a time" end
   local ok,msg=jack(S).use(S,k,delta,interlock,sound)
@@ -2269,7 +2270,7 @@ local function label(S,k)
  end
  if k=="post" then
   if u.lift~="post" then return "K   Raise car on two-post lift" end
-  local why=u.transJack and "Roll the transmission jack clear" or lowerBlock(S.data)
+  local why=u.transJack and "Roll the transmission jack clear" or lowerBlock(S.data,u.lift=="post")
   return why and "Before lowering   /   "..why or "K   Lower car"
  end
  if k=="jack" then return u.lift=="jack" and "K   Lower jack" or "K   Raise with floor jack" end

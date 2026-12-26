@@ -269,10 +269,10 @@ function M.position(S,spawn,move)
  end
  S.pickModels=seen
 end
-local function target(S,eye,f)
+local function target(S,eye,f,aimed)
  local mode=S.surgery and shadetree_surgery or S.shortblock and shadetree_shortblock
  if not mode then return end
- local k=mode.target(S,eye,f)
+ local k=aimed or mode.target(S,eye,f)
  if not k then return end
  local t,b=S.data.top,S.data.bottom
  if S.surgery then
@@ -327,6 +327,35 @@ function M.fromBench130(S,kind,slot)
  S.dirtyBench1000=true
  return pick(S,item)
 end
+-- 1.1.8: any engine's head lifts off its cradle by the casting. With two alike
+-- on the bench, the wear and order that go along are those of the one seen.
+local function seat118(d,id,b)
+ local H=shadetree_heads1000
+ return b==2 and H.sku(d,1)==id and d.top.stock[id]>=2 and 2 or 1
+end
+function M.liftHead118(S,b)
+ local d,H=S.data,shadetree_heads1000
+ if S.carry or S.hand or S.grip10 then return false,"Free your hands first" end
+ local id=H and H.sku(d,b)
+ if not id or d.top.stock[id]<1 then return false,"No head on this cradle" end
+ local n=0
+ for i=1,8 do n=n+(H.has(d,b,i,"valve") and 1 or 0)+(H.has(d,b,i,"spring") and 1 or 0) end
+ if n~=16 and (id<=8 or n~=0) then return false,"Refit loose valves and springs before lifting this head" end
+ if shadetree_motor700 and shadetree_motor700.front then shadetree_motor700.front(d,id,d.top.stock[id],seat118(d,id,b)) end
+ S.dirtyBench1000=true
+ local ok=pick(S,{kind=2,id=id,refit=true,n=b})
+ return ok,"Cylinder head   /   In hand"
+end
+-- Back onto the cradle it came from.
+function M.cradle118(S,b)
+ local d,v=S.data,S.carry
+ if not v or v.kind~=2 then return end
+ if v.refit and v.n and v.n~=b then return false,"That head goes on the "..(v.n==1 and "front" or "rear").." cradle" end
+ S.carry=nil
+ if v.refit and shadetree_motor700 and shadetree_motor700.front then shadetree_motor700.front(d,v.id,d.top.stock[v.id],seat118(d,v.id,b)) end
+ S.dirtyBench1000=true
+ return true,"Head on the bench"
+end
 -- Only translate settled parts supported by this cart. Check the full path
 -- before moving anything, so one obstruction cannot leave a partial move.
 function M.roll160(S)
@@ -355,10 +384,12 @@ function M.roll160(S)
  S.surfaces10=nil
  return true,S.cartParked and "Cart at back bench" or "Cart beside stand"
 end
-function M.act(S,eye,f,delta)
+function M.act(S,eye,f,delta,aimed)
  if not S.centre or not S.data.bottom or (S.hand and S.hand~="ratchet") then return nil end
  local carried=S.carry
- local i=hit(S,eye,f)
+ -- A casting can be grabbed anywhere, not just at its centre mark.
+ if carried or delta~=0 then aimed=nil end
+ local i=not aimed and hit(S,eye,f)
  if i=="ratchet" and delta==0 then return ratchet(S) end
  if S.hand then return nil end
  if i=="handle" then
@@ -388,7 +419,7 @@ function M.act(S,eye,f,delta)
    if i<3 and service.index~=0 then return false,"Rotate stand upright first" end
    return pick(S,items[j])
  end
- local kind,key,on=target(S,eye,f)
+ local kind,key,on=target(S,eye,f,aimed)
  if carried and delta~=0 then
    carried.angle=((carried.angle or 0)+delta*math.pi/8)%(2*math.pi)
    return true

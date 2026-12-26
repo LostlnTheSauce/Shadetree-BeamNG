@@ -580,7 +580,7 @@ function M.input(key,value)
  end
  if key=="wheel" then
   local w=W.wheel800()
-  if type(w)=="table" and w.rows and #w.rows>0 then
+  if type(w)=="table" and w.rows and (#w.rows>0 or w.picker) then
    if w.picker then
     w.picker.view140={chassis=not not s.under,look=looking,lean=not not s.lean105,inspect=not not s.inspect105,light=light140~=nil,zoom=s.zoom155 or 32,low=s.posture155 and s.posture155.kind,radio=shadetree_radio900 and shadetree_radio900.mode() or 0,port=s.port155 or 3}
    end

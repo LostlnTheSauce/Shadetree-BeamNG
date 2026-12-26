@@ -105,6 +105,12 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
    if m.held=="oil" then oil=b.oil elseif m.held=="coolant" then coolant=b.coolant end
   end
  end
+ -- The car keeps its old level until it is next set up. Coolant that has left
+ -- through a loose seam must not come back and run out a second time.
+ if A and A.holds118 and coolant>b.coolant then
+  local hold=A.holds118(record)
+  if hold<100 and coolant>hold and b.coolant<=hold then coolant=b.coolant end
+ end
  local previousLoad=reading and reading.id==serial and reading.throttle806
  reading={id=serial,rpm=rpm,psi=shadetree_trackheat900 and shadetree_trackheat900.pressure(psi) or psi,oilTemp=oilTemp,coolantTemp=coolantTemp,oil=oil,coolant=coolant,wear=wear}
  if shadetree_systems then reading.charge,reading.volts,reading.fuelPsi=shadetree_systems.readings(record) end
@@ -1336,10 +1342,26 @@ local function begin(v,garage)
   logmsg("Carb workshop attached "..S.id)
   return true,status or (garage and (home and "Home garage • Ctrl Shift P unpins" or "Alt T   Tools and help   /   Ctrl Shift P   Pin garage"))
 end
+-- What keeps you from walking over to the engine stand, in plain words. A car
+-- back on the floor puts its lift tools away by itself.
+function link1000.busy118()
+ if S.primary1000 then
+  if S.chest095 or S.grip10 or S.hand or S.carry or S.spray or S.under or S.lifting or S.liftBase or S.settling or S.test806 then return "Free your hands first" end
+  return
+ end
+ if S.chest095 or S.grip10 or S.hand or S.carry or S.spray then return "Put down what you're holding first" end
+ if S.test806 then return "Shut your engine off first" end
+ if S.lifting or S.liftBase or (S.raise or 0)>.001 or S.settling then return "Your car is in the air. Lower it to the floor first" end
+ if S.under then
+  local ok,why=shadetree_undercar.toggle(S)
+  if not ok then return why or "Finish the job under your car first" end
+ end
+end
 function M.secondary1000()
  local v=vehicle()
  if not shadetree_stand1000 or not S or not S.centre or not v or S.truck700 then note("Open the full garage first");return false end
- if S.chest095 or S.grip10 or S.hand or S.carry or S.spray or S.under or S.lifting or S.liftBase or S.settling or S.test806 then note("Free your hands first");return false end
+ local busy118=link1000.busy118()
+ if busy118 then note(busy118);return false end
  if S.primary1000 then
   if not save() then note("Save failed");return false end
   local ok,msg=link1000.leave(false)
@@ -1354,7 +1376,7 @@ function M.secondary1000()
  closeTools();finish()
  local ok,msg=begin(v,true)
  link1000.want=nil
- note(ok and (S and S.primary1000 and "Stand project   /   Tab returns to the car" or "Car engine") or msg or "Reopen the garage")
+ note(ok and (S and S.primary1000 and "Stand engine   /   Switch to your car on the laptop" or "Car engine") or msg or "Reopen the garage")
  return ok
 end
 -- Friends in the garage (crew100). Everything below is idle in solo play.
@@ -1903,7 +1925,7 @@ function M.lift(settled140)
   end
   if not available() then return false end
   if not S or not vehicle() then note("Open the garage first");return false end
-  if S.primary1000 then note("Stand project   /   Tab returns to the car");return false end
+  if S.primary1000 then note("Stand engine   /   Switch to your car on the laptop");return false end
   M.stop()
   if settled140~=true and shadetree_gantry140 then
    local started,why=shadetree_gantry140.begin(S,vehicle())
@@ -2843,7 +2865,15 @@ function M.computer(action,n)
   if ok and a.app==53 then S.bare10=nil end
   if ok and (provider==shadetree_stand1000 and not (S.loft130 and S.rear1000) or provider==shadetree_career500 and swapped=="work290") then
     if not save() then finish();return false end
-    closeTools();return M.secondary1000()
+    -- The engine is safe on the rack. Say what is in the way instead of
+    -- shutting the laptop on an empty stand.
+    local busy118=link1000.busy118()
+    if not busy118 then closeTools();return M.secondary1000() end
+    local serial=shadetree_stand1000.selected(d)
+    a.message=string.format("Engine #%d is on the rack. %s. Then press E at the head of the blue stand to mount it.",serial or 0,busy118)
+    S.bayScan=0;position(vehicle())
+    a.i=1;M.computer("refresh")
+    return true
   end
   if ok and a.app==26 and a.i==3 and managed800() and S.centre then
     if not gameplay_walk.isWalking() or S.hand or S.grip10 or S.carry or S.under or S.fluids1000 and S.fluids1000.held then
@@ -2864,6 +2894,13 @@ function M.computer(action,n)
    end
    if swapped then shadetree_coach600.ensure(d);shadetree_undercar.ensure(d).managed=true end
   a.message=msg or (ok and "Saved" or "Unavailable")
+  -- Body work starts here. The tools go in hand and the laptop closes.
+  if ok and a.app==24 and a.i>=5 and a.i<=8 then
+   if not save() then finish();return false end
+   closeTools()
+   if S.coach or S.diagnosis then return true end
+   return shopMode("coach",shadetree_coach600)
+  end
   if ok then
     if not handback512 and not save() then finish();return false end
     if swapped then
@@ -2915,6 +2952,9 @@ function M.computer(action,n)
    a.project=d.projectName
  a.learn210=lessons and (a.app==0 or a.app==63) and lessons.payload(d,S) or nil
  a.work511=a.app==0 and not S.truck700 and shadetree_desk500.work511 and shadetree_desk500.work511(S.primary1000 or d,S.primary1000 and d) or nil
+ if a.work511 and a.work511.service then
+  a.work511.service.where=S.towIn093 and "On a trailer outside the bay door" or S.bayCar and S.bayCar~=S.id and "In Bay 2" or nil
+ end
  a.fuel210=nil
  if not S.truck700 and shadetree_fuel210 and (a.app==0 or a.app==63) then
   a.fuel210=shadetree_fuel210.view(d,S)
@@ -2927,6 +2967,10 @@ function M.computer(action,n)
  return true
 end
 function M.toolbox(radial)
+ -- One menu in the garage. The old key opens the same toolbox as Tab.
+ if radial~=true and managed800() and S and S.rear1000 and shadetree_controls800 and shadetree_controls800.input then
+  return shadetree_controls800.input("wheel",1)
+ end
  if S and S.tools then closeTools();return true end
  local reason=gate();if reason then return blocked(reason) end
  S.notice=nil
@@ -2960,13 +3004,13 @@ function M.toolbox(radial)
  if not S.test806 and not S.truck700 and not S.under and not S.coach and not S.hand and not S.carry and not S.surgery and not S.shortblock and shadetree_bench900 and A.installed(S.data) and not (shadetree_efi120 and shadetree_efi120.installed(S.data)) then
   table.insert(S.tools.rows,S.bench900 and 1 or math.min(3,#S.tools.rows+1),{id=900,name=S.bench900 and "Finish tuning" or "Tune carb"})
  end
- if not S.test806 and S.centre and shadetree_radio900 then
+ if not S.test806 and S.centre and shadetree_radio900 and not S.tools.walk240 then
   table.insert(S.tools.rows,{id=901,name="Radio / "..shadetree_radio900.station(S)})
   table.insert(S.tools.rows,{id=905,name="Sound captions / "..(shadetree_radio900.captions() and "On" or "Off")})
  end
- if shadetree_bay1000 and S.centre and not S.test806 and not S.truck700 then
+ if shadetree_bay1000 and S.centre and not S.test806 and not S.truck700 and not S.tools.walk240 then
   table.insert(S.tools.rows,{id=1001,name="Tool chest"})
-  if not S.tools.walk240 or A.installed(S.data) then table.insert(S.tools.rows,{id=1002,name="Lift intake assembly"}) end
+  table.insert(S.tools.rows,{id=1002,name="Lift intake assembly"})
   table.insert(S.tools.rows,{id=1003,name=S.primary1000 and "Return to car" or "Engine stand"})
   if S.primary1000 and shadetree_career500 and shadetree_career500.bench290 and shadetree_career500.bench290(S.data) then
    table.insert(S.tools.rows,{id=1006,name="Stand sweep"})
@@ -3009,6 +3053,11 @@ function M.cancel800()
  if S and S.bench900 then S.bench900=nil;M.stop();return true end
  if S and S.measure then shadetree_measure.stop(S);return true end
  if S and S.orbit then shadetree_orbit.stop(S);return true end
+ if S and S.diagnosis and S.diagnosis.physical and S.diagnosis.tool then
+  if not shadetree_diagnosis.unhook118(S) then return false end
+  M.stop();S.notice=nil;position(vehicle())
+  return true
+ end
  if M.returnProbe() then note("Tools returned");return true end
  return false
 end
@@ -3019,6 +3068,9 @@ local function trayHeld800(d)
  end
 end
 function M.putAway800()
+ if S and not (S.tools or S.computer or S.supplies or panel) and S.diagnosis and S.diagnosis.physical and S.diagnosis.tool then
+  M.returnProbe();note("Tool put away");return true
+ end
  if M.cancel800() then return true end
  if not S or not gameplay_walk.isWalking() then return false end
  if S.fluids1000 and S.fluids1000.held then return M.sandbox1000("drop",0) end

@@ -184,7 +184,7 @@ local function nextStep(d,c,w)
  if c.friday and c.friday.next then
   local n=c.friday.next
   if n.id=="quicker" or n.id=="win" or n.id=="backed" then
-   return n.label,n.detail,n.id=="quicker" and tip or (n.id=="win" and "Try the free exhibition in Race control. Reaction time counts." or "Choose a different driver in Race control. Check the entry fee.")
+   return n.label,n.detail,n.id=="quicker" and tip or (n.id=="win" and "Try the free exhibition under Races on the laptop. Reaction time counts." or "Choose a different driver under Races on the laptop. Check the entry fee.")
   end
  end
  return "Chasing a time",fmt("Try for under %.3f s at Alder. Your best is %.3f s.",c.target,c.best),tip
@@ -219,7 +219,7 @@ local function letters(d,c)
  note(10,wes,"Want the other lane?","Stop before the beams and choose Race Wes. Entry is free. Your reaction counts at the stripe.",3,c.best and c.best>=14.5)
  note(11,jo,"A matching pair","A four-barrel needs a matching manifold. Check the parts bench for the aluminum 4V intake and carb before you order anything. Save a baseline slip first.",58,c.best and not c.spin and not c.gearing and not c.quad and not c.power)
  note(12,mike,"Find the top of the curve","Find the rollers in Shop equipment and see where the V8 makes power. Compare that with the RPM after each shift on your slip. A bigger cam can move the useful range up.",62,c.best and c.quad and not c.dyno)
- note(13,wes,"Try a dial-in","Pick Local bracket in Race control and set your dial near a time you can repeat. Get there first without running quicker than your dial. Check the entry fee before staging.",3,c.best and c.best<14.5)
+ note(13,wes,"Try a dial-in","Pick Local bracket under Races on the laptop and set your dial near a time you can repeat. Get there first without running quicker than your dial. Check the entry fee before staging.",3,c.best and c.best<14.5)
  note(14,mike,"Start with less boost","Set a lower first-gear limit in Track setup if you have a boost controller. Leave later gears at the gate setting. Compare 60 ft and trap speed before changing anything else.",51,c.turbo and c.best)
  if fresh then table.insert(out,1,fresh) end
  return out,fresh and 1 or 0

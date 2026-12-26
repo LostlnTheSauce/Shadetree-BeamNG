@@ -18,11 +18,11 @@ local alias={tick="lash",rocker="lash",vacuum="hiss"}
 -- Fixed order keeps the line steady when several sounds overlap.
 local order={"rod","lash","skip","squeal","chirp","hiss","flange","flutter","vent","spit","labour","skip270","cool"}
 
--- The loft set is above the office fridge, well away from the bay. Let it carry.
+-- The garage set stands on the bench beside the laptop.
 function M.place(S)
  if not S or not S.centre then return end
  if not S.rot then return S.centre,14 end
- if S.loft130 then return S.centre+S.rot*vec3(-2.365,18.89,1.29),30 end
+ if S.loft130 then return S.centre+S.rot*vec3(6.50,4.62,1.02),22 end
  local p=vec3(-1.315,4.01,2.02)
  if shadetree_loft130 then p=p+shadetree_loft130.offset(S.centre,"counter") end
  return S.centre+S.rot*p,14
@@ -42,9 +42,9 @@ function M.duck() return now<busy and .4 or 1 end
 
 function M.captions()
  if captions==nil then
-  captions=false
+  captions=true
   local ok,h=pcall(jsonReadFile,file)
-  if ok and type(h)=="table" and h.captions==true then captions=true end
+  if ok and type(h)=="table" and h.captions==false then captions=false end
  end
  return captions
 end
@@ -55,6 +55,11 @@ function M.toggle()
  M.clear()
  if ui_message then ui_message(captions and "Sound captions on" or "Sound captions off",3,"shadetree_captions095") end
  return captions
+end
+function M.set118(on)
+ on=on==true
+ if M.captions()~=on then M.toggle() end
+ return on
 end
 local function show()
  local out={}

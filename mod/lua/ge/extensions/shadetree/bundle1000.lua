@@ -90,6 +90,14 @@ local function attempt(d,carb,change)
  return false
 end
 
+-- What still holds the intake down, or nil once it is free.
+function M.held118(d)
+ local left,on=0,{}
+ for i=1,8 do if d.rail[i]~=0 then left=left+1 end end
+ if left>0 then return left..(left==1 and " intake bolt still tight" or " intake bolts still tight") end
+ for _,k in ipairs({"fuel","throttle","vacuum"}) do if d.links[k] then on[#on+1]=k end end
+ if #on>0 then return "Disconnect "..table.concat(on,", ") end
+end
 -- Optional pos {x,y,z} is the floor spot for the bundle, default the origin.
 function M.remove(d,pos)
  local A=shadetree_assembly
@@ -103,9 +111,8 @@ function M.remove(d,pos)
  local carb=A.installed(d)
  if shadetree_metering900 and shadetree_metering900.rebuild065 and shadetree_metering900.rebuild065.fault(d) then return nil,'Secure the fuel bowls before lifting the intake' end
  if not carb then return nil,"Fit a carb before lifting the intake assembly" end
- for i=1,8 do if d.rail[i]~=0 then return nil,"Loosen all eight intake bolts first" end end
- local l=d.links
- if l.fuel or l.throttle or l.vacuum then return nil,"Disconnect fuel, throttle and vacuum first" end
+ local why=M.held118(d)
+ if why then return nil,why end
  local item=d.owned[carb]
  local token={v=1,intake=intake,carb=carb,parts={intake,carb},loc={[intake]={0,0,0},[carb]={0,0,rise[carb]}},
    bolts=copy(d.bolts),wing=d.wing,links={fuel=false,throttle=false,vacuum=false},

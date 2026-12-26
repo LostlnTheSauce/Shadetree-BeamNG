@@ -1078,7 +1078,7 @@ local function accept(d,c,b,o)
  drop(c.offers,o)
  journal(b,"Service   /   "..w[1],stamp().."    /    Bay 2",
   w[2].." in bay 2. "..(c.job.paid and ("Estimate "..(range(o.tpl,c.job.rate30) or "$"..q).." at hand-back.") or "Sandbox work order, no charge."))
- if c.job.trailer093 then return true,w[1].."   /   No start. Meet the carrier outside. If the apron is busy, check Bay 2." end
+ if c.job.trailer093 then return true,w[1].."'s car won't start, so it came on a trailer. It's outside the bay door. Press E at the driver's window to unload it into Bay 2." end
  return true,fmt("%s's %s is in bay 2. \"%s\" Walk over to the car marked BAY 2 and check it by hand.",w[1],w[2],complaint(o))
 end
 local function bonuses(d,b,j,T)
@@ -1245,6 +1245,7 @@ local function bay(d,c,b,add)
    if credit>0 then lines[#lines+1]=fmt("Parts below estimate   /   -$%d on invoice",credit) end
    if (c.advance090 or 0)>0 then lines[#lines+1]=fmt("Shop advance $%d outstanding. $%d comes out of this invoice.",c.advance090,recovery) end
   end
+  if j.trailer093 then lines[#lines+1]="Came on a trailer. If Bay 2 is empty, unload it outside the bay door." end
   if j.rpm30 then lines[#lines+1]=j.rpm30>0 and ("Starter released   /   "..j.rpm30.." RPM") or "Backup test   /   simulated" end
   for _,id in ipairs(j.live30 and liveOrder or ORDER) do
    local s,p=j.state[id],COMP[id]
@@ -1290,7 +1291,7 @@ local function bay(d,c,b,add)
    lines[#lines+1]="Inspect or remove parts first. Use stock on hand or order in Parts store."
   end
   local lower=ok and onRig(d)
-  add({work511={name=w[1],ready=ok and not lower},name=fmt("Bay 2   /   %s   /   %s",w[1],w[2]),spec=lower and "Repair verified   /   Lower car" or ok and "Ready to hand back" or "In the bay   /   "..why,
+  add({work511={name=w[1],say=complaint(j),ready=ok and not lower},name=fmt("Bay 2   /   %s   /   %s",w[1],w[2]),spec=lower and "Repair verified   /   Lower car" or ok and "Ready to hand back" or "In the bay   /   "..why,
    tip=lower and lowerMessage or ok and (j.paid and fmt("Hand back to collect $%d after any shop advance.",net) or "Hand back to finish this sandbox job.") or complaint(j).."   "..clue,action="Hand back",lines=lines},function() return handback(d,c,b) end)
   -- Ask only after a test exposed the concern. No retroactive
   -- authorization and no menu that highlights the fault on arrival.

@@ -101,7 +101,7 @@ export function welcome800(root,scope,safe){
  #st8 .kitSecondary{border-top:1px solid #354348;background:#0b181d}
  #st8 .kitActions button{padding:.52em .83em}
  #st8 .kit112 .kitList button span{float:right;color:#92cfc0;font-size:.82em}
- #st8 .kit112 .kitTabs button:last-child{margin-left:auto}
+ #st8 .kit112 .kitTabs button[data-s8]:last-child{margin-left:auto}
 
  #st8 .ring{width:63vh;height:63vh;border-radius:50%;border:1.3vh solid #b3bcb974;background:radial-gradient(#09181ced 38%,#142327b3);display:grid;place-items:center}
  #st8.wheel>button{position:absolute;width:23vh;min-height:7vh;transform:translate(-50%,-50%);background:#101d22f7;font-size:1.92vh;text-align:center;border-radius:1vh}
@@ -252,7 +252,7 @@ let musicCtx,track,beat=0
  function more(v){
   if(v==='settings'){
    const group=(title,items)=>'<div class="keyGroup"><small>'+title+'</small>'+items.map(([key,text])=>'<div><span>'+text+'</span><kbd>'+key+'</kbd></div>').join('')+'</div>'
-   const switches=['music','motion','hints','clean'].map((k,i)=>btn('opt-'+k,['Title music','Background motion',p.save?'Workshop help':'Default help for new saves','Clean HUD on foot'][i]+'<b class="'+(pref(k)?'isOn':'')+'">'+(k==='hints'?guidance():pref(k)?'On':'Off')+'</b>')).join('')
+   const switches=['music','motion','hints','clean','captions'].map((k,i)=>btn('opt-'+k,['Title music','Background motion',p.save?'Workshop help':'Default help for new saves','Clean HUD on foot','Sound captions'][i]+'<b class="'+(pref(k)?'isOn':'')+'">'+(k==='hints'?guidance():pref(k)?'On':'Off')+'</b>')).join('')
    return '<div class="board options111"><div class="scroll"><small>Preferences</small>'+switches+
     '<div class="tip111"><small>'+guidance()+' assistance</small><p>'+({'By story':'From Scratch starts with step-by-step guidance. Other starts offer occasional tips.',Apprentice:'Next job, tool sizes and markers. Click Workshop help for fewer hints.',Shadetree:'Show controls as you aim and the next step when lifting an engine.',Experienced:'No job card or hover text. Use Inspect for a closer look.'})[guidance()]+'</p><p>Q leans over the engine. Tab opens tools, lighting, camera height and zoom.</p><p>Choose Mouse look to turn without holding a button. With default bindings, left click handles parts and right click puts them down. Esc frees the cursor.</p></div>'+
     '<p class="remap111">To rebind, search for Shadetree in BeamNG Options → Controls.</p></div><div class="panel keys111"><div>'+
@@ -271,7 +271,7 @@ let musicCtx,track,beat=0
   if(k.startsWith('import-')){let id=+k.slice(7);return cmd("create",{story:id,import:true,name:"Imported "+p.stories[id-1].name})}
   if(k.startsWith('restore-')){pending=k.slice(8);return draw("confirm")}
   if(k==="do-restore"){if(!pending)return;const id=pending;pending=null;return cmd("restore",{id})}
-  if(k.startsWith('opt-')){toggle(k.slice(4));updateHUD();music(page==='settings'&&!p.save);return draw('settings')}
+  if(k.startsWith('opt-')){toggle(k.slice(4));if(k==='opt-captions')window.bngApi.engineLua('if shadetree_radio900 then shadetree_radio900.setCaptions('+pref('captions')+') end');updateHUD();music(page==='settings'&&!p.save);return draw('settings')}
   if(k==='confirm-recover')return cmd('recover')
   if(k==='enter'||k==='resume'||k==='dismiss')return cmd('resume')
   if(['save','quit','tow','ride410','return410','frame410','wreck410','photo'].includes(k))return cmd(k)
@@ -323,15 +323,15 @@ let musicCtx,track,beat=0
   const tabs=[p.walk240?'Tools':'Hand tools','Work on car','Garage'].map((name,i)=>choice('tab',i,name,i===tab)).join('')
   let main
   if(tab){
-   const extra=tab===1?pick(8,v.low?'Stand up':'Crouch')+pick(9,v.low==='creeper'?'Exit creeper':v.chassis?'Roll under · WASD':'Creeper view')+pick(10,'Lean zoom · '+(v.zoom||32)+'°'):pick(11,'Step free')+pick(12,'Work light · '+(['Off','Left','Right','Off'][v.port]||'Off'))+pick(13,'Radio · '+(['Off','Blues','Surf'][v.radio]||'Off'))
-   main=(p.walk240?'<div class="kitActions">':'<div class="kitActions">'+extra)+tools.filter(t=>t.id>3&&t.id!==901&&t.id!==29&&!(p.diagnosis&&t.id===28)&&(tab===1)===work.includes(t.id)).map(action).join('')+'</div>'+(p.walk240?'<div class="kitActions kitSecondary">'+extra+'</div>':'')+tip
+   const extra=tab===1?pick(8,v.low?'Stand up':'Crouch')+pick(9,v.low==='creeper'?'Exit creeper':v.chassis?'Roll under · WASD':'Creeper view')+pick(10,'Lean zoom · '+(v.zoom||32)+'°'):pick(11,'Step free')+pick(12,'Work light · '+(['Off','Left','Right','Off'][v.port]||'Off'))
+   main=(p.walk240?'<div class="kitActions">':'<div class="kitActions">'+extra)+tools.filter(t=>t.id>3&&t.id!==901&&t.id!==11&&t.id!==29&&!(p.diagnosis&&t.id===28)&&(tab===1)===work.includes(t.id)).map(action).join('')+'</div>'+(p.walk240?'<div class="kitActions kitSecondary">'+extra+'</div>':'')+tip
   }else{
    const rows=items.map(x=>choice('equip',x.id,(x.id===p.active?'<span>In hand</span>':'')+safe(x.id===1?'Combination wrench':x.name),x.id===sel)).join('')
    const sizes=list(t?.sizes)
    const fit=sizes.length>1?'<div><small>Size in inches</small><div class="kitChoices">'+sizes.map((v,i)=>choice('size',i+1,safe(v),i+1===kit.size)).join('')+'</div></div>':''
    const torque=t?.torque?'<div><small>Torque · ft-lb</small><div class="kitChoices">'+list(p.ftlb).map((v,i)=>choice('nm',i+1,safe(v),i+1===kit.nm)).join('')+'</div></div>':''
    const use=t?'<strong>'+safe(t.id===1?'Combination wrench':t.name)+'</strong><p>'+safe(t.id===1?'Scroll down to loosen, up to tighten. Hold Alt and scroll to change size.':t.tip)+'</p>'+fit+torque+pick(1,'Equip'+(sizes.length>1?' &nbsp; '+safe(sizes[kit.size-1])+(String(sizes[kit.size-1]).includes('spark')?'':' in'):'')+(t.torque?' &nbsp; · &nbsp; '+safe(list(p.ftlb)[kit.nm-1])+' ft-lb':''),'confirm'):''
-   main='<div class="kitGrid"><div class="kitList"><small>Tool roll</small>'+pick(2,'Empty hands')+rows+(tools.some(t=>t.id===1001)?button('data-s8="tool-1001"','Shop for tools ↗'):'')+'</div><div class="kitPane">'+use+(p.walk240?'':tip)+'</div></div>'+(p.walk240?tip:'')
+   main='<div class="kitGrid"><div class="kitList"><small>Tool roll</small>'+pick(2,'Empty hands')+rows+(tools.some(t=>t.id===11)?button('data-s8="tool-11"','Calipers'):'')+(tools.some(t=>t.id===1001)?button('data-s8="tool-1001"','Shop for tools ↗'):'')+'</div><div class="kitPane">'+use+(p.walk240?'':tip)+'</div></div>'+(p.walk240?tip:'')
   }
   wheel.innerHTML='<div id="st8" class="wheel"><section class="kit112"><header><b>'+(p.walk240?'WORKSHOP':'TOOLBOX')+'</b>'+(p.diagnosis?pick(6,'Return diagnostic tools','confirm'):'')+button('data-s8="tool-0"','Close ×')+'</header><div class="kitTabs">'+tabs+ (tools.some(t=>t.id===29)?button('data-s8="tool-29"','Laptop ↗'):'')+'</div>'+toggles+main+'<footer><span><b>'+key('use','E')+'</b> &nbsp; Interact</span><span><b>Scroll</b> &nbsp; ↓ Loosen · ↑ Tighten</span><span><b>'+key('sizeWheel','Alt Wheel')+'</b> &nbsp; Size</span><span><b>'+key('keys','F1')+'</b> &nbsp; All keys</span><span><b>'+key('pause','Esc')+'</b> &nbsp; Back</span></footer></section></div>'
  }
@@ -501,7 +501,7 @@ else if(v==='loading'){
   }else if(v==='crew'){
    title='MULTIPLAYER';bg=9;body=friends();foot='Everyone needs the same version of Shadetree &nbsp; / &nbsp; Up to 3 players'
   }else{body=more(v);title=v.toUpperCase()}
-  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.7</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
+  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.8</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
  }
  function action(k){
   if(k==='launch')return launch()

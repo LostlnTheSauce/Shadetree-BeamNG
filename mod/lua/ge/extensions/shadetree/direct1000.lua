@@ -424,6 +424,15 @@ end
 local function beside117(S,eye,f,k)
  local C=shadetree_coach600
  local face=C.face117 and C.face117(S,k)
+ -- A brace is taken by a wide area round its middle. A freed intake seen
+ -- past it is the intake.
+ if face and shadetree_bay1000 and shadetree_bay1000.intake118 then
+  local v=face-eye
+  if (v-f*v:dot(f)):length()>.065 then
+   local on,why=shadetree_bay1000.intake118(S,eye,f,function() end)
+   if on and not why then return true end
+  end
+ end
  local h=face and M.pick(S,eye,f)
  if not h or not h.pos then return false end
  if not h.fastener then

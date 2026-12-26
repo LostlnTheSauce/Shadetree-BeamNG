@@ -132,8 +132,9 @@ function M.target(s,score,eye)
   consider(kind,i,s.pos[kind..i],match and .068 or .044)
  end
  if kind=="bolt" then
+  -- With the nut wrench in hand, a nut beside a clip wins.
   for _,k in ipairs(links) do
-   if k~="fuel" or d.links.pump then consider("link",k,s.pos[k],.063) end
+   if k~="fuel" or d.links.pump then consider("link",k,s.pos[k],match and k~="fuel" and .04 or .063) end
   end
  end
  -- A dangling clip on the far side can project onto the carb throat.

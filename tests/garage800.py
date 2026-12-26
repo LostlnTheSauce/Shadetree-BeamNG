@@ -90,6 +90,15 @@ S.hand="ratchet"
 assert(M.putAway800() and not S.hand and d.loc.ratchet==2)
 M.hint("A","K take U O Hold K Alt T UK OIL")
 assert(msg.text=="E take RMB LMB Hold E TAB UK OIL",msg.text)
+-- 1.1.8: Esc unhooks a connected tool but leaves it in hand. G puts it away.
+shadetree_diagnosis=dofile("mod/lua/ge/extensions/shadetree/diagnosis.lua")
+S.diagnosis={tool="compression",physical=true,contact="plug8",message="Dry 128",ttl=3}
+assert(M.cancel800() and S.diagnosis and S.diagnosis.tool=="compression" and not S.diagnosis.contact)
+assert(not M.cancel800() and S.diagnosis.tool=="compression","Esc took the tool out of hand")
+S.diagnosis={tool="meter",physical=true,red092="a",black092="b"}
+assert(M.cancel800() and S.diagnosis.tool=="meter" and not S.diagnosis.red092)
+S.diagnosis.contact="plug1"
+assert(M.putAway800() and not S.diagnosis)
 playing=false
 M.hint("A","K take")
 assert(msg.text=="K take")

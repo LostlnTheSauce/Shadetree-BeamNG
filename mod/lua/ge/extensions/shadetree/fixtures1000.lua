@@ -121,6 +121,7 @@ end
 function M.position(S,spawn,move)
  local d=type(S)=="table" and S.data
  S.fixtures1000Targets={}
+ S.cradles118=nil
  local targets=S.fixtures1000Targets
  local seen={}
  local rot=S.rot
@@ -155,6 +156,8 @@ function M.position(S,spawn,move)
   targets[id]={label=label,pos=at(p.hit or p),id=id}
  end
  local H,P=heads(),pistons()
+ S.cradles118={}
+ local function at118(b) return S.centre+rot*local3(HEADX,HEADY[b],.085) end
  local along=quatFromEuler(0,0,math.pi/2)*rot
  -- Head station.
  for b=1,2 do
@@ -162,9 +165,13 @@ function M.position(S,spawn,move)
   local sku=headSku(d,b)
   if b==2 and sku and headSku(d,1)==sku and d.top.stock[sku]==1 and not (d.heads1000 and d.heads1000.bench2) then sku=nil end
   if reserved(S,"head",b) then sku=nil end
+  -- A head in hand is still counted on the rack until it is fitted or set down.
+  local carry=S.carry
+  if carry and carry.kind==2 and (carry.refit and carry.n==b or carry.id==sku and d.top.stock[sku]<2) then sku=nil end
   local at=b==2 and sku and headSku(d,1)==sku and d.top.stock[sku]>=2 and 2 or 1
   local values=wear510 and sku and wear510.values(d,{},"head",sku,at)
   part("head"..b,"head"..(sku and (sku-6)%3+1 or 1),sku~=nil,along)
+  S.cradles118[b]={full=sku~=nil,origin=at118(b),rot*vec3(1,0,0),rot*vec3(0,1,0),rot*vec3(0,0,1),half={.305,.10,.085}}
   for s=1,8 do
    local v=sku~=nil and H.has(d,b,s,"valve")
    local sp=sku~=nil and H.has(d,b,s,"spring")
@@ -172,8 +179,8 @@ function M.position(S,spawn,move)
    part("spring"..b.."_"..s,top513 and top513.head(values,s) or "spring",sp)
    if sku then
     local row=shadetree_heads160 and shadetree_heads160.quick(d)
-    mark("valve"..b.."_"..s,row and fmt("Bank %d valves   K %s row",b,v and "remove" or "fit") or fmt("Bank %d valve %d   K %s",b,s,v and "remove" or "fit"))
-    if v then mark("spring"..b.."_"..s,row and fmt("Bank %d springs   K %s row",b,sp and "remove" or "fit") or fmt("Bank %d spring %d   K %s",b,s,sp and "remove" or "fit")) end
+    mark("valve"..b.."_"..s,row and fmt("Bank %d valves   K %s row",b,v and "remove" or "fit") or fmt("Bank %d valve %d   K %s%s",b,s,v and "remove" or "fit",v and "   /   Aim at the casting to lift the head" or ""))
+    if v then mark("spring"..b.."_"..s,row and fmt("Bank %d springs   K %s row",b,sp and "remove" or "fit") or fmt("Bank %d spring %d   K %s%s",b,s,sp and "remove" or "fit",sp and "   /   Aim at the casting to lift the head" or "")) end
    end
   end
  end
@@ -242,6 +249,20 @@ function M.solids099(rack)
  return t
 end
 
+-- The nearest head cradle under the crosshair, holding a head or empty.
+local function cradle(S,eye,f,full)
+ local ray=shadetree_shortblock and shadetree_shortblock.rayBox099
+ if not ray or type(S)~="table" then return end
+ local bank,near
+ for b,box in pairs(S.cradles118 or {}) do
+  if box.full==full then
+   local t=ray(box,eye,f)
+   if t and t<=M.reach and (not near or t<near) then bank,near=b,t end
+  end
+ end
+ return bank,near
+end
+function M.cradle118(S,eye,f) return (cradle(S,eye,f,false)) end
 -- Closest marker along the view ray within reach.
 function M.target(S,eye,f)
  local best,score
@@ -255,6 +276,11 @@ function M.target(S,eye,f)
     if not score or s<score then best,score=t,s end
    end
   end
+ end
+ -- Valves and springs keep their own marks. The rest of the casting lifts.
+ if not best and not (S and (S.carry or S.grip10 or S.hand)) then
+  local b,t=cradle(S,eye,f,true)
+  if b then return {id="head"..b,pos=eye+f*t,label="Cylinder head   /   E   Pick up"} end
  end
  return best
 end
@@ -283,6 +309,11 @@ function M.act(S,hit,delta)
   return true,stationLabel(d,"pistons")
  end
  if delta~=0 then return false,"Use K" end
+ local lift=id:match("^head([12])$")
+ if lift then
+  if scratch(d) then return shadetree_handling.fromBench130(S,2,tonumber(lift)) end
+  return shadetree_handling.liftHead118(S,tonumber(lift))
+ end
  if scratch(d) then
   local unit=id:match("^unit([1-8])$")
   local head=id:match("^casting([12])_[1-8]$")

@@ -724,9 +724,9 @@ local guides={
  {"From a bare shell","Fit the chassis","Press E at the red jack. Support the car on stands and fit front and rear hardware before fitting brakes. Bleed the brakes last."},
  {"Wheels and tires","Mount, balance, fit","Choose wheels in Chassis, tires in Tire shop. Use the changer and balancer. Seat each wheel and tighten the lugs. Finish with the alignment check."},
  {"The long block","Build on the stand","Use E on the stand grip to turn the engine over. Torque the heads in the pattern from the shop manual, fit the intake and ignition and connect accessories. The engine manual covers each stage."},
- {"Cabin and sheet metal","Paint & body rack","Open a door, hood or trunk to reach the hinges. Scroll to turn the bolts, then E on the loose panel to lift it. Fitted glass, trim and mirrors travel with the door. E sets it down or seats it."},
+ {"Cabin and sheet metal","Panels and trim","Open a door, hood or trunk to reach the hinges. Scroll to turn the bolts, then E on the loose panel to lift it. Fitted glass, trim and mirrors travel with the door. E sets it down or seats it."},
  {"Blower clearance","Make room","Release the hinges and lift the hood with E. Select matching drive and blower parts in the speed shop. Check fuel delivery, ignition, temperature and belt condition under load."},
- {"Finishing school","Two-tone paint","Pick colors in Paint. Mask panels individually with E in Paint & body rack. Select Restore body and use the orange bench three times. Close the garage to apply native changes."},
+ {"Finishing school","Two-tone paint","Pick colors in Paint. Choose Mask panels there, then press E on each panel. Select Restore body and use the orange bench three times. Close the garage to apply native changes."},
  {"Deliveries","One trip","Skip to delivery under Clock. Press E on the carton beside the outdoor pallet. Panels and seats go to the body rack. Scroll there to choose a variant and E to carry it."},
  {"Customer work","Listen first","Accept a ticket in Service bay and walk to the car marked BAY 2. Aim at the parts behind the complaint and press {use} to inspect. Compare readings before ordering on the laptop. Use the right tools, then repeat the test before hand-back."},
  {"First drive","Keep an eye on pressure","Start with a short run. Check oil pressure, water and oil temperatures. Stop and investigate a knock or rising temperatures. Test changes one at a time on the strip."}}
@@ -742,10 +742,10 @@ function M.rows(d,page)
   row("Accent color",paintNames[a.accent],"Select a contrasting color for the masked panels or factory stripes.","Next mix")
   row("Clear coat",finishes[a.finish],"Choose a material before spraying.","Change")
   row("Graphics",a.stripes and "Factory stripes" or "Individual panels","Factory stripes replace the panel masks until you change this back.","Switch")
-  row("Mask panels","K on hood, deck, doors or fenders","Select Paint & body rack and tap E on panels to toggle their accent color.","Masking tape")
-  row("Restore body",bench[a.prep+1][1],"Paint & body rack  /  "..bench[a.prep+1][2]..". Materials cost $180 at the first step.","Take tools",a.prep==0 and 180 or 0)
-  row("Fit parts","Return to assembly","Put away paint tools and work on panels and the cabin.","Stow paint")
-  row("Spot paint",paintNames[a.brush160 or 4] or "Match body","In Paint & body rack aim at a hood, deck, door or fender. Scroll for color, E to spray for $35. Exit body tools to stow the paint.","Spot paint")
+  row("Mask panels","Hood, deck, doors or fenders","Closes the laptop with tape in hand. Press E on a panel to toggle its accent color. G when finished.","Start masking")
+  row("Restore body",bench[a.prep+1][1],bench[a.prep+1][2]..". G puts the tools away. Materials cost $180 at the first step.","Take tools",a.prep==0 and 180 or 0)
+  row("Fit parts","Panels and cabin trim","Closes the laptop with body tools in hand. Fit or swap the trim you chose in Body & cabin. G when finished.","Take body tools")
+  row("Spot paint",paintNames[a.brush160 or 4] or "Match body","Closes the laptop with paint in hand. Aim at a hood, deck, door or fender. Scroll for color, E to spray for $35. G when finished.","Spot paint")
   row("Spot finish",finishes[a.spotFinish160 or 1],"For single panels. Primer gray always dries satin. Match body restores the car’s finish.","Change")
  elseif page==3 then
   row("Receiving",due(a,d).." ready   /   "..#a.orders.." ordered","Collect all arrived parts with E on the carton beside the pallet. Use Clock to skip ahead.","Skip to delivery")
@@ -793,7 +793,7 @@ function M.buy(d,i,page)
  shadetree_undercar.ensure(d).managed=true
  if page==2 then
   if i==9 then a.spotFinish160=(a.spotFinish160 or 1)%3+1;return true,finishes[a.spotFinish160] end
-  if i==8 then a.mode=4;a.brush160=a.brush160 or 4;return true,"Paint & body rack • Scroll for color • E spray one panel" end
+  if i==8 then a.mode=4;a.brush160=a.brush160 or 4;return true,"Scroll for color • E spray one panel • G when finished" end
   if i==7 then a.mode=1;return true,"Body tools ready" end
   if i==1 then a.paint=a.paint%#paints+1
   elseif i==2 then a.accent=a.accent%#paints+1
@@ -811,7 +811,7 @@ function M.buy(d,i,page)
    if a.panels[k]>0 then a.choice[k]=a.panels[k]
    else a.rack500=k..a.choice[k] end
   end
-  a.locate=k;a.mode=1;return true,"Marked in Paint & body rack"
+  a.locate=k;a.mode=1;return true,"Marked on the body rack"
  end
  if page==3 then
   if i==1 then return shadetree_clock600.buy(d,5) end
@@ -843,12 +843,13 @@ function M.buy(d,i,page)
   return true,"Ordered • Clock can skip the wait"
  end
  a.choice[it.key]=it.id;a.mode=1;a.locate=it.key;a.rack500=it.sku
- return true,it.model and it.label.." • "..location(a,it).." • Paint & body rack" or "Selected "..it.label
+ return true,it.model and it.label.." • "..location(a,it)or "Selected "..it.label.." • Choose Fit parts under Paint to fit it"
 end
 function M.toggle(S)
  if S.coach then
   if S.coach.held then return false,"E   Set down or store the part first" end
-  if S.data.vehicle600 and S.data.vehicle600.mode==4 then S.data.vehicle600.mode=1 end
+  -- A leftover paint mode would stop panels being picked up by hand.
+  if S.data.vehicle600 then S.data.vehicle600.mode=1 end
   S.coach=nil;return true,"Body tools stowed"
  end
  if S.grip10 or S.primary1000 then return false,"Return to the car with empty hands" end
@@ -856,8 +857,10 @@ function M.toggle(S)
  shadetree_undercar.ensure(S.data).managed=true
  S.diagnosis,S.surgery,S.service,S.shortblock,S.ignition,S.timingLight,S.maintenance,S.hold=nil,false,false,false,false,false,nil,nil
  S.coach={}
- if a.mode==4 then return true,"Spot paint • Scroll for color • E spray • Exit to stow" end
- return true,modes[a.mode or 1].."   /   E   Lift or fit    •    Scroll   Turn bolts"
+ if a.mode==4 then return true,"Spot paint • Scroll for color • E spray • G when finished" end
+ if a.mode==2 then return true,"Mask panels • E on a panel for the accent color • G when finished" end
+ if a.mode==3 then return true,"Restore body • E at the orange bench • G when finished" end
+ return true,modes[a.mode or 1].."   /   E   Lift or fit    •    Scroll   Turn bolts    •    G   Finish"
 end
 local function restore(S,v)
  if v then for mesh,alpha in pairs(S.coachMask or {}) do v:setMeshAlpha(alpha,mesh,false) end end

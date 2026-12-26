@@ -1117,6 +1117,7 @@ end
 -- retain their own hardware and metering records when refitted.
 function M.reconcile(S)
  local d=S.data
+ if A.stray118(d) then S.visualChange=true end
  if not d.bay1000 then return end
  if shadetree_parts120 then shadetree_parts120.reconcile(d,S) end
  for id,v in pairs(d.bay1000.items) do
@@ -1246,7 +1247,7 @@ local function partAct(S,h,eye,f,delta)
  if h.id=="crank" or h.id=="cam" or h.id:match("^head%d$") or h.id:match("^piston%d$") then
   local mode=h.kind=="shortblock" and "shortblock" or "surgery"
   local prev=S[mode];S[mode]=true
-  local ok,msg=shadetree_handling.act(S,eye,f,delta)
+  local ok,msg=shadetree_handling.act(S,eye,f,delta,h.id)
   -- A pulled piston still needs the bore targets on the next frame.
   if not (ok and S.carry and S.carry.kind==4) then S[mode]=prev end
   if ok~=nil then return ok,msg end
@@ -1359,7 +1360,10 @@ function M.act(S,cmd,delta,aim)
    if ok and not S.carry then S.surgery,S.shortblock=false,false end
    return ok,msg
   end
-  local ok,msg=put(S,eye,f,delta<0)
+  local ok,msg
+  local cradle=delta>=0 and S.carry.kind==2 and shadetree_fixtures1000.cradle118 and shadetree_fixtures1000.cradle118(S,eye,f)
+  if cradle then ok,msg=shadetree_handling.cradle118(S,cradle)
+  else ok,msg=put(S,eye,f,delta<0) end
   if ok then S.surgery,S.shortblock=false,false end
   return ok,msg
  end
@@ -1522,6 +1526,13 @@ function M.act(S,cmd,delta,aim)
  local fix=shadetree_fixtures1000.target(S,eye,f)
  if fix then return shadetree_fixtures1000.act(S,fix,cmd=="scroll" and delta or 0) end
  local h=marker(S,eye,f,aim)
+ if cmd=="use" and delta==0 then
+  local on,why=M.intake118(S,eye,f,aim,h)
+  if on then
+   if why then return false,why end
+   return M.bundle(S)
+  end
+ end
  if h and h.level and T.spec(h.kind,h.id) then
   if cmd=="use" and delta==0 and h.kind=="service" and h.id:match("^rocker") and h.level==0 then return partAct(S,h,eye,f,0) end
   -- A plug backed out to its last stop lifts out by hand.
@@ -1538,6 +1549,12 @@ function M.act(S,cmd,delta,aim)
   elseif h.kind=="spark" and cmd=="use" and h.id~="timing" then delta=0 end
   if cmd~="scroll" and h.id~="turn" and h.id~="camgear" and h.kind~="spark" then delta=0 end
   return partAct(S,h,eye,f,delta)
+ end
+ -- The throttle clip and vacuum hose come off by hand. The wheel is for nuts,
+ -- so a notch that lands on one of them does nothing. Nor does it lift a part.
+ if cmd=="scroll" then
+  local a,k=aim(eye,f)
+  if a=="link" and (k=="throttle" or k=="vacuum") or a=="lift" or a=="take" then return true end
  end
  if cmd=="use" and delta==0 then
   local far=reach155(S,eye,f,b.items)
@@ -1556,6 +1573,52 @@ function M.act(S,cmd,delta,aim)
   local a=aim(eye,f)
   if a=="link" or a=="lift" or a=="take" then return "pickup" end
  end
+end
+-- E on the intake casting lifts it with the carb still bolted on. Aiming at
+-- the carb or air cleaner still takes those off by themselves.
+function M.intake118(S,eye,f,aim,h)
+ local d=S.data
+ local carb,k=A.installed(d),A.manifold(d)
+ if not carb or not k or S.hand or S.grip10 or loaded(S) or not S.mount or not S.pos then return end
+ local perf=d.performance
+ if perf and perf.roots and perf.roots.base then return end
+ local why=shadetree_bundle1000.held118(d)
+ -- Nuts, bolts and lines have grab areas far wider than they look. Once
+ -- nothing holds the intake, bare casting between them is the intake.
+ local function wide(p)
+  if why or not p then return false end
+  local v=p-eye
+  return (v-f*v:dot(f)):length()>.02
+ end
+ if h and (h.kind~="rail" or why) and not wide(h.pos) then return end
+ if (S.mount-eye):length()>2.4 then return end
+ local a,part,spot=aim(eye,f)
+ if a=="link" and not wide(spot) or a=="take" or a=="lift" and part=="nut" and d.wing>0 then return end
+ -- While something still holds the intake, a carb that is free to come off keeps its wide pickup area.
+ if why and a=="lift" and A.all(d,0) then return end
+ local q=S.engineFrame180 or S.transfer and S.transfer.rot or S.rot
+ local x,y,z=q*vec3(1,0,0),q*vec3(0,1,0),q*vec3(0,0,1)
+ local function box(p,w,l,lo,hi)
+  local r=eye-p
+  local near,far=0,2.6
+  for _,s in ipairs({{r:dot(x),f:dot(x),-w,w},{r:dot(y),f:dot(y),-l,l},{r:dot(z),f:dot(z),lo,hi}}) do
+   if math.abs(s[2])<1e-6 then if s[1]<s[3] or s[1]>s[4] then return end
+   else
+    local t,u=(s[3]-s[1])/s[2],(s[4]-s[1])/s[2]
+    near,far=math.max(near,math.min(t,u)),math.min(far,math.max(t,u))
+   end
+  end
+  return near<=far and near or nil
+ end
+ local body=S.pos[k] and box(S.pos[k],.148,.236,-.01,.108)
+ if not body then return end
+ local top=S.pos[carb]
+ local n=A.top(d)
+ for _,t in ipairs({top and box(top,.075,.08,0,.12) or false,n>1 and top and box(top,.18,.18,.118,.21) or false}) do
+  if t and t<body then return end
+ end
+ if not shadetree_service.clearFender180(S,eye,S.mount) then return end
+ return true,why
 end
 function M.driver105(S,aim,delta)
  if S.hand or S.grip10 or S.carry or S.bare10 or S.test806 or S.tools or not S.mount then return end
@@ -1701,6 +1764,7 @@ function M.hint(S,aim)
   local r=S.mount-eye;local t=r:dot(f)
   if t<0 or t>2.55 or (r-f*t):length()>.62 then
    local title=({ "Camshaft","Cylinder head","Crankshaft","Piston and rod" })[S.carry.kind]
+   if S.carry.kind==2 and shadetree_fixtures1000.cradle118 and shadetree_fixtures1000.cradle118(S,eye,f) then return title,"E   Set on the bench cradle" end
    if title then return title,"E   Place   /   Wheel   Turn   /   Alt I   Inspect" end
    return "IN HAND","E   Place    /    Wheel   Rotate    /    Alt X   Drop"
   end
@@ -1755,6 +1819,8 @@ function M.hint(S,aim)
  local fix=shadetree_fixtures1000.target(S,eye,f)
  if fix then debugDrawer:drawSphere(fix.pos,.008,ColorF(.22,.9,.66,.94));return "Assembly bench",fix.label end
  local h=marker(S,eye,f,aim)
+ local on,held=M.intake118(S,eye,f,aim,h)
+ if on then return "Intake",held or "E   Lift off with the carb on" end
  if not h then
   local far=reach155(S,eye,f,b.items)
   if far then return b.items[far].label,"E   Reach under and pick up" end
@@ -1824,6 +1890,7 @@ local function placing105(S,eye,f)
   return t>0 and t<2.55 and (r-f*t):length()<.62
  end
  if S.carry and S.rear1000 then
+  if S.carry.kind==2 and shadetree_fixtures1000.cradle118 and shadetree_fixtures1000.cradle118(S,eye,f) then return false end
   local c=S.data.cargo700
   if shadetree_handling700 and c and c.on and shadetree_handling700.target(S,eye,f) then return false end
   return not mount()

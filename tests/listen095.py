@@ -69,9 +69,9 @@ eye=vec3(0,0,0);local bay=phrase(S)
 eye=set+vec3(0,10,0);local far=phrase(S)
 assert(near>bay and bay>far and far>0)
 eye=set+vec3(0,14.1,0);assert(not phrase(S))
--- The loft set carries to the bay without matching the office.
+-- 1.1.8: the garage set stands beside the laptop and still reaches the bay.
 S.loft130=true
-eye=vec3(-2.365,18.89,1.29);near=phrase(S)
+eye=vec3(6.50,4.62,1.02);near=phrase(S)
 eye=vec3(0,0,0);bay=phrase(S)
 assert(near>bay and bay>.02)
 S.loft130=nil
@@ -138,14 +138,15 @@ assert(math.abs(phrase(S)-quiet)<1e-9)
 carAt=vec3(0,1,0)
 """)
 
-# Captions are opt in, follow audible cues, fade with distance and stay neutral.
+# Captions start on and can be switched off, follow audible cues, fade with distance and stay neutral.
 vm.execute("""
 local S=fresh()
 local d={links={vacuum=true},health={damage={[26]=80}},bottom={wear=0}}
 local p={lope=0,idle=650}
 local function run() B.stop();return B.motor(7,d,720,40,190,190,p) end
-R.stop();clear();assert(not R.captions() and run()=="rod" and #said==0)
-assert(R.toggleCaptions() and files["settings/shadetree_listening095_v1.json"].captions)
+R.stop();clear();assert(R.captions() and R.setCaptions(false)==false);clear()
+assert(files["settings/shadetree_listening095_v1.json"].captions==false and not R.captions() and run()=="rod" and #said==0)
+assert(R.setCaptions(true) and R.setCaptions(true) and R.captions() and files["settings/shadetree_listening095_v1.json"].captions)
 clear();run();assert(#said==1 and said[1].text:find("knock") and not said[1].text:find("Faint"))
 run();assert(#said==1)
 pass(S,3);clear();carAt=vec3(0,12,0);run();assert(#said==1 and said[1].text:find("Faint"))

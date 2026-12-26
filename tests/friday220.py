@@ -46,7 +46,7 @@ assert(F.review(d).title==t.title)
 x.samples={z,z}
 assert(F.review(d).title=="Try a softer launch")
 d.loc={carb=0}
-assert(shadetree_desk500.project210(d,{}).title==F.review(d).title)
+assert(not shadetree_desk500.project210(d,{}).title) -- timeslip advice is not shopping
 z.distance=365;z.rpm=5960;x.spec2000={["Rev limit"]=6000}
 assert(F.review(d).app==9)
 z.coolantTemp=238;assert(F.review(d).app==64)

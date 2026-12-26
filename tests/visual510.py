@@ -227,7 +227,7 @@ for bank=1,2 do
  d.service.stage="stand";d.service.index=0
  d.heads1000={quick=true}
  d.heads1000["rocker"..bank]=2
- d.loc.iron=1;d.loc.dual=2
+ d.loc.iron=1;d.loc.dual=2;d.loc.oldL=13;d.loc.oldR=14
  d.service.covers[bank]=false;d.top.exhaust[bank]=false
  for i=bank*8-7,bank*8 do
   d.service.rods[i]=false;d.service.rockers[i]=false;d.top.bolt[i]=0

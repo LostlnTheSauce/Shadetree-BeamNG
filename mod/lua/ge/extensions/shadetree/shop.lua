@@ -86,7 +86,7 @@ local named={
  "Press E on the stand grip to turn the sump toward you.",
  "Use Flip 180° to turn the block over in one move.",
  "Alt R cycles tools. Alt V selects the torque wrench.",
- "Tab > Work on car > Instrument readings opens the gauges."},
+ "Calipers are in the toolbox while an engine is on the stand."},
  [17]={[3]="E at the monitor docks the engine. Start a sweep."},
  [18]={"Buy upgrades at the laptop. Check each part's location.",
  "Disconnect the original, undo its bolts and use E to lift it.",
@@ -111,6 +111,8 @@ function M.place(S,c,spawn,move,d)
  local root=c
  if S.loft130 then
   put("manual",c+q*vec3(shadetree_loft130.computer230(.72,3.58,.929)),quatFromEuler(0,0,math.pi/2)*q)
+  if not S.objects.radio118 then spawn("radio118","d5stereo160") end
+  move("radio118",c+q*vec3(6.50,4.62,.917),quatFromEuler(0,0,-math.pi/2)*q)
  else
   put("desk",c+q*vec3(1.1,3.6,0))
   put("terminal",c+q*vec3(1.41,3.6,.929))

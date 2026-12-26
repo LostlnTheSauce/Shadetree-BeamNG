@@ -246,6 +246,7 @@ end
 function M.held099(d,b)
  local t=d.top
  if d.loc.iron==0 or d.loc.dual==0 then return "Intake manifold is still on" end
+ if shadetree_assembly and shadetree_assembly.seal118 and shadetree_assembly.seal118(d,b) then return "Intake gasket is still on" end
  if t.exhaust[b] then return "Exhaust manifold is still on" end
  local rods,bolts=0,0
  for i=b*8-7,b*8 do
@@ -258,6 +259,7 @@ end
 local function head(d,b)
  local t=d.top
  if d.loc.iron==0 or d.loc.dual==0 then return false,"Remove intake manifold" end
+ if t.head[b]~=0 and shadetree_assembly and shadetree_assembly.seal118 and shadetree_assembly.seal118(d,b) then return false,"Take the intake gasket off this head first" end
  if t.exhaust[b] then return false,"Disconnect exhaust" end
  if not t.gasket[b] then return false,"Fit a head gasket" end
  local count=0

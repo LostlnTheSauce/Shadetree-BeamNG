@@ -584,7 +584,7 @@ function M.callout340(d,index)
  if active then return false,"Clear the active timer first." end
  local r,b=state(d)
  local B=shadetree_bracket900
- if r.b900 and r.b900.pending then return false,"Resolve the staged race at Race control first." end
+ if r.b900 and r.b900.pending then return false,"A staged race is still open. Settle it under Races first." end
  local x={}
  for k,v in pairs(r.b900 or B.new()) do x[k]=v end
  x.grudge={rival=index,stake=1}

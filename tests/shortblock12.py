@@ -115,7 +115,11 @@ bolts("mainBolt",10,-1)
 for i=1,5 do act("main"..i) end
 act("crank")
 draw()
-for k,v in pairs(locations) do if k:match("^bt_") then assert(v.z<0,k) end end
+-- With a head off, only the pistons and rods of that bank stay in view.
+for k,v in pairs(locations) do if k:match("^bt_") then
+ local i=tonumber(k:match("^bt_piston(%d)$") or k:match("^bt_rod(%d)$") or k:match("^bt_rodCap(%d)$"))
+ assert(i and S.data.top.head[i>4 and 2 or 1]==0 or v.z<0,k)
+end end
 act("crank")
 for i=1,5 do act("main"..i) end
 bolts("mainBolt",10,1)
@@ -126,6 +130,10 @@ bolts("panBolt",8,1);act("oil");assert(not B.act(S.data,"coolant",0) and b.coola
 assert(not B.fault(b))
 S.shortblock=false;draw();assert(not next(S.bottomTargets))
 d.stage="vehicle";draw()
-for k,v in pairs(locations) do if k:match("^bt_") then assert(v.z<0,k) end end
+-- With a head off, only the pistons and rods of that bank stay in view.
+for k,v in pairs(locations) do if k:match("^bt_") then
+ local i=tonumber(k:match("^bt_piston(%d)$") or k:match("^bt_rod(%d)$") or k:match("^bt_rodCap(%d)$"))
+ assert(i and S.data.top.head[i>4 and 2 or 1]==0 or v.z<0,k)
+end end
 print("PASS "..steps.." aimed actions, 16 valve cycles, 11520 slider samples and factory teardown/rebuild")
 ''')

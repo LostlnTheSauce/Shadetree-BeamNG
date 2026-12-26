@@ -51,13 +51,17 @@ function M.work511(d,stand)
     local current=key=="engine" and stand and stand.serial
     if active.count==1 or current and card.serial==current or card.ready and not active.ready and (not current or current~=active.serial) then
      active.name,active.ready,active.row=card.name,card.ready==true,i
-     active.serial,active.due,active.optional=card.serial,card.due,card.optional
+     active.serial,active.due,active.optional,active.say=card.serial,card.due,card.optional,card.say
     end
    end
   end
  end
  board("engine",4,shadetree_career500,4)
  board("service",19,shadetree_service600,1)
+ if out.engine then
+  local own=d.service and d.service.stage~="vehicle"
+  out.engine.where=stand and stand.serial==out.engine.serial and "On the blue stand" or own and "On the rack. Your own engine has the stand." or "On the rack. Press E at the blue stand to mount it."
+ end
  return out
 end
 -- Newest valid quarter-mile trap speed and the axle it ran with.
@@ -192,6 +196,7 @@ function M.market(d)
  end
  return stock
 end
+-- Buying advice for the parts store. Timeslip advice stays on the Racing page.
 -- Cards reference the live item list, never the position in a filtered menu.
 function M.project210(d,stock)
  local a=d.loc or {}
@@ -199,7 +204,6 @@ function M.project210(d,stock)
  local installed=a.quad==0 and (c.carb==11 and "EFI" or "4V") or a.carb==0 and "2V" or a.sport==0 and "Sport 2V" or "Intake open"
  local stage=d.service and d.service.stage or "vehicle"
  local out={induction=installed,stage=stage,items={}}
- local test=shadetree_friday220 and shadetree_friday220.review(d)
  if not stock then return out end
  local function suggest(title,why,ids,steps)
   local cost=0
@@ -224,18 +228,11 @@ function M.project210(d,stock)
   out.title="Finish the induction system"
   out.why="Match the carb to its intake flange. Check the bench for parts you already own."
   out.app=64
- elseif test and (test.app~=8 or test.launch and test.launch>.045 and test.et>.01) then
-  out.title=test.title;out.why=test.why.." "..test.free;out.steps=test.follow;out.app=test.app
  elseif a.iron==0 and (a.carb==0 or a.sport==0) and not blower and (c.intake or 1)==1 and (c.carb or 1)==1 and id[1001] and id[2001] then
   suggest("Try a four-barrel","Your 2V limits high-rpm airflow. The shop dual-plane intake and matching 4V carb work together.",{id[2001],id[1001]},"Lift the air cleaner, disconnect the lines and linkage, then remove the carb and intake. Fit the 4V intake first. Reconnect everything and compare a pull.")
  elseif installed=="4V" and a.dual==0 and (c.intake or 1)==1 and not blower and not p.plate and d.top and d.top.cam==1 and id[3003] then
   suggest("Street 268 cam","With a dual-plane 4V, this cam moves more air at higher rpm. It changes the idle too.",{id[3003]},"Save a baseline pull. This is an engine-out job. Check valve springs and timing before the next run.")
- elseif installed=="EFI" then
-  out.title="Check fuel delivery"
-  out.why="Look at injector duty and mixture under load before ordering more hardware."
-  out.app=61
  end
- if not out.title then out.title="Record a baseline";out.why="Make a dyno pull before your next change. Compare the rpm range you use most.";out.app=62 end
  return out
 end
 function M.order(d,row)

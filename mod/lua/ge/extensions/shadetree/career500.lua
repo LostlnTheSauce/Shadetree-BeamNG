@@ -947,7 +947,7 @@ local function work(d,c,b,add)
     not x.same and "Restore the original build." or not x.intact and "Check wear on the "..x.group or
     not x.oilReady and "Check engine oil. Pickup requires 4.5 qt." or x.why or v.detail
   pickup=x.ready
-  add({work511={name=v.customer,serial=jr.serial,ready=x.ready,due=jr.paid and jr.quote or nil},name=v.name,spec="$"..v.quote.."   /   "..(x.ready and "Ready for pickup" or "Engine #"..v.serial),
+  add({work511={name=v.customer,say=v.complaint,serial=jr.serial,ready=x.ready,due=jr.paid and jr.quote or nil},name=v.name,spec="$"..v.quote.."   /   "..(x.ready and "Ready for pickup" or "Engine #"..v.serial),
    action=x.ready and "Deliver" or "Work on engine",tip=tip,lines={v.complaint,
    mark(x.fixed and x.proof,"Idle checked"),mark(x.proof,"Plugs seated and leads connected"),
    mark(x.same and not x.why and x.intact and x.oilReady,"Complete engine in original condition")}},
@@ -990,7 +990,7 @@ local function work(d,c,b,add)
    lines[#lines+1]=offer
   end
   pickup=pickup or x.ready
-  add({work511={name=j.who,serial=jr.serial,ready=x.ready,due=jr.paid and due or nil,optional=x.ready and offer or nil},name=fmt("#%d   /   %s   /   %s",jr.serial,j.who,j.vehicle),
+  add({work511={name=j.who,say=j.say..(j.secondary and " Also reported "..j.secondary.."." or ""),serial=jr.serial,ready=x.ready,due=jr.paid and due or nil,optional=x.ready and offer or nil},name=fmt("#%d   /   %s   /   %s",jr.serial,j.who,j.vehicle),
    spec=x.ready and fmt("Ready for pickup   /   %s",jr.paid and "$"..due or "sandbox") or fmt("In the shop   /   %s",jr.paid and "quoted $"..jr.quote or "sandbox"),
    tip=(extra and closed and x.fixed and offer or j.say..(b.mode==1 and "   "..j.hint or "")).."   Shelf stock leaves with the engine.",
    action=resume and "Work on engine" or "Deliver",lines=lines},

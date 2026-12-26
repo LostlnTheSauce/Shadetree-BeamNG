@@ -1,7 +1,7 @@
 import {meshes} from './geometry.js'
 import {showroom440} from './showroom440.js'
 import {geo500} from './geo500.js'
-const titles=['Pit desk','Driveline','Speed shop','Race control','Customer jobs','Swap meet','Inbox','Fit out','Run book','Gear calculator','Finishes','Engine parts','Engines','Tuning','Test cell','Classifieds','']
+const titles=['Pit desk','Driveline','Speed shop','Races','Customer jobs','Swap meet','Inbox','Fit out','Run book','Gear calculator','Finishes','Engine parts','Engines','Tuning','Test cell','Classifieds','']
 const paths=['M3 12 12 3 21 12V21H3Z','M3 5H8V19H3ZM16 5H21V19H16ZM8 12H16','M3 17A10 10 0 0 1 21 17ZM12 15 17 9','M5 22V3H19V14H5M12 3V14M5 8H19','M4 6H20V21H4ZM8 3H16V8H8ZM8 14L11 17 16 12','M3 7H20L16 3M21 17H4L8 21','M2 5H22V19H2ZM2 5L12 13 22 5','M2 21V7L12 2 22 7V21ZM6 21V11H18V21M6 16H18','M2 19H22M3 15L8 9 13 13 21 4','M4 2H20V22H4ZM8 7H16M8 12H10M14 12H16M8 17H10M14 17H16','M5 3H19V9H5ZM19 6H22V13H12V21','M2 8H6L9 5H16V8H20V17H16L14 20H9L6 17H2ZM9 2H14']
 paths.push('M3 5h18v14H3ZM3 5l18 14M3 19 21 5','M3 6h18M3 12h18M3 18h18M7 4v4m9 2v4m-7 2v4','M3 18V4M3 18h18M6 14l4-5 4 2 6-7M6 21h12','M3 5h18v15H3ZM6 9h5v7H6ZM14 9h4m-4 4h4m-4 3h4','M3 8h18v12H3ZM8 8V4h8v4M3 13h18M10 12v3h4v-3')
 titles.push('MotorMart','My projects','Service bay','Sponsors','Suspension','Tire shop','Body & cabin','Paint booth','Receiving','Shop clock','Field guide','Fitment map')
@@ -44,7 +44,7 @@ const legacyGroups350=groups7.concat([['Engine parts',Object.keys(marketSections
 const families350=[
  [170,25],[62,47,14],[23,28,24,10],[29,44,45],[52,38,54,55,56],[3,8,9,51],[17,18],[19,4],[31,34],[41,43],[1,21,22],[12,50]]
 const extraPages=[38,56,54,55,44,45,28,10,9,43,34,47,14,25,6,33,27]
-const aliases112={5:'used engines swap meet donor salvage buy sell flip pallet',63:'octane grade pump gasoline fuel gas race 100 e85 regular 87 premium 93',64:'book manual help assembly learn service',2:'jets carb tuning speed',11:'headers exhaust filter ignition parts',13:'timing tune fuel',14:'dyno',25:'delivery orders',26:'sleep skip time',27:'help controls',35:'camshaft cam',37:'stroke crank rods pistons stroker build sheets',47:'dyno pulls horsepower',53:'wrench spanner sockets',54:'valves springs quick assembly rocker roller retainers heads studs',1:'transmission clutch torque converter bellhousing gearbox rear end ratio exhaust driveshaft U joint differential lift',7:'shelves lighting stereo radio dimmer storage',8:'racing time slips weight mass 60 ft alder track history',21:'brakes shocks calipers pads spindles control arm rear springs',22:'wheels tires slicks tire mounting balancing',23:'hood body fender fiberglass deck trunk weight scales doors seats',24:'panel color primer finish spot paint',28:'remove trim accessories interior glass weight',55:'rings',57:'carb 4v 4bbl induction vacuum mechanical dp double pumper cfm',58:'4v 4bbl induction dual plane single plane tunnel ram',170:'delivery orders eta pallet freight shipping box wet kit'}
+const aliases112={3:'race control events dragway bracket test tune wes grudge',5:'used engines swap meet donor salvage buy sell flip pallet',63:'octane grade pump gasoline fuel gas race 100 e85 regular 87 premium 93',64:'book manual help assembly learn service',2:'jets carb tuning speed',11:'headers exhaust filter ignition parts',13:'timing tune fuel',14:'dyno',25:'delivery orders',26:'sleep skip time',27:'help controls',35:'camshaft cam',37:'stroke crank rods pistons stroker build sheets',47:'dyno pulls horsepower',53:'wrench spanner sockets',54:'valves springs quick assembly rocker roller retainers heads studs',1:'transmission clutch torque converter bellhousing gearbox rear end ratio exhaust driveshaft U joint differential lift',7:'shelves lighting stereo radio dimmer storage',8:'racing time slips weight mass 60 ft alder track history',21:'brakes shocks calipers pads spindles control arm rear springs',22:'wheels tires slicks tire mounting balancing',23:'hood body fender fiberglass deck trunk weight scales doors seats',24:'panel color primer finish spot paint',28:'remove trim accessories interior glass weight',55:'rings',57:'carb 4v 4bbl induction vacuum mechanical dp double pumper cfm',58:'4v 4bbl induction dual plane single plane tunnel ram',170:'delivery orders eta pallet freight shipping box wet kit'}
 // Display order is independent of the original shops' slots.
 Object.assign(aliases112,{7:'air tools impact wrench air compressor task light shelves lighting stereo radio storage',24:'paint primer colour color respray clear coat',52:'my parts shelves owned loose spare stock',29:'head work machining work orders',53:'hand tools ratchet impact socket spanner',170:'receiving delivery deliveries orders eta pallet freight shipping box wet kit body panels',62:'dyno test cell saved pulls power horsepower compare chart'})
 const departments={
@@ -398,6 +398,7 @@ export function computer500(root,safe){
  const send=(a,n=0)=>window.bngApi.engineLua("if shadetree_workshop then shadetree_workshop.computer('"+a+"',"+Number(n)+") end")
  const jump=i=>'<button data-app="'+i+'" class="'+(app===i?'sel':'')+'">'+icon(i)+titles[i]+'</button>'
  let stock=[],section='',term='',chosen=0,pin=0,desk=null
+ const mapOff118=document.createElement('style')
  let view210='home',mail210=0,goal210=0,pending210=''
  const truckApps=new Set([17,26,27,31,32,33,34,39,40,41,42,64])
  const button210=(k,title,idx,desc='',active=false)=>'<button class="'+(active?'sel':'')+'" '+k+'>'+icon(idx)+'<span>'+safe(title)+(desc?'<small>'+safe(desc)+'</small>':'')+'</span></button>'
@@ -462,8 +463,18 @@ export function computer500(root,safe){
    '<p>Changing grades discards the fuel left in your tank. You’ll get a chance to confirm before it drains.</p>')
  }
  function amount210(value){return value!=null&&Number.isFinite(Number(value))?Number(value).toFixed(1):'—'}
+ // What the last pass says to try next. Racing page only.
+ function lastPass220(t){
+   const metric=(title,value,delta,precision,unit)=>{
+    const valid=Number.isFinite(value)&&value>0
+    return '<section><small>'+title+'</small><h3>'+(valid?value.toFixed(precision)+unit:'—')+'</h3>'+
+     (valid&&Number.isFinite(delta)?'<b>'+(delta>0?'+':'')+delta.toFixed(precision)+unit+'</b>':'')+'</section>'
+   }
+   return t?'<section class="last220"><div class="label511">'+(t.et!=null?'Last clean pass, and the change from the one before':'First clean pass')+'</div><div class="timing220">'+
+    metric('60 FT',t.sixty,t.launch,3,' s')+metric('QUARTER',t.elapsed,t.et,3,' s')+metric('TRAP',t.mph,t.speed,1,' mph')+'</div><h3>'+safe(t.title)+'</h3><p>'+safe(t.why)+'</p><p><b>Free test</b> &nbsp; '+safe(t.free)+'</p><p>'+safe(t.follow)+'</p>'+(t.app&&t.app!==3&&t.app!==8?'<div class="quick210">'+open210(t.app)+'</div>':'')+'</section>':''
+ }
  // Work orders, GPS and race events have separate sidebar destinations.
- function activity511(p,h,friday){
+ function activity511(p,h,friday,last){
   const work=p.work511||{},speed=h&&h.speed,job=speed&&speed.job,rival=speed&&speed.rival
   const visit=h&&h.visit
   const engine=work.engine||(visit&&visit.stage!=='offer'?{name:visit.name,ready:visit.stage==='ready'}:null)
@@ -522,11 +533,11 @@ export function computer500(root,safe){
      (goal.short?'<span>You need more cash for the entry.</span>':''))+'</div></div>'+
     (goal.done?'':'<p>Stop short of the beams at Alder and pick '+safe(goal.name)+' on the card.'+(goal.fee?' A loss costs the entry.':'')+'</p>')+'</section>':''
    return page('Racing',next+'<section><div class="label511">Alder Dragway</div><div class="split511">'+
-    entry('data-app="3"','flag','Race control','Choose an event')+
+    entry('data-app="3"','flag','Races','Choose an event')+
     entry('data-app="8"','gauge','Run book','View timeslips and results')+
     (friday?entry('data-view210="friday"','star','Friday Night','View goals and rewards'):'')+
     entry('data-route290="3"'+blocked,'car','Set GPS','Alder Dragway','gps')+
-    '</div><p>For a free pass or a race against Wes, stop 5–30 m before the staging beams in either lane.</p></section>'+
+    '</div><p>For a free pass or a race against Wes, stop 5–30 m before the staging beams in either lane.</p></section>'+lastPass220(last)+
     (rival?'<section><div class="label511">Weekly rival</div><div class="race511">'+glyph('flag')+
      '<div class="rival511"><b>'+safe(rival.name)+' · '+safe(rival.build)+'</b><span>Your record · '+rival.w+' W / '+rival.l+' L</span></div>'+
      '<button data-order340="3" class="challenge511"'+blocked+'>Challenge '+safe(rival.name)+' · $50</button></div>'+
@@ -537,7 +548,7 @@ export function computer500(root,safe){
    const sub=ticket?ticket.name+(ticket.count>1?' + '+(ticket.count-1)+' more':''):desc
    return {rank:ticket?(ticket.ready?2:1):0,html:'<button '+attr+' class="entry511'+(ticket?' current511':'')+'">'+
     '<span class="copy511"><b>'+glyph(k)+safe(title)+'</b><span>'+safe(sub)+'</span>'+
-    (status?'<strong class="status511">'+status+'</strong>':'')+'</span>'+glyph('go')+'</button>'}
+    (status?'<strong class="status511">'+status+'</strong>':'')+(ticket&&ticket.say?'<span class="say511">“'+safe(ticket.say)+'”</span>':'')+(ticket&&ticket.where&&!ticket.ready?'<span>'+safe(ticket.where)+'</span>':'')+'</span>'+glyph('go')+'</button>'}
   }
   const jobs=[category('data-app="4"'+blocked,'engine','Engine jobs','Work on the stand',engine),
    category('data-app="19"'+blocked,'car','Service bay','Repair cars in Bay 2',work.service)]
@@ -560,12 +571,12 @@ function hub210(p){
    const card=o=>'<article><small>'+cash(o.pay)+' · whole car</small><h3>'+safe(o.title)+'</h3><p>'+safe(o.detail)+'</p>'+
     (speed.why?'':'<div class="quick210">'+act(o.n,'Choose '+o.title.split(' / ')[0],o.n===1?62:3)+'</div>')+'</article>'
    const active=job?'<article><small>'+safe(job.car)+' · '+cash(job.pay)+'</small><h3>'+safe(job.title)+'</h3><p>'+safe(job.detail)+'</p><p><b>'+safe(job.note)+'</b></p><div class="quick210">'+
-    (job.sell?act(9,'Sell this car',18):job.n===1?pick210('equipment','Roller dyno',1):open210(3,'Race control'))+open210(18,'My cars')+act(8,'Cancel sale',19)+'</div></article>':''
+    (job.sell?act(9,'Sell this car',18):job.n===1?pick210('equipment','Roller dyno',1):open210(3))+open210(18,'My cars')+act(8,'Cancel sale',19)+'</div></article>':''
    return box210(title210('Work','Performance jobs')+active+
     (job?'':'<p>Each buyer pays for the finished car. Choose a buyer before your qualifying run.</p><p><b>'+safe(speed.why||('Selling · '+speed.project))+'</b></p><div class="tiles210">'+arr(speed.offers).map(card).join('')+'</div>')+
     '<p>'+speed.done+' sold · '+cash(speed.earned)+' gross'+(speed.last?' · '+safe(speed.last):'')+'</p><div class="quick210">'+(job?'':open210(17,'MotorMart')+open210(18,'My cars'))+pick210('local','Work',4)+'</div>')
   }
-  if(!p.truck700&&['local','trips','racing'].includes(view210))return activity511(p,h,j||t)
+  if(!p.truck700&&['local','trips','racing'].includes(view210))return activity511(p,h,j,t)
   if(!p.truck700&&view210==='equipment'){
    if(!h)return box210(title210('This garage','Shop equipment')+open210(53))
    const buy=(id,title,cost)=>button210('data-equip290="'+id+'"',title+' · '+cash(cost),1)
@@ -585,18 +596,11 @@ function hub210(p){
     (h.owned?'<b>Installed</b>':(h.credit?'':buy(1,'One pull',h.fee))+buy(2,'Install dyno',h.price)+installment(94,h.dyno093))+'</div></div>'+
     '<div class="quick210">'+pick210('local','Find paying work',4)+open210(62,'Compare runs')+'</div>')
   }
-  if(view210==='friday'&&(j||t)){
-   const metric=(title,value,delta,precision,unit)=>{
-    const valid=Number.isFinite(value)&&value>0
-    return '<section><small>'+title+'</small><h3>'+(valid?value.toFixed(precision)+unit:'—')+'</h3>'+
-     (valid&&Number.isFinite(delta)?'<b>'+(delta>0?'+':'')+delta.toFixed(precision)+unit+'</b>':'')+'</section>'
-   }
-   const slip=t?'<input type="search" id="parts350" placeholder="Search all parts by name or size…" aria-label="Search parts"><div class="findParts" hidden></div><article class="plan210"><small>'+(t.et!=null?'Latest clean pass · change from previous clean pass':'First clean pass')+'</small><div class="timing220">'+
-    metric('60 FT',t.sixty,t.launch,3,' s')+metric('QUARTER',t.elapsed,t.et,3,' s')+metric('TRAP',t.mph,t.speed,1,' mph')+'</div><h3>'+safe(t.title)+'</h3><p>'+safe(t.why)+'</p><p><b>Free test</b> &nbsp; '+safe(t.free)+'</p><p>'+safe(t.follow)+'</p><div class="quick210">'+open210(t.app||8)+(t.app!==8?open210(8):'')+'</div></article>':''
-   return box210(title210('Project log','First Friday Night')+slip+(j?
+  if(view210==='friday'&&j){
+   return box210(title210('Project log','First Friday Night')+(j?
     '<div class="progress220">'+arr(j.goals).map(a=>'<section class="'+(a.done?'complete':'')+'"><b>'+(a.done?'✓':'○')+'</b><div><strong>'+safe(a.label)+'</strong><br>'+safe(a.detail)+'</div><b>'+(a.cash?(a.done?'Earned ':'')+cash(a.cash):'')+'</b></section>').join('')+'</div>'+
     (j.first?'<p>First slip &nbsp; '+j.first.toFixed(3)+' s &nbsp; / &nbsp; Best &nbsp; '+j.best.toFixed(3)+' s</p>':''):'')+
-    '<div class="quick210">'+open210(3,'Race control')+pick210('parts','Parts store',11)+pick210('home','My project',0)+'</div>')
+    '<div class="quick210">'+pick210('racing','Racing',3)+pick210('home','My project',0)+'</div>')
   }
   if(view210==='all')return box210(title210('Search & browse','Find anything')+
    '<input type="search" id="search210" placeholder="Search tasks, tools and parts…" aria-label="Find anything">'+
@@ -623,8 +627,8 @@ function hub210(p){
     shelf('Engine',['carb','intake','fuel','exhaust','electric','cams','heads','bottom','cooling','efi'].map(dept).join(''))+
     shelf('Power adders and fuel',['boost','turbo','nitrous','launch'].map(dept).join('')+page(63,'Gas & race fuel','Pumps and jugs'))+
     shelf('Rest of the car',page(1,'Driveline','Transmission, clutch, gears')+page(21,titles[21],'Springs, steering, brakes')+page(22,titles[22],'Mounted sets and tires')+page(23,'Body & cabin','Panels, seats, trim, lights')+page(24,'Paint booth','Colors and finishes'))+
-    '<article class="plan210"><h3>'+safe(r.title||'Check your shelves')+'</h3><p>'+safe(r.why||'Check what you have on hand first.')+'</p><div class="quick210">'+
-    (r.app?open210(r.app):kit.map(({id,r})=>button210('data-fit="'+id+'"',name119(r),11,r.price?cash(r.price):'Already owned')).join(''))+(kit.length?'<b>'+(r.cost?cash(r.cost)+' in parts':'No purchase needed')+'</b>':'')+'</div>'+(r.steps?'<p>'+safe(r.steps)+'</p>':'')+'</article>'+
+    (r.title?'<article class="plan210"><h3>'+safe(r.title)+'</h3><p>'+safe(r.why)+'</p><div class="quick210">'+
+    (r.app?open210(r.app):kit.map(({id,r})=>button210('data-fit="'+id+'"',name119(r),11,r.price?cash(r.price):'Already owned')).join(''))+(kit.length?'<b>'+(r.cost?cash(r.cost)+' in parts':'No purchase needed')+'</b>':'')+'</div>'+(r.steps?'<p>'+safe(r.steps)+'</p>':'')+'</article>':'')+
     '<h3>Not sure what to buy?</h3><div class="quick210">'+roadmap210.map(([t],i)=>'<button data-goal210="'+i+'" class="'+(goal210===i?'sel':'')+'">'+t+'</button>').join('')+'</div><p>'+goal[1]+'</p><div class="quick210">'+goal[2].filter(k=>departments[k]).map(k=>deptButton(k,true)).join('')+(goal210===4?pick210('equipment','Diagnostic tools',53):'')+open210(goal[3])+'</div></div>')
   }
   const truck=p.truck700, bare=r.stage==='stand', label=truck?'Shop truck':(p.project||'Gavril Barstow')
@@ -633,7 +637,7 @@ function hub210(p){
    (g.level!==3?'<article><small>'+safe(g.chapter||'Your next job')+'</small><h3>'+safe(g.objective)+'</h3>'+(g.tip?'<p>'+safe(g.tip)+'</p>':'')+'</article>':'')+
    (h&&!truck&&h.road?(v?visit():'<div class="quick210">'+pick210('local','Find work',4)+pick210('trips','Set a destination',39)+'</div>'):'')+
    '<div class="tiles210 project350">'+(truck?open210(39,'County map','Find the yard'):open210(18,'My cars','Projects & ownership')+open210(46,'Engine log','Build & service history')+open210(64,'Shop manual','Illustrated guide'))+'</div>'+
-   '<div class="quick210">'+(truck?'':arr(g.apps).filter(i=>titles[i]&&![63,64,170,47].includes(i)).map(i=>open210(i)).join(''))+(j||t?pick210('friday',j?'First Friday Night':'Review last pass',8,j?j.count+' / '+arr(j.goals).length+' complete':'See what changed'):'')+(g.best?open210(8,Number(g.best).toFixed(3)+' s · Personal best'):'')+'</div>')
+   '<div class="quick210">'+(truck?'':arr(g.apps).filter(i=>titles[i]&&![63,64,170,47].includes(i)).map(i=>open210(i)).join(''))+(j?pick210('friday','First Friday Night',8,j.count+' / '+arr(j.goals).length+' complete'):t?pick210('racing','Review last pass',8,'See what changed'):'')+(g.best?open210(8,Number(g.best).toFixed(3)+' s · Personal best'):'')+'</div>')
  }
 
  const needsKit=r=>/kit required/i.test(r.spec)||r.name==='Bottle exchange'&&stock.some(x=>x.r.name==='Wet plate kit'&&x.r.price>0)
@@ -1071,6 +1075,9 @@ function hub210(p){
  }
  function show(p){
   release512() // Replacing the focused input may skip blur.
+  // The game's own map and gauges would draw over the laptop.
+  if(!mapOff118.isConnected)document.head.appendChild(mapOff118)
+  mapOff118.textContent=p?'.ui-apps-overlay,.ui-app-host,.minimap-container-wrapper{visibility:hidden!important}':''
   if(!p){pending501=null;aisle501=indexQuery501=group500=query='';navState={};directoryQuery='';trail.length=0;restoring=null;node.innerHTML='';app=-1;view210='home';pending210='';mail210=goal210=0;render=null;stock=[];desk=null;pin=chosen=0;section=term='';return}
   const changed=app!==p.app
 
@@ -1246,7 +1253,7 @@ function hub210(p){
 #sd5 .jobs511 .entry511>svg{align-self:center}
 #sd5 .jobs511 .copy511 span{margin-top:.44em}
 #sd5 .work511 .current511{background:#273638;border-color:#596058;box-shadow:inset .2em 0 #ffb661}
-#sd5 .current511 b svg:first-child,#sd5 .status511{color:#ffbf76}
+#sd5 .current511:disabled{opacity:.9!important}#sd5 .say511{color:#e3eae8!important;margin:.25em 0;white-space:normal}#sd5 .current511 b svg:first-child,#sd5 .status511{color:#ffbf76}
 #sd5 .status511{display:block;font-size:.8em;font-weight:600;margin-top:.24em}
 #sd5 .work511 .offer511{width:100%;border-radius:0;display:grid;grid-template-columns:14em 1fr auto 1.2em;gap:1em;padding:.64em .82em;border-top:1px solid #31454c;min-height:3.95em}
 #sd5 .customer511{font-weight:650;font-size:1.03em}
@@ -1319,7 +1326,7 @@ function hub210(p){
 #sd5 .fiStep button{padding:.4em .62em}
 #sd5 .fiGrid,#sd5 .fiLog{display:grid;grid-template-columns:1fr 2fr 1fr 2fr;align-items:center;gap:.75em;font-size:.9em;margin:1em 0}
 #sd5 .fiLog{grid-template-columns:repeat(7,1fr);font-family:Consolas,monospace;border-bottom:1px solid #3c494e}
-#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.1.7 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
+#sd5 .last220 .quick210{margin-top:.8em}#sd5 .last220 h3{margin:.6em 0 .3em}#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.1.8 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
    <div class="rail">${rail210(p)}</div><div class="body">${body}</div>
    <div class="foot"><div class="grow ${p.message?'hot':''}">${safe(app===60&&p.message?readable(p.message):p.message||p.shop||p.project||'Project garage')}</div>Esc &nbsp; ${app||view210!=='home'?'Back':'Close'}</div></div>`
   const find=x=>node.querySelector(x)

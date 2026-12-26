@@ -198,10 +198,10 @@ refuse('rack_rear','Pick up');takeoff({side},'rear1')
     if side == 3:
         checkpoint(save, """
 c.postLift=true;assert(U.toggle(S))
-act('post');refuse('post','wheel missing')
-assert(S.under.lift=='post' and S.raise==1.60)
+act('post');act('post');assert(S.raise==0 and c.wheels[3]==0,"lowers onto blocks")
+S.under=nil;assert(U.blocked(d):find('wheel missing'),"cannot drive off the blocks")
+assert(U.toggle(S));act('post')
 takeoff(3,'rear1');fit(3)
-refuse('post',"isn't held on")
 lugs(3,1);act('post');assert(not S.liftBase and S.raise==0)
 """)
         rollback = checkpoint(save, """

@@ -1,4 +1,4 @@
-// Race control shares the workshop shadow tree. No clicks are intercepted on the road.
+// The race timer shares the workshop shadow tree. No clicks are intercepted on the road.
 const html = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const n = (v,d=3) => Number.isFinite(v)?v.toFixed(d):'—'
 const time = s => {

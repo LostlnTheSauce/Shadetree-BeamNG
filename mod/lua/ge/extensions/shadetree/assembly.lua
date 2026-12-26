@@ -621,6 +621,20 @@ function M.migrate(old)
  for id,def in pairs(M.defs) do d.owned[id]={serial=def.serial,condition=100,jet=2} end
  return M.fromV3(d)
 end
+-- An intake gasket lies on the face of its own head.
+function M.seal118(d,bank) return seal(d,bank==1 and -1 or 1) end
+-- Older saves could pull the head from under it. Put that one on the bench.
+function M.stray118(d)
+ local moved
+ for id,side in pairs(M.seals) do
+  if d.loc[id]==0 and d.top and d.top.head[side<0 and 1 or 2]==0 then
+   local used={}
+   for _,n in pairs(d.loc) do used[n]=true end
+   for n=15,1,-1 do if not used[n] then d.loc[id]=n;moved=true;break end end
+  end
+ end
+ return moved
+end
 function M.fit(d,id,mount,variant)
  if id=="base" and shadetree_turbo130 and shadetree_turbo130.has(d,"turboCool130") then return false,"Remove charge cooler first" end
  if id=="quad" and shadetree_efi120 and (variant or d.catalog900 and d.catalog900.carb)==11 then
@@ -637,6 +651,7 @@ function M.fit(d,id,mount,variant)
  local t=M.top(d)
  if t==0 and (M.intakes[id] or M.seals[id]) then
    if M.manifold(d) then return false,"Remove the manifold first" end
+   if M.seals[id] and d.top.head[M.seals[id]<0 and 1 or 2]==0 then return false,"Fit the head on this side first" end
    if M.seals[id] and seal(d,M.seals[id]) then return false,"Remove the existing gasket first" end
  elseif t==0 and M.defs[id] then
    if not M.manifold(d) then return false,"Fit a manifold first" end

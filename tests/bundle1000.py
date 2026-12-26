@@ -27,7 +27,7 @@ assert(B.valid(nil) and not B.contains(nil,"carb") and #B.models(nil)==0)
 local d=A.new()
 assert(A.valid(d))
 local t,msg=B.remove(d)
-assert(t==nil and msg:find("eight intake bolts"),msg)
+assert(t==nil and msg:find("8 intake bolts still tight"),msg)
 for i=1,8 do d.rail[i]=0 end
 t,msg=B.remove(d)
 assert(t==nil and msg:find("Disconnect"),msg)

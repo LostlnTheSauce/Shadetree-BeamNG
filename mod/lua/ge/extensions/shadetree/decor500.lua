@@ -20,7 +20,7 @@ local list={
  {"lap",0,"Clean lap","Finish a clean lap. Claim while it is still in your race history."},
  {"win",0,"Race winner","Win a drag race against a rival. Claim while it is still in your race history."},
  {"dim160",0,"Shop dimmer","Cycle night shift, everyday, detail and factory levels. Use the wall switch for power. The rechargeable light stays independent."},
- {"stereo160",0,"Radio volume","Set the volume of Blues and Surf. Choose the station in the tool menu. The next phrase uses the new level."},
+ {"stereo160",0,"Radio volume","Set the volume of Blues and Surf. Choose the station on the radio beside the laptop. The next phrase uses the new level."},
  {"spares160",95,"Small parts shelves","Split a low shelf for extra loose parts. Choose left, right, both or stowed. Clear the divider before moving it."}
 }
 local keys={}

@@ -22,6 +22,7 @@ assert(#t.orders==22)
 d.delivery=3;assert(not A.valid(d));d.delivery=0
 t.orders[1].at="unknown";assert(not A.valid(d));t.orders[1].at="rack"
 d.loc.iron=12
+d.loc.oldL,d.loc.oldR=13,14
 d.service.stage="stand"
 d.service.covers[1]=false
 for i=1,8 do d.service.rods[i]=false;d.service.rockers[i]=false;t.bolt[i]=0 end

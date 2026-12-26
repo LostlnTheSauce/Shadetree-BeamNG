@@ -3,6 +3,16 @@
 local M={}
 local hookup=extensions and require("stgDiagnosis092") or dofile("mod/lua/common/stgDiagnosis092.lua")
 M.scroll092=hookup.scroll
+-- Esc takes a connected instrument off the car. It stays in hand until it is
+-- set down or put away. False when nothing was connected.
+local function attached118(m) return m and (m.contact or m.red092 or m.black092 or m.axle092 or m.bayPsi092) and true or false end
+function M.unhook118(S)
+ local m=S.diagnosis
+ if not attached118(m) then return false end
+ hookup.release(m)
+ m.contact,m.listen092,m.dry310,m.ttl,m.message=nil,nil,nil,0,nil
+ return true
+end
 local function vitals(S)
  if S.live062 then return S.live062.packet end
  local v=shadetree_workshop and shadetree_workshop.lastVitals and shadetree_workshop.lastVitals()
@@ -329,7 +339,7 @@ function M.take240(S,e,f)
  S.diagnosis={tool=twin(k) or k,spare=twin(k) and true or nil,physical=true}
  k=twin(k) or k
  S.hold=nil
- return true,names[k].."   /   E   Test or place    /    Esc   Return"
+ return true,names[k].."   /   E   Test or set down    /    G   Put away"
 end
 local function label(S,k)
  local d,m=S.data,S.diagnosis
@@ -339,7 +349,7 @@ local function label(S,k)
  if k and k:match("^pleats090_") then return "E   Cut open the oil filter" end
  if m.tool and shadetree_probe270 and not names[k] and k~="memory" then return shadetree_probe270.label(m.tool,k) end
  if not k then
-  if m.tool then return names[m.tool].."   /   K   Test   /   Esc   Return" end
+  if m.tool then return names[m.tool].."   /   K   Test   /   "..(m.physical and "G   Put away" or "Esc   Return") end
   return "Diagnostic tray   /   K take tool   /   U O cycle   /   Esc to return"
  end
  if twin(k) then return "K   Take spare "..names[twin(k)]:lower() end
@@ -475,7 +485,7 @@ function M.act(S,eye,f,delta)
   hookup.release(m)
   m.tool=available[(i-1+delta)%#available+1];m.spare=nil
   if shadetree_systems then shadetree_systems.sound("switch",.18) end
-  return set(S,true,names[m.tool].."   /   K   Test   /   Esc   Return")
+  return set(S,true,names[m.tool].."   /   K   Test   /   "..(m.physical and "G   Put away" or "Esc   Return"))
  end
  if not k then
   if m.physical and m.tool and shadetree_probe270 then return set(S,false,shadetree_probe270.label(m.tool)) end
@@ -605,6 +615,6 @@ function M.draw(S,dt)
  elseif m.ttl and m.ttl>0 then msg=m.message;m.ttl=m.ttl-dt
  end
  if not k and not m.tool and not (m.ttl and m.ttl>0) then return shadetree_workshop.hint() end
- shadetree_workshop.hint(m.tool and names[m.tool] or "Diagnostic tray",msg,nil,m.tool and "Esc   Return" or "Hands")
+ shadetree_workshop.hint(m.tool and names[m.tool] or "Diagnostic tray",msg,nil,m.tool and (attached118(m) and "Esc   Disconnect" or m.physical and "G   Put away" or "Esc   Return") or "Hands")
 end
 return M

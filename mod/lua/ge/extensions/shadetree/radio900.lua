@@ -25,7 +25,7 @@ local steps={2,3,1,4}
 local levels={"Normal","Background","Low","Loud"}
 local mode,live,clip,wait,shop
 local tail,amPreset=0,false
-M.heard,M.running,M.captions,M.toggleCaptions=L.heard,L.running,L.captions,L.toggle
+M.heard,M.running,M.captions,M.toggleCaptions,M.setCaptions=L.heard,L.running,L.captions,L.toggle,L.set118
 local function note(s) if ui_message then ui_message(s,4,"shadetree_radio900") end end
 function M.mode()
  if mode==nil then
