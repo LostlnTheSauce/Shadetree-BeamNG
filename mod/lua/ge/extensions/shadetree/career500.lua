@@ -962,7 +962,7 @@ local function work(d,c,b,add)
  end
  add({name="Shop   /   "..title,spec=fmt("Reputation %d%s",r,nxt and "   /   next level at "..nxt or "   /   top of the trade"),
   tip="Repair the engine on the blue stand. Use Deliver in Work to collect payment and free the bay. Only county jobs require a stand sweep.",
-  action="Refresh",lines={fmt("Labor $%d/h + parts   /   %d of %d bays busy",rate,#c.jobs,bays(level)),
+  action="Refresh",lines={fmt("Labor $%d/h + parts   /   %d of %d engine jobs open",rate,#c.jobs,bays(level)),
    fmt("%d work orders delivered   /   %d private engine sales",c.done,c.sold),fmt("$%d collected from customers",c.earned),
    nxt and fmt("%d more reputation to the next level",nxt-r) or "Every door in town is open."}})
  for _,jr in ipairs(c.jobs) do
@@ -1540,7 +1540,9 @@ function M.status(d)
  if not c or type(c.mail)~="table" or type(c.jobs)~="table" then return fmt("%s   /   rep %d   /   no work orders yet",title,r) end
  local unread=0
  for _,m in ipairs(MAIL) do if m.level<=level and c.mail[m.key]==nil then unread=unread+1 end end
- local s=fmt("%s   /   rep %d%s   /   %d of %d bays busy",title,r,nxt and "/"..nxt or "",#c.jobs,bays(level))
+ -- The service bay holds a car of its own beside the engine jobs.
+ local bay=b.service600
+ local s=fmt("%s   /   rep %d%s   /   %d of %d bays busy",title,r,nxt and "/"..nxt or "",#c.jobs+(bay and bay.job and 1 or 0),bays(level)+(bay and 1 or 0))
  if unread>0 then s=s..fmt("   /   %d new letter%s",unread,unread>1 and "s" or "") end
  if c.mail.feature==3 then s=s.."   /   Featured in Hot Rod Garage" end
  return s

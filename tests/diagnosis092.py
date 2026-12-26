@@ -383,8 +383,6 @@ print("PASS independent probes, polarity, floating strap, starter ground drop an
 X.release(m);m.tool="coolGauge"
 assert(not X.use(s,"bayFill"))
 s.bayRPM091=0
-s.towIn093=true
-assert(not X.use(s,"bayFill"));s.towIn093=nil
 customer.coolant=94
 assert(not X.use(s,"bayFill"));customer.coolant=95
 customer.turns.bayDrain=0

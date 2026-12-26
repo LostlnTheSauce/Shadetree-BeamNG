@@ -172,7 +172,9 @@ let musicCtx,track,beat=0
  let hudState='off'
  const hud=document.createElement('style')
  document.head.appendChild(hud)
- function updateHUD(){hud.textContent=hudState==='foot'&&pref('clean')?'.ui-apps-overlay,.ui-app-host,.minimap-container-wrapper{visibility:hidden!important}':''}
+ function updateHUD(){hud.textContent=hudState==='foot'&&pref('clean')?'.ui-apps-overlay,.ui-app-host,.minimap-container-wrapper{visibility:hidden!important}':'';window.bngApi.engineLua('if shadetree_workshop then shadetree_workshop.cleanMap119('+(hudState==='foot'&&pref('clean'))+') end')}
+ // The map app sends its place on screen again after a resize.
+ scope.$on('ShadetreeMap119',()=>window.dispatchEvent(new Event('resize')))
  scope.$on('ShadetreeHUD800',(_,v)=>{hudState=v;updateHUD()})
  const levels210=['Guided','Standard','Experienced'],names210=['Apprentice','Shadetree','Experienced']
  const defaults210=()=>{try{const i=Number(localStorage.getItem('shadetree.default210'));return [1,2,3].includes(i)?i:0}catch{return 0}}
@@ -501,7 +503,7 @@ else if(v==='loading'){
   }else if(v==='crew'){
    title='MULTIPLAYER';bg=9;body=friends();foot='Everyone needs the same version of Shadetree &nbsp; / &nbsp; Up to 3 players'
   }else{body=more(v);title=v.toUpperCase()}
-  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.8</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
+  host.innerHTML='<div id="st8" style="isolation:isolate;background:#071213"><div class="image" style="animation-play-state:'+(pref('motion')?'running':'paused')+';background-image:url('+img(bg)+')"></div><div class="fog"></div><div class="wrap"><header><small>ST &nbsp; / &nbsp; 08 &nbsp; &nbsp; '+title+'</small>'+ (v==='title'?'<small>ALPHA &nbsp; 1.1.9</small>':v==='loading'||v==='intro'?'':btn("back","← Back"))+'</header>'+body+'<footer>'+(p.msg?'<div class="err">'+safe(p.msg)+'</div>':'<small>'+foot+'</small>')+'</footer></div></div>'
  }
  function action(k){
   if(k==='launch')return launch()

@@ -140,6 +140,27 @@ function E.allowance(j,id,bookPrice)
  if id=="carb" and carb and carb.receipts093 and e.body then total=total+carb.receipts093(e.body) end
  return math.min(1,total/math.max(1,bookPrice or 1))
 end
+-- What the car's own key does with the parts as they are right now.
+-- dead: no power. click: power, but not enough to crank. crank: turns over
+-- without firing. run: starts, with a share of cylinders missing.
+function E.key119(j,faulty)
+ local e=j.engine090 or empty()
+ if e.off.battery or e.off.bayGround or loose(e,"bayMinus") or loose(e,"bayPlus") or loose(e,"bayEarth") then return "dead",0,0 end
+ local weak=false
+ for _,k in ipairs({"battery","bayGround"}) do
+  local v=e.installed[k]
+  if v and worn(v) or not v and state(j,parts[k].id,faulty) then weak=true end
+ end
+ if weak then return "click",0,0 end
+ if e.off.carb or j.carb080 or loose(e,"bayUnion") then return "crank",0,0 end
+ local out=0
+ for i=1,8 do
+  local k="bayPlug"..i
+  if e.off[k] or e.off["bayBoot"..i] or loose(e,k) or badPlug(j,e,i,faulty) then out=out+1 end
+ end
+ if out>=5 then return "crank",0,0 end
+ return "run",out/8,E.fixed(j,"carb",faulty)==false and 1 or E.fixed(j,"carb",faulty)==nil and state(j,"carb",faulty) and 1 or 0
+end
 function E.closed(j)
  local e=j.engine090
  if not e then return true end
@@ -242,6 +263,19 @@ local function turnBlock(e,k,dir)
 end
 local function showSpecs(S)
  return S and (S.inspect105 or shadetree_learning210 and shadetree_learning210.level(S.data)==1)
+end
+-- Fastener under the aim, for the panel every other bolt uses.
+function E.bolt119(job,k)
+ local e=job.engine090 or empty()
+ local f=fast[k]
+ if not f or e.off[k] or f.owner and e.off[f.owner] then return end
+ local n=e.turns[k] or 3
+ local more
+ if plug(k) and n==0 then more="K   Take plug   /   Scroll up to seat"
+ elseif k=="bayFill" and n==0 then more=E.prompt(job,k)
+ elseif k=="bayDrain" then more=n==0 and "Drain open   /   Scroll up to close" or "Scroll down to drain"
+ elseif k=="bayMinus" then more=(n==0 and "Scroll up" or n==3 and "Scroll down" or "Scroll to turn").."   /   K   Test drop" end
+ return "bay090",k,n,job.ticket and job.ticket.."/"..k or k,more
 end
 function E.prompt(job,k,S)
  local e=job.engine090 or empty()

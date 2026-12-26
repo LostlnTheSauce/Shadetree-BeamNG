@@ -10,8 +10,6 @@ local running=extensions and require("stgBayRunning090") or dofile("mod/lua/comm
 local engine=extensions and require("stgBayEngine090") or dofile("mod/lua/common/stgBayEngine090.lua")
 local freight=extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua")
 M.running090,M.engine090=running,engine
-local carrier=extensions and require("stgCarrier093") or dofile("mod/lua/common/stgCarrier093.lua")
-M.tow093=carrier.position
 local rotation=extensions and require("stgRotation060") or dofile("mod/lua/common/stgRotation060.lua")
 local customers=extensions and require("stgCustomer093") or dofile("mod/lua/common/stgCustomer093.lua")
 local instruments092=extensions and require("stgDiagnosis092") or dofile("mod/lua/common/stgDiagnosis092.lua")
@@ -574,6 +572,48 @@ local function cannotCrank(j)
   if (faulty(profile(j),id) or condition(j,id)==false) and not done(j,id) then return true end
  end
 end
+-- The customer's car is a stock one underneath. Its own key and engine have to
+-- follow the parts in its bay, or a car with no ground cable drives away.
+local keyLua=[[local e=powertrain.getDevice("mainEngine")
+if e and e.activateStarter then
+ local mode,miss,lean="%s",%.3f,%d
+ if not e.start119 then
+  e.start119=e.activateStarter
+  e.activateStarter=function(d,...)
+   if d.mode119=="click" then obj:queueGameEngineLua("if shadetree_service600 then shadetree_service600.click119() end") end
+   if d.mode119=="click" or d.mode119=="dead" then return end
+   return d.start119(d,...)
+  end
+ end
+ local stop=mode=="dead" or mode=="click"
+ e.mode119=mode
+ if stop then if not e.isDisabled then e:disable() end
+ else
+  if e.isDisabled and not e.isBroken then e:enable() end
+  e.outputTorqueState=mode=="crank" and .0001 or lean==1 and .82 or 1
+ end
+ e.fastIgnitionErrorChance=miss
+ e.slowIgnitionErrorChance=lean==1 and .25 or 0
+ if mode=="dead" and electrics.values.ignitionLevel>0 then electrics.setIgnitionLevel(0);electrics.setLightsState(0) end
+end]]
+function M.click119()
+ if shadetree_systems and shadetree_systems.sound then shadetree_systems.sound("relay",.4,1) end
+end
+function M.dead119(S,car,dt)
+ if not car or not S.job then return end
+ local _,_,j=get(S.data)
+ if not j or j.n~=S.job.ticket or not j.live30 then return end
+ local mode,miss,lean=engine.key119(j,function(id) return faulty(profile(j),id) end)
+ if mode~="dead" and mode~="click" and cannotCrank(j) then mode="click" end
+ local healthy=mode=="run" and miss==0 and lean==0
+ local k=car:getID()..":"..mode..":"..miss..":"..lean
+ S.deadTime119=(S.deadTime119 or 0)+(dt or 0)
+ -- Say it again now and then: a vehicle reset revives the engine.
+ if S.dead119~=k and (S.dead119 or not healthy) or not healthy and S.deadTime119>1 then
+  S.dead119,S.deadTime119=k,0
+  car:queueLuaCommand(fmt(keyLua,mode,miss,lean))
+ end
+end
 function ready(j)
  local ok,why=assembled(j)
  if not ok then return false,why end
@@ -609,7 +649,6 @@ function M.current(d)
   if s and s.seen then r.checked[#r.checked+1]=id end
  end
  customers.decorate(c,j,r)
- r.trailer093=j.trailer093
  r.ready=(ready(j))
  r.onRig=onRig(d)
  if j.live30 then live.decorate(r,c,b,j) end
@@ -756,11 +795,6 @@ end
 function live.guide(job,title,targets)
  local card={title=title,objective=job.fault,tip=job.advice}
  local point=targets[job.first]
- if job.onDeck093 then
-  card.objective=job.fault
-  card.tip="E at the driver's window to unload in Bay 2."
-  return card,targets.bayStart
- end
  if job.task then
   card.objective=job.where.."   /   "..location(job.op[1])
   if job.axle370 then card.objective=location370(job.task,job.phase,job.op[1]).."   /   "..COMP[job.task].part end
@@ -810,9 +844,24 @@ function live.guide(job,title,targets)
  end
  return card,point
 end
+-- Customer hardware on the same panel as every other bolt.
+function M.panel119(job,k,S)
+ local tools=shadetree_tools1000
+ if not (job and job.live30 and job.physical090 and tools and tools.feedback111) or S.inspect105 or S.bayTest30 then return end
+ local kind,id,n,key,more
+ if engine.handles(k) then kind,id,n,key,more=engine.bolt119(job,k)
+ elseif running.handles(k) then kind,id,n,key,more=running.bolt119(job,k,S) end
+ local spec=kind and tools.spec(kind,id)
+ if not spec then return end
+ local fit,advice=tools.feedback111(S,kind,id,n)
+ local turned,dir=0
+ if tools.progress then turned,dir=tools.progress(S.data,kind,key) end
+ S.contact111=fit
+ return spec.label.."   "..n.."/3"..(turned>0 and (dir>0 and "   +" or "   -") or ""),
+  advice or more or (n==3 and "Scroll down   Loosen" or n==0 and "Scroll up   Tighten" or "Up tighten   /   Down loosen")
+end
 function M.prompt30(job,k,S)
  local name=job.name.."   /   "..location370(job.task,job.phase,k)
- if job.onDeck093 then return name,"K   Unload in Bay 2" end
  if k=="bayStart" and S and S.bayTest30 and S.bayTest30.diagnose then return name,"K   Stop engine" end
  if job.ready and job.onRig then return name,lowerMessage end
  if job.ready and job.request093 and k=="bayStart" then return name,"Work verified   /   Laptop > Service bay > Request approval" end
@@ -891,7 +940,6 @@ local function recordTest(d,c,j,id)
  end
  if bounce(id) and onRig(d) then return false,"Put the weight on the wheels to test rebound." end
  local complete=assembled(j)
- j.trailer093=nil
  s=s or {step=0,seen=true}
  j.state[id],j.last=s,id
  if T.axle and complete then s.after370=true end
@@ -913,7 +961,7 @@ end
 -- A handheld test leaves the same reading and proof as a walk-up
 -- check. Never synthesize an E press at an unbolted component.
 function M.note093(S,id)
- if not (S and S.data and S.job and S.diagnosis) or S.towIn093 then return false end
+ if not (S and S.data and S.job and S.diagnosis) then return false end
  local c,_,j=get(S.data)
  local tool=S.diagnosis
  if not j or not physical(j) or j.n~=S.job.ticket or tool.customer092~=j.n or tool.engine092~=S.data
@@ -938,17 +986,13 @@ function M.touch30(d,k,delta,tool,S)
  if j.task then return work(d,j,k,delta,tool,S) end
  local function fault(id) return faulty(profile(j),id) end
  if S and (S.data~=d or not S.job or S.job.ticket~=j.n) then return false,"Check the current ticket" end
- if S and S.towIn093 then
-  if delta~=0 then return false,"E   Unload in Bay 2" end
-  return carrier.unload(S,j)
- end
  if k~="bayStart" then
   local isEngine=engine.handles(k)
   local op=isEngine and engine or running
   if op.handles(k) then
    local ok,msg=op.action(d,S,j,k,delta,tool,fault)
    if ok~=nil then
-    if ok then changed(j);j.trailer093=nil end
+    if ok then changed(j) end
     return ok,msg
    end
    if isEngine then k=engine.test(k) end
@@ -958,7 +1002,14 @@ function M.touch30(d,k,delta,tool,S)
   if delta~=0 then return false,"E   Verify at the driver's window" end
   if j.proof then return true,"Test passed. Laptop > Service bay > Hand back" end
   local together,open=whole(j)
-  if not together then return false,open end
+  if not together then
+   -- The key answers the way a real one does. Finding the reason is the job.
+   local mode=engine.key119(j,fault)
+   if mode=="dead" then return true,"Nothing at the key. No lights." end
+   if mode=="click" then return true,"One click. Starter won't turn.","stall" end
+   if mode=="crank" then return true,"Cranking. Listen for it to catch.","start" end
+   return false,open
+  end
   local left=nextClue(j)
   if left then
    j.last=nil
@@ -1032,12 +1083,9 @@ function M.guide(job,targets,eye,S,forward)
  if not center then return end
  local v=center-eye
  local distance=v:length()
- if distance>(job.onDeck093 and 16 or 5.4) then return end
- -- At the garage door prefer the job in view. A carrier behind the
- -- player's back shouldn't take over the stand or project engine card.
- if distance>5.4 and forward and v:dot(forward)<distance*.76 then return end
- if S and S.mount and distance>2.8 and not job.onDeck093 and (S.mount-eye):length()<2.1 then return end
- local title=(job.onDeck093 and "Carrier   /   " or "Bay 2   /   ")..job.name
+ if distance>5.4 then return end
+ if S and S.mount and distance>2.8 and (S.mount-eye):length()<2.1 then return end
+ local title="Bay 2   /   "..job.name
  if S and S.bayTest30 and S.bayTest30.ticket==job.ticket and S.bayTest30.diagnose then
   return {title=title,objective="Compare idle with the headlights on and off.",
     tip="The lights cycle during this test. E at the driver's window stops the engine."}
@@ -1064,6 +1112,7 @@ end
 
 local function accept(d,c,b,o)
  if c.job then return false,"Bay 2 is taken. Hand back the car first." end
+ if shadetree_workshop and shadetree_workshop.bayBlocked119 and shadetree_workshop.bayBlocked119() then return false,"Something is parked in Bay 2. Move it first." end
  local T,w=JOBS[o.tpl],CUSTOMERS[o.cust]
  local q,x=estimate(T,RATE[level(b)+1])
  c.job={n=o.n,cust=o.cust,tpl=o.tpl,voice060=o.voice060,t=now(),quote=q,extra=x,tip=tipOf(q,c.customers[o.cust]),paid=b.economy==true,spent=0,state={},live30=true}
@@ -1074,11 +1123,9 @@ local function accept(d,c,b,o)
   c.job.tip=0
   if o.price093 then c.job.quote=math.min(c.job.quote,o.price093) end
  end
- if o.tpl==6 or o.tpl==11 then c.job.trailer093=true end
  drop(c.offers,o)
  journal(b,"Service   /   "..w[1],stamp().."    /    Bay 2",
   w[2].." in bay 2. "..(c.job.paid and ("Estimate "..(range(o.tpl,c.job.rate30) or "$"..q).." at hand-back.") or "Sandbox work order, no charge."))
- if c.job.trailer093 then return true,w[1].."'s car won't start, so it came on a trailer. It's outside the bay door. Press E at the driver's window to unload it into Bay 2." end
  return true,fmt("%s's %s is in bay 2. \"%s\" Walk over to the car marked BAY 2 and check it by hand.",w[1],w[2],complaint(o))
 end
 local function bonuses(d,b,j,T)
@@ -1245,7 +1292,6 @@ local function bay(d,c,b,add)
    if credit>0 then lines[#lines+1]=fmt("Parts below estimate   /   -$%d on invoice",credit) end
    if (c.advance090 or 0)>0 then lines[#lines+1]=fmt("Shop advance $%d outstanding. $%d comes out of this invoice.",c.advance090,recovery) end
   end
-  if j.trailer093 then lines[#lines+1]="Came on a trailer. If Bay 2 is empty, unload it outside the bay door." end
   if j.rpm30 then lines[#lines+1]=j.rpm30>0 and ("Starter released   /   "..j.rpm30.." RPM") or "Backup test   /   simulated" end
   for _,id in ipairs(j.live30 and liveOrder or ORDER) do
    local s,p=j.state[id],COMP[id]
@@ -1284,7 +1330,9 @@ local function bay(d,c,b,add)
    elseif j.approved093==true then lines[#lines+1]="Approved   /   "..COMP[T.hidden].label.."   +$"..j.extra
    elseif j.approved093==false then lines[#lines+1]="Declined   /   "..COMP[T.hidden].label.."   /   Do not bill" end
   elseif unchecked>0 then lines[#lines+1]=fmt("%d of %d points not checked. A missed fault can cost 3 reputation.",unchecked,#ORDER) end
+  -- The complaint is on the ticket. Where to look first is for apprentices.
   local _,clue=direction(T)
+  local guided=shadetree_story800 and shadetree_story800.guided119 and shadetree_story800.guided119()
   if j.live30 and not ok and not j.task and not assembled(j) then
    local together,reason=whole(j)
    why=together and "Diagnosis and repair" or reason
@@ -1292,7 +1340,7 @@ local function bay(d,c,b,add)
   end
   local lower=ok and onRig(d)
   add({work511={name=w[1],say=complaint(j),ready=ok and not lower},name=fmt("Bay 2   /   %s   /   %s",w[1],w[2]),spec=lower and "Repair verified   /   Lower car" or ok and "Ready to hand back" or "In the bay   /   "..why,
-   tip=lower and lowerMessage or ok and (j.paid and fmt("Hand back to collect $%d after any shop advance.",net) or "Hand back to finish this sandbox job.") or complaint(j).."   "..clue,action="Hand back",lines=lines},function() return handback(d,c,b) end)
+   tip=lower and lowerMessage or ok and (j.paid and fmt("Hand back to collect $%d after any shop advance.",net) or "Hand back to finish this sandbox job.") or guided and clue or "Find it, fix it and check it at the car. Then hand it back.",action="Hand back",lines=lines},function() return handback(d,c,b) end)
   -- Ask only after a test exposed the concern. No retroactive
   -- authorization and no menu that highlights the fault on arrival.
   if j.budget093 and T.hidden and j.state[T.hidden] and not done(j,T.hidden) and j.approved093==nil then
@@ -1487,6 +1535,7 @@ local function validJob(j)
  if j.budget093~=nil and not int(j.budget093,0,1000) then return false end
  if j.approved093~=nil and (type(j.approved093)~="boolean" or not j.budget093 or not profile(j).hidden
    or not j.state[profile(j).hidden] or j.approved093~=(j.extra<=j.budget093)) then return false end
+ -- Cars that would not start used to wait on a trailer. Older saves still say so.
  if j.trailer093~=nil and (j.trailer093~=true or j.tpl~=6 and j.tpl~=11) then return false end
  if j.drive093~=nil and j.drive093~="split" and (j.drive093~="outer" or not oldDrive[j.tpl]) then return false end
  if (j.engine090~=nil or j.running090~=nil) and not physical(j) then return false end

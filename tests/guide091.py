@@ -204,14 +204,6 @@ local eye=S.coachTargets.carb or S.coachTargets.bayCleaner or S.coachTargets.bay
 local raw,point=B.guide(S.job,S.coachTargets,eye)
 local shownCard,shownPoint=G.service(raw,point,S.job)
 assert(shownCard.objective==S.job.fault and shownPoint==nil,"template "..template.." marks the fault")
-if S.job.trailer093 then
- S.job.onDeck093=true
- local far=eye-vec3(0,9,0)
- assert(not B.guide(S.job,S.coachTargets,far,S,vec3(0,-1,0)))
- local card,point=B.guide(S.job,S.coachTargets,far,S,vec3(0,1,0))
- assert(has(card,"unload") and point==S.coachTargets.bayStart)
- S.job.onDeck093=nil
-end
 S.mount=eye+vec3(0,4,0)
 assert(not B.guide(S.job,S.coachTargets,S.mount,S))
 S.mount=nil

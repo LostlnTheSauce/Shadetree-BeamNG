@@ -124,7 +124,6 @@ end
 function M.use(S,k,v)
  local m=S.diagnosis
  stale(S,m)
- if customer(k) and S.towIn093 then loose(m);return false,"Unload the car at the driver's window" end
  if m.tool=="meter" and points[k] then
   if m.black092 and customer(k)~=customer(m.black092) then loose(m) end
   pin(m,S)
@@ -218,7 +217,7 @@ function M.tick(S,dt,v)
  if note and m.tool=="meter" and m.black092 and m.red092 and not m.checked092 and (S.bayRPM091 or 0)>0 and S.bayRPM091<450 then
   local other=m.black092=="bayMinus" and m.red092 or m.red092=="bayMinus" and m.black092
   local key=other=="bayPlus" and "battery" or other=="bayEarth" and "ground"
-  if key and not S.towIn093 and voltage(S,other,v) then note(S,key);m.checked092=true end
+  if key and voltage(S,other,v) then note(S,key);m.checked092=true end
  end
  if m.pulse092 then m.pulse092=max(0,m.pulse092-dt) end
  if m.bayPsi092 then
@@ -228,7 +227,7 @@ function M.tick(S,dt,v)
   if e.off.bayLower or e.off.bayHose or (e.turns.bayDrain or 3)<3 or (e.turns.bayLower or 3)<3 or (e.turns.bayHose or 3)<3 then loss=loss+1.8 end
   m.bayPsi092=max(0,m.bayPsi092-dt*loss*(.36+.14*m.bayPsi092))
   m.hold092=(m.hold092 or 0)+dt
-  if note and not m.checked092 and not S.towIn093 and (m.bayPeak092>=11.5 and m.hold092>=1.99999 or m.bayPeak092-m.bayPsi092>1) then
+  if note and not m.checked092 and (m.bayPeak092>=11.5 and m.hold092>=1.99999 or m.bayPeak092-m.bayPsi092>1) then
    note(S,"radiator")
    m.checked092=true
   end
@@ -323,7 +322,7 @@ function M.layout(S,t,at,tool,q,place,v)
   if tool=="meter" then
    if installed or stand(S) then t.block092=at(.19,.239,-.108) end
    if S.data.aux and S.data.aux.fitted.alt==0 then t.charge=nil end
-   if S.job and not S.towIn093 and S.job.engine090 and not S.job.engine090.off.battery then
+   if S.job and S.job.engine090 and not S.job.engine090.off.battery then
     local pins=S.bayPins092 or bay
     t.bayPlus,t.bayMinus,t.bayEarth,t.bayAlt=pins.bayPlus,pins.bayMinus,pins.bayEarth,pins.bayAlt
     if customer(m.black092) and m.red092 and S.coachTargets then t.bayStart=S.coachTargets.bayStart end
@@ -335,7 +334,7 @@ function M.layout(S,t,at,tool,q,place,v)
     t.trigger092=at(.180,-.163,-.329)
    end
   end
- elseif tool=="coolGauge" then t.bayFill=not S.towIn093 and bay.bayFill or nil
+ elseif tool=="coolGauge" then t.bayFill=bay.bayFill or nil
  elseif tool=="dial092" and shadetree_running600 and shadetree_chassis and S.data.business and S.data.business.car500 then
   local hubs=S.under and S.frontHubs080 or shadetree_chassis.hubs(S)
   for i=1,4 do

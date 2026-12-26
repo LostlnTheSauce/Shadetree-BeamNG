@@ -12,14 +12,34 @@ end
 -- Real parts, boxed like any order. Loose engine parts or a top end spare.
 local prizes={
  [19]={"Street 268 camshaft",parts=function() return {{k="cam",sku=3}} end},
- [20]={"Four-barrel and dual plane intake",spares={{"quad","Four-barrel"},{"dual","Dual plane"}}},
+ -- Every garage starts with the shop 4V and its dual plane, so Jimmy puts up
+ -- better ones. Catalog entries, first one not bought yet.
+ [20]={"Tri-County 600 vacuum and Canyon Air-Gap Dual",inlet={{"quad","c",{3,4,2}},{"dual","i",{3,2,4}}}},
  [21]={"Street alloy heads",parts=function() return heads(7) end},
  [22]={"Street / Strip camshaft",parts=function() return {{k="cam",sku=4}} end},
  [23]={"Competition alloy heads",parts=function() return heads(8) end},
  [24]={"Competition camshaft",parts=function() return {{k="cam",sku=5}} end},
  [25]={"Forged 383 rotating kit",parts=function() return kit(4,5,9) end}
 }
-function M.prize(i) return prizes[i] and prizes[i][1] end
+local function inlet(d,p)
+ local C=shadetree_catalog900
+ local own=d and d.catalog900 and d.catalog900.owned or {}
+ local out,title={},{}
+ for n,s in ipairs(p.inlet) do
+  local id=s[3][1]
+  for _,i in ipairs(s[3]) do if not own[s[2]..i] then id=i;break end end
+  local part=(s[1]=="quad" and C.carbs or C.intakes)[id]
+  out[n]={k=s[1],id=id,token=s[2]..id,name=part[1],model=s[1]=="dual" and "inlet900"..id or part[5]=="vacuum" and "vac900" or "quad"}
+  title[n]=part[1]
+ end
+ return out,table.concat(title," and ")
+end
+function M.prize(i,d)
+ local p=prizes[i]
+ if not p then return end
+ if p.inlet and d and shadetree_catalog900 then local _,name=inlet(d,p);return name end
+ return p[1]
+end
 local function copy(t)
  if type(t)~="table" then return t end
  local u={};for k,v in pairs(t) do u[k]=copy(v) end
@@ -27,23 +47,30 @@ local function copy(t)
 end
 -- Everything an order can touch, so a failed save leaves no free part behind.
 function M.hold(d)
- local a,b,c=copy(d.delivery170),copy(d.carry1000),d.business.time600~=nil and copy(d.business.time600) or nil
- return function() d.delivery170,d.carry1000,d.business.time600=a,b,c end
+ local a,b,c,e=copy(d.delivery170),copy(d.carry1000),d.business.time600~=nil and copy(d.business.time600) or nil,copy(d.catalog900)
+ return function() d.delivery170,d.carry1000,d.business.time600,d.catalog900=a,b,c,e end
 end
 function M.pay(d,i)
  local p=prizes[i]
  local carry,bay=shadetree_carry1000,shadetree_bay1000
  if not p or not carry or not bay or not shadetree_delivery170 or not d.bay1000 then return false end
+ if p.inlet and not shadetree_catalog900 then return false end
  if d.delivery170 and #d.delivery170.orders>=98 then return false end
  if p.parts then
   local ok=carry.ship090(d,p[1],p.parts())
   return ok and p[1] or false
  end
  local undo=M.hold(d)
- for _,s in ipairs(p.spares) do
-  if not bay.deliver120(d,s[1],s[1],s[2],1) then undo();return false end
+ local list,name=inlet(d,p)
+ for _,s in ipairs(list) do
+  if not bay.deliver120(d,s.k,s.model,s.name,s.id) then undo();return false end
+  -- Same record a bought one gets.
+  local c=d.catalog900 or shadetree_catalog900.new()
+  c.issued090=c.issued090 or {}
+  c.owned[s.token],c.issued090[s.token]=true,true
+  d.catalog900=c
  end
- return p[1]
+ return name
 end
 -- book: Wes score, others: per driver record, rivals: racing.lua's roster.
 -- The first driver not beaten yet whose class this car fits. If it fits none
@@ -63,7 +90,7 @@ function M.next(d,wins,rivals,events,class)
  local i=pick or closed[1]
  local fee=cash and events[i][2] or 0
  return {id=i,name=rivals[i][1],car=cars[i],target=rivals[i][3],line=rivals[i][6],fee=fee,purse=cash and (i==19 and 175 or events[i][3]) or 0,
-  prize=cash and prizes[i][1] or nil,left=left,rule=not pick and closed[2] or nil,short=cash and cash<fee or nil}
+  prize=cash and M.prize(i,d) or nil,left=left,rule=not pick and closed[2] or nil,short=cash and cash<fee or nil}
 end
 -- What the slip says about the time you are chasing. No hint about why.
 function M.gap(t,r)

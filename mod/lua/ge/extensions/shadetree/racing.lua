@@ -664,6 +664,10 @@ local function emit(p)
  display=p
  guihooks.trigger("ShadetreeRace500",p or false)
 end
+-- The result card reaches down over the map.
+function M.card119()
+ return type(display)=="table" and display.kind=="drag" and (display.result or display.waiting) and true or false
+end
 local function remove(k)
  if not objects[k] then return end
  local obj=scenetree.findObjectById(objects[k])

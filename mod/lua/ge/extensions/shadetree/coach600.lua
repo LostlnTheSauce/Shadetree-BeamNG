@@ -1042,7 +1042,6 @@ function M.park(v,d)
  if issue and shadetree_undercar.hideBare then shadetree_undercar.hideBare(parked,v) end
 end
 function M.stop(S,v)
- if shadetree_service600 and shadetree_service600.tow093 then shadetree_service600.tow093(S,nil) end
  if native350 then native350.clear(S) end
  restore(S,v)
  drop(S,"bayCar");drop(S,"parkCar")
@@ -1117,7 +1116,6 @@ local function park(S,k,body)
   if body.panels.interior==0 then pc.parts.barstow_interior="barstow_interior" end
   if body.panels.trunk==0 or body.panels.grille==0 then pc.parts.barstow_lettering="" end
  elseif k=="bayCar" then
-  if shadetree_service600.tow093 then p=shadetree_service600.tow093(S,nil,p,S.rot) or p end
   pc.parts.barstow_hood=""
   pc.parts.barstow_mod="stg400_installed"
   S.bayVisual=nil
@@ -1741,7 +1739,7 @@ local function signpost(S,car)
  local p=car:getPosition()
  local far=(p-core_camera.getPosition()):length()
  if far<4 or far>60 then return end
- debugDrawer:drawTextAdvanced(p+vec3(0,0,1.9),string.format((S.towIn093 and "CARRIER" or "BAY 2").."   /   %s   /   %s   /   %d m",S.job.name,
+ debugDrawer:drawTextAdvanced(p+vec3(0,0,1.9),string.format("BAY 2   /   %s   /   %s   /   %d m",S.job.name,
   S.job.ready and (S.job.onRig and "Lower car" or "Ready to hand back") or S.job.vehicle,math.floor(far)),ColorF(1,.89,.52,1),true,false,ColorI(12,18,24,210))
 end
 function M.position(S,v,spawn,move)
@@ -1860,7 +1858,7 @@ function M.position(S,v,spawn,move)
    end
   end
  end
- if shadetree_service600.tow093 then shadetree_service600.tow093(S,cornerCar or S.bayCar and scenetree.findObjectById(S.bayCar)) end
+ if shadetree_service600.dead119 then shadetree_service600.dead119(S,cornerCar or S.bayCar and scenetree.findObjectById(S.bayCar),.02) end
  if S.job and S.job.physical090 or S.bayEngineDraw090 then
   M.engine090.project(S,spawn,move,customerPose,customerOrigin,t)
  end
@@ -1880,6 +1878,17 @@ function M.position(S,v,spawn,move)
   brake.project(S,spawn,move,car,cornerHubs,cornerQ,t)
  end
 end
+-- Bouncing a corner is done from outside, at the arch. Its point sits behind
+-- the inner fender, so it must not answer for things under the hood.
+local function reach119(t,k,e)
+ local p,s=k:match("^(shock)(F[LR])$")
+ if not p then p,s=k:match("^(damp)(F[LR])$") end
+ local other=p and t[p..s:sub(1,1)..(s:sub(2)=="L" and "R" or "L")]
+ if not other then return true end
+ local out=t[k]-other
+ return (e-t[k]):dot(out:normalized())>-.25
+end
+M.reach119=reach119
 local function target(S,e,f)
  local t=S.coachTargets or {}
  S.bayLug080=nil
@@ -1905,7 +1914,7 @@ local function target(S,e,f)
   if engine then return engine end
   -- Exclude the diagnostic points from the large panel and wheel radii.
   local rest={}
-  for k,p in pairs(t) do if not S.bayEngineTargets090[k] then rest[k]=p end end
+  for k,p in pairs(t) do if not S.bayEngineTargets090[k] and reach119(t,k,e) then rest[k]=p end end
   t=rest
  end
  local hit=shadetree_service.aim(S,e,f,t,.065)
@@ -2437,10 +2446,17 @@ function M.draw(S,dt)
  elseif k=="bench" then msg=bench[a.prep+1][2]
  elseif points[k] then
   title,msg=bayPrompt(S.job,k,S)
+  -- The part is what matters here. The car already carries its owner's name.
+  local who=S.job and S.job.name and S.job.name.."   /   "
+  if who and title:sub(1,#who)==who then title=title:sub(#who+1) end
+  if shadetree_service600.panel119 then
+   local bolt,advice=shadetree_service600.panel119(S.job,k,S)
+   if bolt then title,msg=bolt,advice end
+  end
   if S.bayLugs080 and S.job and k==S.job.task then msg=shadetree_service600.brake080.lugHint(S) or msg end
   local wheel=({FL=1,FR=2,RL=3,RR=4})[k:sub(-2)]
   local jack=shadetree_chassis and shadetree_chassis.jack350
-  if wheel and jack and jack.customerSupported and jack.customerSupported(S,wheel) then
+  if wheel and jack and jack.customerSupported and jack.customerSupported(S,wheel) and not S.contact111 then
    title=title.."   /   Raised"
   elseif S.job and S.job.brake080 then
    msg=shadetree_service600.brake080.block(S,k,S.job.op) or msg

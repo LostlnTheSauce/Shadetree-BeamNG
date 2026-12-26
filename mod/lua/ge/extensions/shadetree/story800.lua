@@ -552,6 +552,7 @@ end
 -- the notebook card enabled. The reticle and actual hit tests are unchanged.
 local mark,markers
 function M.hints150(on) markers=on==true end
+function M.guided119() return markers==true end
 local function drawMark()
  if not markers or not mark or not debugDrawer then return end
  local eye=core_camera.getPosition()
@@ -625,7 +626,7 @@ function M.onUpdate(dt)
  if part and not (ours and s.job and s.job.task) then mark=nil;return show(part) end
  if eye and not own and not s.primary1000 and shadetree_service600 and shadetree_service600.guide and customer.fresh(s) then
   local card,point=shadetree_service600.guide(s.job,s.coachTargets,eye,s,core_camera.getForward and core_camera.getForward())
-  if not s.job.onDeck093 then card,point=customer.service(card,point,s.job) end
+  card,point=customer.service(card,point,s.job)
   if card then mark=point;return show(card) end
  end
  if part then mark=nil;return show(part) end

@@ -2953,7 +2953,7 @@ function M.computer(action,n)
  a.learn210=lessons and (a.app==0 or a.app==63) and lessons.payload(d,S) or nil
  a.work511=a.app==0 and not S.truck700 and shadetree_desk500.work511 and shadetree_desk500.work511(S.primary1000 or d,S.primary1000 and d) or nil
  if a.work511 and a.work511.service then
-  a.work511.service.where=S.towIn093 and "On a trailer outside the bay door" or S.bayCar and S.bayCar~=S.id and "In Bay 2" or nil
+  a.work511.service.where=S.bayCar and S.bayCar~=S.id and "In Bay 2" or nil
  end
  a.fuel210=nil
  if not S.truck700 and shadetree_fuel210 and (a.app==0 or a.app==63) then
@@ -3336,10 +3336,46 @@ local function station800()
  -- only while the engine hangs over it.
  if not (S.data.service and S.data.service.stage=="hoist") and grille901(vehicle()) and shadetree_coach600.hood(S.data)~=0 then return 801,"HOOD",M.raisedHood180(vehicle()) and "Close hood" or "Release both latches" end
 end
+-- A mode left switched on with nothing in hand must never leave the lift
+-- buttons dead. Drop it, and log which one it was.
+local logged119
+local quiet119=0
+function M.freeLift119()
+ if not S or S.under or not S.rear1000 or not S.centre or S.test806 or S.live062 or S.lifting or not gameplay_walk.isWalking() then return end
+ local U=shadetree_undercar
+ if not U or not U.postAt119 or not U.postAt119(S,core_camera.getPosition(),core_camera.getForward()) then return end
+ local left={}
+ local function drop(k,stale)
+  if S[k] and stale then left[#left+1]=k;S[k]=nil end
+ end
+ local items=S.data.bay1000 and S.data.bay1000.items or {}
+ drop("hold",true)
+ drop("maintenance",type(S.maintenance)~="table" or not (S.maintenance.held or S.maintenance.pouring))
+ drop("coach",type(S.coach)~="table" or not S.coach.held)
+ drop("diagnosis",type(S.diagnosis)~="table" or S.diagnosis.physical and not S.diagnosis.tool)
+ drop("grip10",not items[S.grip10])
+ if #left>0 then logmsg("Lift freed from "..table.concat(left," ")) end
+end
+-- Aimed at the buttons with no prompt at all: note what is holding it, once.
+function M.quietLift119()
+ if not S or not S.centre or not gameplay_walk.isWalking() then return end
+ local U=shadetree_undercar
+ if not U or not U.postAt119 or not U.postAt119(S,core_camera.getPosition(),core_camera.getForward()) then logged119=nil;return end
+ local on={}
+ for _,k in ipairs({"hold","orbit","measure","maintenance","coach","diagnosis","grip10","hand","carry","spray","bench900","timingLight",
+  "tools","computer","supplies","chest095","tripod070","lifting","settling","under","transfer","truck700","fluids1000"}) do
+  local v=S[k]
+  if k=="fluids1000" then v=v and v.held end
+  if v then on[#on+1]=k end
+ end
+ local text=table.concat(on," ")..(panel and " panel" or "")
+ if logged119~=text then logged119=text;logmsg("Lift buttons quiet / "..text) end
+end
 -- All realtime input paths and the HUD use this same priority. Re-pick
 -- on key down so moving the crosshair never acts on last frame's part.
 function M.focus240()
  if not S then return end
+ M.freeLift119()
  -- Do not enable the general workshop picker while the motor is under test.
  -- A physical probe can still be taken or used at its own connection.
  if S.test806 or S.live062 then
@@ -4207,6 +4243,8 @@ local function tick(dt,dtSim)
   end
   M.place410(S,v,dt,dtSim or dt)
   if S.tools and (panel or not gameplay_walk.isWalking()) then closeTools() end
+  quiet119=hint and 0 or quiet119+dt
+  if quiet119>1 then quiet119=0;M.quietLift119() end
   if panel or S.tools then return end
   if shadetree_world700 and shadetree_world700.tick(S,dt,spawnProp,move) then return end
   if not gameplay_walk.isWalking() then
@@ -4522,7 +4560,30 @@ function M.switchScenario(i)
  return true
 end
 
-M.onUpdate=tick
+-- The engine paints the map over every page, so hiding its element does
+-- nothing. Switch the map itself off behind the laptop, a race result, and on
+-- foot with the clean HUD. The page asks for it back when the last one closes.
+function M.bayBlocked119()
+ if not S or not S.centre or not activeVehiclesIterator then return false end
+ local p=S.centre+S.rot*shadetree_coach600.parkingPoint(S.loft130,"bayCar")
+ for _,v in activeVehiclesIterator() do
+  local q=v:getPosition()-p
+  if v:getID()~=S.bayCar and math.abs(q.z)<2 and q:length()<3 then return true end
+ end
+ return false
+end
+local mapOff119,cleanFoot119=false,false
+function M.cleanMap119(on) cleanFoot119=on==true end
+function M.map119()
+ local r=shadetree_racing
+ local off=S~=nil and S.computer~=nil or cleanFoot119 or r~=nil and r.card119~=nil and r.card119()
+ if off then
+  local map=ui_apps_minimap_minimap
+  if map and map.onUpdate and map.hide then map.hide() end
+ elseif mapOff119 then guihooks.trigger("ShadetreeMap119",true) end
+ mapOff119=off and true or false
+end
+M.onUpdate=function(...) M.map119();return tick(...) end
 -- core_camera finalizes walking, lean, and FOV in onPreRender. Sample that
 -- pose once per rendered frame so the held tool never trails the previous view.
 function M.onPreRender(dtReal)

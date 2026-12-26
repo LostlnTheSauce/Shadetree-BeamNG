@@ -283,3 +283,7 @@ deck118.py
 head118.py
 intake118.py
 menu118.py
+dead119.py
+lift119.py
+map119.py
+shock119.py

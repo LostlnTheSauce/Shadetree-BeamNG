@@ -223,6 +223,13 @@ local function hint(c,h,inspect)
  end
  if names[k] then return fitted(c,k) and "K   Take "..names[k] or "Bring "..names[k] end
 end
+function M.bolt119(job,k,S)
+ local h=S and S.hitRunning090
+ if not h or h.key~=k or not h.bolt then return end
+ local id=threaded(h)
+ local n=tonumber(digits(at(job,sideOf(k)),h.bolt):sub(h.n,h.n))
+ return "under",id,n,"bay090_"..tostring(job.ticket).."_"..id.."_"..h.n
+end
 function M.prompt(job,k,S)
  local h=S and S.hitRunning090
  if not h or h.key~=k then return end

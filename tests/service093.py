@@ -140,7 +140,7 @@ local function book(n)
  refresh()
 end
 book(6)
-assert(S.job.trailer093)
+assert(S.job and not c.job.trailer093)
 local first,id=S.job.odometer093,S.job.id093
 act("battery")
 local cell=fit("battery","battery",4)

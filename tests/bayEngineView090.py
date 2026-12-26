@@ -133,6 +133,10 @@ assert(d.fluid057.pool.c==original and d.fluid057.pool.q==0)
 assert(#b.basin070.spills==1 and flow.stain.q095==original/100 and not S.ready1000)
 local _,hintDrain=B.prompt30(S.job,"bayDrain",S)
 assert(hintDrain:find("Scroll up to close"))
+do
+ local name,text=B.panel119(S.job,"bayDrain",S)
+ assert(name=="Radiator drain   0/3" and S.contact111 and #text>0,tostring(name).." / "..tostring(text));S.contact111=nil
+end
 assert(oldOil==d.bottom.oil and oldCoolant==d.bottom.coolant)
 assert(S.fluids1000 and S.fluids1000.drip057 and S.fluids1000.drip057.customer)
 """)

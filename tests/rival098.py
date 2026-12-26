@@ -41,10 +41,22 @@ local V=dofile("mod/lua/common/stgRival098.lua")
 d.bay1000=d.bay1000 or shadetree_bay1000.bag120(d)
 for i=19,25 do
  local undo=V.hold(d);local had=d.delivery170 and #d.delivery170.orders or 0
- local got=V.pay(d,i);assert(got==V.prize(i) and got,"no prize "..i)
+ local said=V.prize(i,d);local got=V.pay(d,i);assert(got==said and got,"no prize "..i)
  assert(#d.delivery170.orders>had and shadetree_delivery170.valid(d) and shadetree_carry1000.check(d) and A.valid(d),"bad parcel "..i)
  undo();assert((d.delivery170 and #d.delivery170.orders or 0)==had and shadetree_delivery170.valid(d) and A.valid(d),"not undone "..i)
  assert(V.pay(d,i))
+end
+-- Jimmy never pays with the shop 4V and dual plane every garage starts with,
+-- and skips one already bought. A failed save takes the record back too.
+do
+ local C9=shadetree_catalog900
+ local e=assert(C.build(10));e.bay1000=e.bay1000 or shadetree_bay1000.bag120(e)
+ assert(V.prize(20,e)=="Tri-County 600 vacuum and Canyon Air-Gap Dual",V.prize(20,e))
+ local undo=V.hold(e);assert(V.pay(e,20) and C9.valid(e) and e.catalog900.owned.c3 and e.catalog900.owned.i3)
+ for _,o in ipairs(e.delivery170.orders) do for _,p in ipairs(o.pieces) do assert(p.item.info.variant>1 and p.item.info.paid090,"shop part") end end
+ undo();assert(e.catalog900==nil and A.valid(e))
+ e.catalog900=C9.new();e.catalog900.owned.i3=true
+ assert(V.prize(20,e)=="Tri-County 600 vacuum and Canyon Street Dual",V.prize(20,e))
 end
 print("prizes boxed:",#d.delivery170.orders)
 assert(V.gap({valid=true,quarter=15.84},{name="Wes",target=15}):find("0.84 s away"))

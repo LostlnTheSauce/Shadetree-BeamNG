@@ -52,6 +52,9 @@ end
 local function prompt(k)
  tick()
  local e,f=look(assert(S.coachTargets[k],"missing "..k))
+ -- A front corner is bounced from outside, at the arch.
+ local pair=k:match("^shockF") and S.coachTargets["shockF"..(k:sub(-1)=="L" and "R" or "L")] or k:match("^dampF") and S.coachTargets["dampF"..(k:sub(-1)=="L" and "R" or "L")]
+ if pair then local at=S.coachTargets[k];local out=(at-pair):normalized();e=at+out*.55+vec3(0,0,.8);f=(at-e):normalized() end
  assert(C.walkup240(S,e,f)==k,k.." not reachable without body tools")
  C.draw(S,0)
  return hint,e,f
@@ -90,7 +93,7 @@ assert(C.parkingPoint(false,"bayCar").x==14.95 and C.parkingPoint(false,"parkCar
 -- Every point is reachable by walking up, and the sign clears at the car.
 for _,k in ipairs(B.COMPONENTS) do
  assert(prompt(k):find("K   Inspect",1,true),hint)
- assert(title:find("Ray Ochoa",1,true))
+ assert(#title>0 and not title:find("Ray Ochoa",1,true),"the part comes first, not its owner")
 end
 tick()
 assert(not sign)

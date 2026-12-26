@@ -830,6 +830,7 @@ end
 -- Older bays also open chassis work from the tool menu, so only the walk-up
 -- garage may treat aim at the buttons as a request to raise the car.
 local function direct290(S) return S.rear1000 and S.loft130 end
+M.postAt119=postAt
 local function boardAt(S,eye,f)
  return S.board160 and shadetree_service.aim(S,eye,f,S.board160,.155)
 end

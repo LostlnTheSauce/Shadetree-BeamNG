@@ -1077,7 +1077,7 @@ function hub210(p){
   release512() // Replacing the focused input may skip blur.
   // The game's own map and gauges would draw over the laptop.
   if(!mapOff118.isConnected)document.head.appendChild(mapOff118)
-  mapOff118.textContent=p?'.ui-apps-overlay,.ui-app-host,.minimap-container-wrapper{visibility:hidden!important}':''
+  mapOff118.textContent=p?'.ui-apps-overlay,.ui-app-host{visibility:hidden!important}':''
   if(!p){pending501=null;aisle501=indexQuery501=group500=query='';navState={};directoryQuery='';trail.length=0;restoring=null;node.innerHTML='';app=-1;view210='home';pending210='';mail210=goal210=0;render=null;stock=[];desk=null;pin=chosen=0;section=term='';return}
   const changed=app!==p.app
 
@@ -1326,7 +1326,7 @@ function hub210(p){
 #sd5 .fiStep button{padding:.4em .62em}
 #sd5 .fiGrid,#sd5 .fiLog{display:grid;grid-template-columns:1fr 2fr 1fr 2fr;align-items:center;gap:.75em;font-size:.9em;margin:1em 0}
 #sd5 .fiLog{grid-template-columns:repeat(7,1fr);font-family:Consolas,monospace;border-bottom:1px solid #3c494e}
-#sd5 .last220 .quick210{margin-top:.8em}#sd5 .last220 h3{margin:.6em 0 .3em}#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.1.8 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
+#sd5 .last220 .quick210{margin-top:.8em}#sd5 .last220 h3{margin:.6em 0 .3em}#sd5 .timing220{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}#sd5 .timing220 section{border-left:3px solid #e98739;padding-left:12px}#sd5 .timing220 h3{margin:5px 0;font:700 clamp(16px,1.45vw,28px) monospace}#sd5 .timing220 b{font:600 14px monospace}#sd5 .progress220 section{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #8099a655}#sd5 .progress220 .complete>b{color:#188271}#sd5 .fiPage button:disabled{opacity:.42;cursor:default}</style><div class="shell"><div class="bar"><div class="redlineWord">REDLINE</div>${app||view210!=='home'?'<button data-back350>← Back</button>':''}<div class="tag grow">1.1.9 &nbsp; / &nbsp; ${safe(p.time||"Garage systems")}</div><div class="cool">● &nbsp; ${safe(p.rep)} REP</div><div>${cash(p.cash)}</div><button data-close>Close ×</button></div>
    <div class="rail">${rail210(p)}</div><div class="body">${body}</div>
    <div class="foot"><div class="grow ${p.message?'hot':''}">${safe(app===60&&p.message?readable(p.message):p.message||p.shop||p.project||'Project garage')}</div>Esc &nbsp; ${app||view210!=='home'?'Back':'Close'}</div></div>`
   const find=x=>node.querySelector(x)
