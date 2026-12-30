@@ -152,15 +152,17 @@ export function manual210(p,safe){
   }).join('')}</details>`
  }).join('')
  const folio=idx+1
- const links=(art==='stand'&&idx===0?['From a bare block','Bolt sizes','Pistons & rods']:
-    idx===0?['Pinging','Battery & charger','First diagnosis']:art==='bolt'?['Torque stops','Seat the heads','Into the car']:
+ const links=(idx===0?['Build order','Torque wrench jobs','Tools & sizes']:art==='bolt'?['Torque wrench jobs','Seat the heads','Into the car']:
     art==='slip'||art==='dyno'||art==='duty'?['Read a timeslip','Read a dyno pull','Fuel under load']:
     art==='grade'||art==='pump'?['Pinging','Fill the tank','Fuel under load']:
-    ['Start here','Bolt sizes','Pinging'])
+    ['Build order','Torque wrench jobs','Bolt sizes'])
   .map(name=>p.rows.findIndex(r=>r.name===name)).filter(i=>i>=0&&i!==idx)
   .map(i=>button('row',i+1,`<span>${num(i+1)}</span>${safe(p.rows[i].name)} <b>↗</b>`)).join('')
  const entries=(Array.isArray(chapter.rows)?chapter.rows:Array.isArray(row.lines)?row.lines.map((v,i)=>[num(i+1),p.named?v:v.replace(/\bK\b/g,'E')]):[])
- const lines=entries.map(([k,v])=>`<div class="entry210"><b>${safe(k)}</b><span>${safe(v)}</span></div>`).join('')
+ const lines=entries.map(([k,v,to])=>{
+  const at=to?p.rows.findIndex(r=>r.name===to):-1
+  return at<0?`<div class="entry210"><b>${safe(k)}</b><span>${safe(v)}</span></div>`:button('row',at+1,`<b>${safe(k)}</b><span>${safe(v)}</span><i>→</i>`,'entry210 go196')
+ }).join('')
  const paper=art==='note'?`<div class="note210">Kid,<br><br>She ran when I parked her. That was nine years ago, so take it for what it’s worth.<br><br>Start with the simple stuff. Check what’s missing under the hood before you start spending money. I left my 353 book here and the parts desk is on the laptop.<br><br>Save me a seat for that first trip down the strip.<br><br>— Vic</div>`:
   `<div class="h210">${safe(row.name)}</div>${chapter.intro?`<p>${safe(chapter.intro)}</p>`:''}${lines}${chapter.tip?`<div class="tip210">${safe(chapter.tip)}</div>`:''}`
  return `<style>
@@ -190,11 +192,18 @@ export function manual210(p,safe){
  #book805 .links210{font-size:.93em}
  #book805 .links210 button{width:100%;border-top:1px solid #15384745;padding:.5em .25em;font-weight:600}
  #book805 .links210 button b{margin-left:auto;color:#ad3526}
- #book805 .h210{font:900 2.15em/1.09 Georgia,serif;letter-spacing:-.04em;margin:.58em 0 .4em}
- #book805 .leaf210 p{margin:0 0 1.05em}
- #book805 .entry210{display:grid;grid-template-columns:30% 1fr;gap:.88em;border-top:1px solid #1139434a;padding:.64em 0}
+ #book805 .h210{font:900 2.15em/1.09 Georgia,serif;letter-spacing:-.04em;margin:.4em 0 .3em}
+ #book805 .leaf210 p{margin:0 0 .8em}
+ #book805 .entry210{display:grid;grid-template-columns:30% 1fr;gap:.88em;border-top:1px solid #1139434a;padding:.44em 0}
+ #book805 .dense196 .entry210{padding:.16em 0}
+ #book805 .dense196 .h210{margin:.2em 0}
+ #book805 .dense196 p{margin-bottom:.5em}
+ #book805 .dense196 .tip210{margin-top:.4em;padding:.5em 1em}
  #book805 .entry210 b{color:#972f23}
- #book805 .tip210{padding:.85em 1em;background:#e7dcc0;border-left:.24em solid #ae3723;margin-top:.85em;font-weight:600}
+ #book805 .go196{display:grid;grid-template-columns:30% 1fr auto;width:100%;border-top:1px solid #1139434a;padding:.64em 0;gap:.88em;line-height:1.38}
+ #book805 .go196 i{color:#ad3526;font:700 1.1em Consolas}
+ #book805 .short196 .entry210{grid-template-columns:2em 1fr auto;padding:.42em 0}
+ #book805 .tip210{padding:.7em 1em;background:#e7dcc0;border-left:.24em solid #ae3723;margin-top:.85em;font-weight:600}
  #book805 .note210{font:italic 1.34em/1.5 Georgia;color:#234664;background:repeating-linear-gradient(transparent 0 calc(1.5em - 1px),#16324422 calc(1.5em - 1px) 1.5em)}
  #book805 .foot210{grid-column:1/-1;display:flex;align-items:center;gap:.7em;color:#fff2d8;padding:.62em .3em .12em;font-size:.94em}
  #book805 .foot210 button{font-weight:700;padding:.62em 1.12em}
@@ -207,8 +216,8 @@ export function manual210(p,safe){
  <div class="toc"><div class="rule210">Contents</div>${toc}</div>
  <div class="art210"><div><div class="rule210">Alder Motor Works</div><div class="logo210">353 V8</div><div class="small210">Workshop manual</div></div>
  <div class="drawing210">${plate(art,row.name)}</div><div class="links210">${links}</div></div>
- <div class="leaf210"><div class="rule210">${safe(chapter.kicker||'Bench notes')} <span>${num(folio)} / ${num(p.rows.length)}</span></div>${paper}</div>
+ <div class="leaf210${/^\d+$/.test(entries[0]?.[0]||'')&&entries[0]?.[2]&&entries.length>8?' short196':entries.length>8?' dense196':''}"><div class="rule210">${safe(chapter.kicker||'Bench notes')} <span>${num(folio)} / ${num(p.rows.length)}</span></div>${paper}</div>
  <div class="foot210">${button('next',-1,'← Previous')}${button('next',1,'Next page →','next210')}
- <span>Shadetree game reference &nbsp; · &nbsp; ${key('use','E')} use &nbsp; · &nbsp; ${key('wheel','Tab')} tools &nbsp; · &nbsp; Wheel down loosens, up tightens</span>
+ <span>Shadetree game reference &nbsp; · &nbsp; ${key('use','E')} use &nbsp; · &nbsp; ${key('wheel','Tab')} tools &nbsp; · &nbsp; Scroll down loosens, up tightens</span>
  ${button('close',0,key('pause','Esc')+' &nbsp; Close ×','close210')}</div></div>`
 }

@@ -11,7 +11,7 @@ local defaults={launch="ctrl shift f8",phone="shift p",keys="f1",pause="escape",
  look="alt g",leanQuick="q",sizeWheel="alt zaxis",
  -- 1000 shortcuts sit on alt: bare H, C, T, R, X and brackets belong to horn, camera, chat, reset and sim speed.
  lean="alt j",inspect="alt i",bigger="alt rbracket",smaller="alt lbracket",hands="alt h",combo="alt c",torque="alt v",nextTool="alt r",nmDown="alt n",nmUp="alt m",drop="alt x"}
-local names={button0="LMB",button1="RMB",zaxis="WHEEL",escape="ESC",lbracket="[",rbracket="]"}
+local names={button0="LMB",button1="RMB",zaxis="SCROLL",escape="ESC",lbracket="[",rbracket="]"}
 -- 1000 shortcuts route to the workshop sandbox as {cmd,delta}.
 -- Tool and dial keys emit discrete down events. Keep the longer guard
 -- on irreversible actions such as dropping a carried part.

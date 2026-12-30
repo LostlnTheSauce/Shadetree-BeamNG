@@ -125,12 +125,12 @@ export function welcome800(root,scope,safe){
  #st8 .options111 button{display:flex;align-items:center;justify-content:space-between;gap:.3em;font-weight:600}
  #st8 .options111 button b{font:700 .78em monospace;text-transform:uppercase;color:#b7c1c3}
  #st8 .options111 button .isOn{color:#8beaca}
- #st8 .keys111{display:grid;grid-template-columns:1fr 1fr;column-gap:2.15em;padding:1.5em 1.8em;align-content:space-between}
- #st8 .keyGroup+.keyGroup{margin-top:1.4em}
- #st8 .keyGroup small{display:block;margin-bottom:.5em;color:#ffbb71}
- #st8 .keyGroup div{display:flex;align-items:center;justify-content:space-between;gap:.64em;min-height:2.4em;border-bottom:1px solid #bedbda22;font-size:.94em}
+ #st8 .keys111{display:grid;grid-template-columns:1fr 1fr;column-gap:2.15em;padding:.9em 1.4em;align-content:start;overflow-y:auto}
+ #st8 .keyGroup+.keyGroup{margin-top:.75em}
+ #st8 .keyGroup small{display:block;margin-bottom:.2em;color:#ffbb71}
+ #st8 .keyGroup div{display:flex;align-items:center;justify-content:space-between;gap:.64em;min-height:1.5em;border-bottom:1px solid #bedbda22;font-size:.8em;line-height:1.15}
  #st8 .keyGroup kbd{display:inline-block;white-space:nowrap;color:#fff3db;font:700 .9em Consolas,monospace;background:#26383e;border:1px solid #516267;border-bottom-width:2px;border-radius:.22em;padding:.12em .46em}
- #st8 .keys111 .default111{grid-column:1/-1;color:#b4c6c9;margin-top:1.25em}
+ #st8 .keys111 .default111{grid-column:1/-1;color:#b4c6c9;margin-top:.6em}
  #st8 .options111 .tip111{border-left:3px solid #ffaf56;background:#0e1d20e8;padding:.85em 1em;margin-top:.45em}
  #st8 .tip111 p,#st8 .options111 .remap111{margin:.45em 0;font-size:.86em;line-height:1.36}
  @media(max-aspect-ratio: 3/2){#st8 .board.options111{font-size:1.65vh;gap:1em}#st8 .keys111{column-gap:1em;padding:1em}}
@@ -284,11 +284,8 @@ let musicCtx,track,beat=0
    const switches=['music','motion','hints','clean','captions'].map((k,i)=>btn('opt-'+k,['Title music','Background motion',p.save?'Workshop help':'Default help for new saves','Clean HUD on foot','Sound captions'][i]+'<b class="'+(pref(k)?'isOn':'')+'">'+(k==='hints'?guidance():pref(k)?'On':'Off')+'</b>')).join('')
    return '<div class="board options111"><div class="scroll"><small>Preferences</small>'+switches+
     '<div class="tip111"><small>'+guidance()+' assistance</small><p>'+({'By story':'From Scratch starts with step-by-step guidance. Other starts offer occasional tips.',Apprentice:'Next job, tool sizes and markers. Click Workshop help for fewer hints.',Shadetree:'Show controls as you aim and the next step when lifting an engine.',Experienced:'No job card or hover text. Use Inspect for a closer look.'})[guidance()]+'</p><p>Q leans over the engine. Tab opens tools, lighting, camera height and zoom.</p><p>Choose Mouse look to turn without holding a button. With default bindings, left click handles parts and right click puts them down. Esc frees the cursor.</p></div>'+
-    '<p class="remap111">To rebind, search for Shadetree in BeamNG Options → Controls.</p></div><div class="panel keys111"><div>'+
-    group('01 &nbsp; / &nbsp; Start here',[['Tab','Tools, size & view'],['F1','All keys'],['E','Use, fit or place'],['Scroll ↓ ↑','Loosen / tighten'],['Esc','Back or pause']])+
-    group('02 &nbsp; / &nbsp; Around the garage',[['F','Enter or exit car'],['Scroll','Turn held part'],['G','Set down or put back'],['Shift P','Phone']])+'</div><div>'+
-    group('Optional &nbsp; / &nbsp; Tools',[['Alt C','Spanner'],['Alt Scroll','Change size'],['Alt H','Empty hands'],['Alt V','Torque wrench'],['Alt N  M','Set torque']])+
-    group('Optional &nbsp; / &nbsp; View',[['Q / Alt J','Lean in or out'],['Alt G','Toggle mouse look'],['Alt I','Hold to inspect']])+'</div><small class="default111">On foot &nbsp; / &nbsp; Default controls</small></div></div>'
+    '<p class="remap111">To rebind, search for Shadetree in BeamNG Options → Controls.</p></div><div class="panel keys111">'+
+    [[0,4],[1,2,3]].map(c=>'<div>'+c.map(i=>list(p.keys099)[i]).filter(Boolean).map(g=>group(safe(g.name),list(g.rows).map(([a,b])=>[safe(a),safe(b)]))).join('')+'</div>').join('')+'<small class="default111">Your keys as they are set now</small></div></div>'
   }
   if(v==='route')return '<div class="panel scroll">'+route()+'</div>'
   if(v==='recover')return '<div class="panel" style="width:38em"><h2>Stuck?</h2><p>Use the phone for roadside transport. Emergency recovery returns a stopped project to the garage and keeps existing damage. Use this only if the vehicle is trapped.</p>'+btn("confirm-recover","Recover project",true)+'</div>'
@@ -305,6 +302,7 @@ let musicCtx,track,beat=0
   if(k==='confirm-recover')return cmd('recover')
   if(k.startsWith('fix180-'))return tick180(k.slice(7))
   if(k==='frame410'){const pick=[...ticks180];ticks180=new Set();return cmd(k,{list:pick})}
+  if(k==='book196')return cmd('book196')
   if(k==='enter'||k==='resume'||k==='dismiss')return cmd('resume')
   if(['save','quit','tow','ride410','return410','wreck410','photo','scrap184'].includes(k))return cmd(k)
   draw(k)
@@ -552,11 +550,11 @@ else if(v==='loading'){
    foot=p.save?.story===10?'SHOP TIP &nbsp; / &nbsp; The illustrated manual sits beside the laptop.':'SHOP TIP &nbsp; / &nbsp; Shift P opens your phone. Find the salvage yard in Maps.'
   }else if(v==='intro'){
    title=safe(p.save.name);bg=pics[p.save.story];const c=p.card
-   body='<div style="width:42%;max-width:40em"><small>'+safe(c.subtitle)+'</small><h2 style="margin:.25em 0">'+safe(c.title)+'</h2><p>'+safe(c.intro)+'</p><br><small>First job</small><p>'+safe(c.objective)+'</p>'+(c.tip?'<p style="font-size:.88em;color:#bdcdcd">'+safe(c.tip)+'</p>':'')+'<br>'+btn('enter','Step into the garage →',true)+'</div>'
+   body='<div style="width:42%;max-width:40em"><small>'+safe(c.subtitle)+'</small><h2 style="margin:.25em 0">'+safe(c.title)+'</h2><p>'+safe(c.intro)+'</p><br><small>First job</small><p>'+safe(c.objective)+'</p>'+(c.tip?'<p style="font-size:.88em;color:#bdcdcd">'+safe(c.tip)+'</p>':'')+(p.save?.sandbox||/stand/i.test(c.spot||'')?'<p style="border-left:.2em solid #ffae52;padding-left:.8em"><b>First engine?</b> The build guide lies beside the laptop. You also find it under Esc.</p>':'')+'<br>'+btn('enter','Step into the garage →',true)+'</div>'
    foot='F1 shows every key &nbsp; / &nbsp; '+safe(p.save.time)
   }else if(v==='pause'){
    bg=9;title='PAUSED &nbsp; / &nbsp; '+safe(p.save.name)
-   body='<div class="spread"><div><h2>SHADETREE</h2><nav>'+[['resume','Resume'],['save','Save game'],['load','Load game'],['route','Map'],['crew',crew.role?'Friends here':'Open to friends'],['settings','Settings & controls'],['recover','Vehicle recovery'],['quit','Save & exit to Shadetree']].map(([k,t],i)=>btn(k,t,i===0)).join('')+'</nav></div><div class="panel" style="width:31%"><small>Shop notebook</small><h3>'+safe(p.guide.title)+'</h3><p>'+safe(p.guide.objective)+'</p><p>'+safe(p.guide.tip)+'</p></div></div>'
+   body='<div class="spread"><div><h2>SHADETREE</h2><nav>'+[['resume','Resume'],...(p.book?[['book196','Build guide']]:[]),['save','Save game'],['load','Load game'],['route','Map'],['crew',crew.role?'Friends here':'Open to friends'],['settings','Settings & controls'],['recover','Vehicle recovery'],['quit','Save & exit to Shadetree']].map(([k,t],i)=>btn(k,t,i===0)).join('')+'</nav></div><div class="panel" style="width:31%"><small>Shop notebook</small><h3>'+safe(p.guide.title)+'</h3><p>'+safe(p.guide.objective)+'</p><p>'+safe(p.guide.tip)+'</p></div></div>'
    foot=safe(p.save.project)
   }else if(v==='load'||v==='imports'){
    const imp=v==='imports',items=imp?list(p.stories).filter(s=>s.state==='resume'):list(p.saves)

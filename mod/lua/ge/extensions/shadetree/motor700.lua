@@ -25,7 +25,7 @@ local heads={
 local recipes={
  {"353 factory",1,1,3,5,7,775,"Stock 2V, regular fuel and a quiet exhaust."},
  {"353 boulevard",3,4,3,5,7,775,"Try a 650 vacuum carb and long runners."},
- {"353 high squeeze",4,4,3,5,17,875,"Flat crowns raise compression. Verify fuel grade and spark."},
+ {"353 high squeeze",4,4,3,5,17,875,"Flat crowns raise compression. Check spark timing."},
  {"383 street stroker",3,5,4,5,8,1590,"Bore and clearance first. Pulls from low down."},
  {"408 street stroker",4,5,13,6,15,2150,"Bore and clearance first. Watch piston speed and pinging."},
  {"327 short stroke",4,4,12,6,14,1750,"Stock bore and 6 inch rods. Try short gears and a 4V."},

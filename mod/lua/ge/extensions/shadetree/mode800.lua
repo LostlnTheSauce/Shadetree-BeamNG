@@ -3,6 +3,8 @@ local phase="off"
 local ui,save,carId,pathHome
 local function emit(t)
  ui=t
+ -- F1 and the Esc menu show the same list, with the keys as they are bound.
+ if t and shadetree_controls800 and shadetree_controls800.keySheet099 then t.keys099=shadetree_controls800.keySheet099("any").groups end
  guihooks.trigger("Shadetree800",t or false)
 end
 local function index(view,msg)
@@ -327,7 +329,8 @@ function M.pause()
  if ui then M.action("resume");return true end
  pauseSim(true)
  local _,d=W.state800()
- emit({view="pause",save=save,guide=guide130(d),saves=S.list(),stories=shadetree_scenarios.payload().rows})
+ local w=W.input800 and W.input800()
+ emit({view="pause",book=w and w.centre and w.rear1000 and true or nil,save=save,guide=guide130(d),saves=S.list(),stories=shadetree_scenarios.payload().rows})
  return true
 end
 local bin100=extensions and require("stgBin100") or dofile("mod/lua/common/stgBin100.lua")
@@ -457,6 +460,7 @@ function M.action(a,t)
    end
    if changed and not W.save800() then tell("Note not saved yet") end
   elseif a=="resume" then local first=ui and ui.view=="intro";pauseSim(false);emit(nil);if first then capture=1.4 end
+  elseif a=="book196" then pauseSim(false);emit(nil);W.manual(true)
   elseif a=="guidance" and shadetree_learning210 then
    local s,d=W.state800()
    if not d or not d.business then return end

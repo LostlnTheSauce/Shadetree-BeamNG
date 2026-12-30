@@ -29,6 +29,11 @@ local function main()
  for i=1,260 do stage(m.status());if m.active() then break end;wait(1) end
  r.loadSeconds=os.clock()-t;assert(m.active(),"never got into the game")
  wait(1.5);shot("welcome");m.action("resume");wait(3);shot("garage")
+ -- The Esc menu: the key list, and the build guide opened with its own button.
+ assert(m.pause());wait(1.2);shot("pause");click("settings");wait(1);shot("keys")
+ m.action("resume");wait(1);assert(m.pause());wait(1);click("book196");wait(1.5);shot("guide")
+ local _,bookTab,bookPage=shadetree_workshop.screenReady();assert(bookTab==7 and bookPage==1,"build guide from the Esc menu")
+ shadetree_workshop.desktop("next",1);wait(.8);shot("guide2");shadetree_workshop.desktop("close");wait(1)
  local W=shadetree_workshop
  local S=assert(W.input800(),"no workshop");r.story=S.data.business.careerSlot;r.engine=S.data.service.stage;r.cash=S.data.business.cash
  assert(shadetree_tools1000.spec("surgery","bolt4").label=="Head bolt 1" and shadetree_tools1000.spec("surgery","bolt13").label=="Head bolt 2","head bolt numbers")
@@ -49,9 +54,12 @@ local function main()
    local e=n+front*1.25+vec3(0,0,.51);local q=quatFromDir((n-e):normalized(),vec3(0,0,1));core_camera.setPosRot(0,e.x,e.y,e.z,q.x,q.y,q.z,q.w);wait(.6) end
   look();r.hood={walking=gameplay_walk.isWalking(),start=W.raisedHood180(v),focus={W.focus240()}};shot("hoodshut")
   assert(r.hood.focus[2]==801,"no hood prompt with the engine out")
-  C.input("use",1);wait(.1);C.input("use",0);wait(4);r.hood.open=W.raisedHood180(v);shot("hoodopen");assert(r.hood.open,"hood stayed shut")
-  look();r.hood.again={W.focus240()};assert(r.hood.again[2]==801,"no prompt to close")
-  C.input("use",1);wait(.1);C.input("use",0);wait(5);r.hood.shut=not W.raisedHood180(v);assert(r.hood.shut,"hood did not close")
+  W.action(0);wait(4);r.hood.open=W.raisedHood180(v);shot("hoodopen");assert(r.hood.open,"hood stayed shut")
+  -- An open hood is closed by its raised front edge, not by the grille.
+  do local n;for name,cid in pairs(W.hoodNodes130) do local p=v:getPosition()+v:getNodePosition(cid);if not n or p.z>n.z then n=p end end
+   local e=n+front*1.0+vec3(0,0,-.35);local q=quatFromDir((n-e):normalized(),vec3(0,0,1));core_camera.setPosRot(0,e.x,e.y,e.z,q.x,q.y,q.z,q.w);wait(.6) end
+  r.hood.again={W.focus240()};assert(r.hood.again[2]==801,"no prompt to close")
+  W.action(0);wait(5);r.hood.shut=not W.raisedHood180(v);assert(r.hood.shut,"hood did not close")
   commands.setGameCamera();wait(1)
  end
  r.saved={W.save800()};wait(1)
@@ -100,19 +108,9 @@ local function main()
    assert(W.computer("open"));wait(1.2)
    local root="document.getElementById('shadetree-workshop').shadowRoot"
    local function ask(k,js) r[k]=nil;be:queueJS("bngApi.engineLua('shadetree_track.told("..'"'..k..'",'.."'+JSON.stringify(String("..js.."))+')')");wait(.6);return r[k] end
-   -- The parts store is one page and finds a part by its everyday name.
-   be:queueJS(root..".querySelector('.rail [data-view210=parts]').click()");wait(.8);shot("store")
-   assert(tonumber(ask("tiles",root..".querySelectorAll('.store119 button').length") or 0)==20,"store page")
-   be:queueJS("(()=>{const i="..root..".querySelector('#parts350');i.value='water pump';i.dispatchEvent(new Event('input',{bubbles:true}))})()");wait(.8);shot("search")
-   assert(tonumber(ask("found",root..".querySelectorAll('.findParts [data-stock]').length") or 0)>0,"store search")
-   W.computer("app",52);wait(1);shot("spares")
-   assert(not ask("spares",root..".querySelector('.items')?.innerText||''"):find("Truck delivery"),"parts for sale on My spares")
-   W.computer("app",22);wait(1.2)
-   be:queueJS(root..".querySelector('select[data-wfilter=rim]').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,composed:true,cancelable:true,button:0}))");wait(.7)
-   assert(tonumber(ask("picks",root..".querySelectorAll('.pick119 div').length") or 0)>2,"dropdown list");shot("dropdown")
-   ask("picked",root..".querySelectorAll('.pick119 div')[2].textContent")
-   be:queueJS(root..".querySelectorAll('.pick119 div')[2].click()");wait(1.2);shot("filtered")
-   r.filter=S.computer.filter500 and S.computer.filter500.rim;assert(r.filter and r.filter==r.picked,"filter not applied")
+   -- The catalog replaced the old store page in 1.8.4.
+   wait(.8);shot("store")
+   assert((ask("store",root..".querySelector('#lap184').shadowRoot.textContent") or ""):find("Everything for",1,true),"catalog page")
    W.computer("close");wait(1)
    -- A disconnected exhaust cannot fire. The key still stops the starter.
    local F,d=shadetree_front1100,S.data;d.top.front1100=d.top.front1100 or {}

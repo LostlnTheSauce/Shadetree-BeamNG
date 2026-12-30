@@ -50,7 +50,7 @@ local function theory099(add)
   {"Black smoke","Too much gas. Jets, float, pump shot or idle mixture."},
   {"Light tick","Half engine speed. Rocker, pushrod, lifter or cam. A loose manifold or plug puffs."},
   {"Deep knock","Bottom end. Rod or main bearings. Stop and check oil pressure."}
- },"Rattling only under load is knock. Lift off, then check fuel grade, timing and mixture.")
+ },"Rattling only under load is knock. Lift off, then check timing and mixture.")
  add("Find a tick","Testing","cam","Warm engine at idle. Work from the whole engine down to one part.",{
   {"Stethoscope","Listen at each valve cover for the loudest spot, then the sump and timing cover."},
   {"Sharp chuff","That is gas escaping. Look at exhaust bolts and plug seats."},
@@ -81,33 +81,57 @@ function M.extend(d,rows,book)
  local function add(title,kicker,art,intro,lines,tip)
   book[#book+1]={title=title,kicker=kicker,art=art,intro=intro,rows=lines,tip=tip}
  end
+ -- 1.9.6: the first four pages are for somebody who has never opened a hood.
+ -- Rows with a third value are links to the page of that name.
  local first=rows[1] and rows[1].art805
  if first and d.business and d.business.careerSlot==10 and d.service and d.service.stage=="stand" then
   first.art="stand"
-  if not d.bottom.crank then
-   first.rows={
-   {"Blue stand","Find the grip behind the upright post. Keep your hands empty while turning the block."},
-   {"Left bench","Find the crankshaft on the black mat beside the orange charger. Press E to lift it. Press E again over the five saddles."},
-   {"Right shelf","Match the five caps to the crank. Look for two shiny bolt heads per cap."},
-   {"First bolts","Tab selects a tool. Choose the 5/8 in torque wrench at 65 ft-lb. Scroll up to tighten."}
-   }
-   first.tip="Look for the crank journals between the five caps. Next you will flip the engine upright for the pistons."
-  else
-   first.rows={
-    {"Handle parts","E lifts a part. E again places it at the empty mount."},
-    {"Tool size","Tab selects a tool. Alt Scroll changes the size."},
-    {"Fasteners","Scroll up to tighten, down to loosen. If the last stop needs a click, check Bolt sizes."},
-    {"Find a part","Hold Alt I to inspect the part you are facing."}
-   }
-  end
+  first.intro="You have a bare block on the blue stand and every stock part in the shop. This book takes you from here to the first start."
+  first.rows={
+   {"1","Build it in this order. Every step has its own page.","Build order"},
+   {"2","Three kinds of bolts need the torque wrench. The rest just get tight.","Torque wrench jobs"},
+   {"3","How to pick a tool, change its size and turn a bolt.","Tools & sizes"},
+   not d.bottom.crank and {"First job","Press E on the silver crossbar of the blue stand to flip the block over. Then lay in the crankshaft."} or {"First job","Press Esc. It shows the next step for your engine."}
+  }
+  first.tip="Stuck? Press Esc for your next step. This book is there too, under Build guide."
+ elseif first then
+  first.rows={
+   {"1","How to pick a tool, change its size and turn a bolt.","Tools & sizes"},
+   {"2","Three kinds of bolts need the torque wrench. The rest just get tight.","Torque wrench jobs"},
+   {"3","The whole engine, in order.","Build order"},
+   {"4","It will not start, runs badly, smokes or makes noise.","It cranks badly"},
+   {"Next step","Press Esc. It shows what your car needs next."}
+  }
+  first.tip="This book is also in the Esc menu, under Build guide."
  end
+ add("Build order","From bare block to first start","block","Click a step to open its page.",{
+  {"1","Block upside down. Crank, five main caps, torque.","From a bare block"},
+  {"2","Block upright. Eight pistons in from the top.","Pistons & rods"},
+  {"3","Upside down again. Rod caps, torque.","Pistons & rods"},
+  {"4","Rear seal, flywheel, oil pump, pan, filter, starter.","Seal the block"},
+  {"5","Upright. Cam, gears, chain, front cover, pump.","Set the cam"},
+  {"6","Head gaskets, heads, torque. Then the exhaust.","Seat the heads"},
+  {"7","Lifters, pushrods, rockers, valve covers.","Follow the lift"},
+  {"8","Intake and carburetor.","Seal the intake"},
+  {"9","Distributor, coil, plugs and wires.","Trace the leads"},
+  {"10","Engine into the car. Mounts and bellhousing.","Into the car"},
+  {"11","Fuel line, hoses, cables, battery.","Trace the lines"},
+  {"12","Oil, coolant, gas. Start it.","Before first fire"}
+ })
+ add("Tools & sizes","Your hands","bolt","Look at a bolt. The panel at the bottom shows its name, your tool and how tight it is.",{
+  {"Pick a tool","Tab opens the toolbox."},
+  {"Change size","Alt Scroll. NO FIT means wrong size. It tells you which one you need."},
+  {"Turn it","Scroll up to tighten, down to loosen. Three bars is tight."},
+  {"Parts","E picks up, fits and sets down. A part only sits there until you bolt it."},
+  {"Look closer","Alt I, held down. Q leans over the engine."}
+ },"Will a part not come off? Something is still bolted to it, plugged into it or in front of it.")
  if shadetree_tools1000 then
-  add("Bolt sizes","Fasteners","bolt","Pick the matching size with Alt Scroll. A click mark means you need the torque wrench set to the listed value for the last stop.",{
+  add("Bolt sizes","Fasteners","bolt","Pick the matching size with Alt Scroll. Where you see ft-lb, finish with the torque wrench at that number.",{
    {"Main caps",chart("bottom","mainBolt1")},{"Rod caps",chart("bottom","rodBolt1")},
    {"Oil pan",chart("bottom","panBolt1")},{"Head bolts",chart("surgery","bolt1")},
    {"Rocker nuts",chart("service","rocker1")},{"Valve covers",chart("service","bolt1")},
    {"Spark plugs",chart("spark","plug1")}
-  },"Scroll up to tighten, down to loosen. Use a regular wrench to undo a torqued bolt.")
+  },"Undo a torqued bolt with a regular wrench, not the torque wrench.")
   add("Bay hardware","Fasteners","bolt","No torque wrench here. Use the matching size and turn each one until it is tight.",{
    {"Timing cover",chart("service","frontTiming1")},{"Water pump",chart("service","frontPump1")},
    {"Cam gear",chart("service","frontCam1")},{"Balancer",chart("service","frontDamper1")},{"Crank pulley",chart("service","fixauxpulley1")},
@@ -117,10 +141,10 @@ function M.extend(d,rows,book)
   },"Use the screwdriver on the clamps and harness. Turn the air cleaner wing nut by hand.")
  end
  add("Pistons & rods","Short block","piston","Each piston arrives with its rod, pin, rings and bearing. The eight complete units sit together on the center bench.",{
-  {"Top side","Flip the block upright after tightening all ten main bolts."},
+  {"Top side","Flip the block upright after all ten main bolts are torqued."},
   {"Pistons","E lifts one assembly. E seats it in any open bore of the correct size. Repeat for all eight."},
   {"Underneath","Flip the block over. Fit a cap to each rod at the crank journal. Any new cap fits any rod."},
-  {"Rod bolts","Use 1/2 in and finish each pair at 35 ft-lb."}
+  {"Rod bolts","1/2 in. Finish both on each cap with the torque wrench at 35 ft-lb.","Torque wrench jobs"}
  },"The rack numbers identify assemblies. They do not assign cylinders.")
  add("Seal the block","Short block","oil","The flywheel end faces the stand upright. The timing gears go at the opposite end.",{
   {"Rear","Fit the rear seal around the crank, then seat the flywheel. Fit the front crank seal."},
@@ -227,7 +251,7 @@ function M.extend(d,rows,book)
   {"Target","Cruising and accelerating hard need different mixtures."},
   {"Duty","The fraction of a cycle the injector stays open. Near 100% there is little time left to add fuel."},
   {"Pressure","Check rail pressure minus boost. A drop under load can leave the injectors short of fuel."},
-  {"Knock","Back off. Check mixture, timing, temperature and fuel grade before adding power."}
+  {"Knock","Back off. Check mixture, timing and temperature before adding power."}
  },"A carburetor has no injector duty reading. Compare the mixture and fuel pressure instead.")
  theory099(add)
 end
@@ -235,7 +259,7 @@ end
 -- Keep paging from the wheel, the on-screen buttons and the index identical.
 -- Vic's letter remains item 5 for the physical note in Left Out Back.
 local contents={
- {"First steps","Start here","The factory 353","Bolt sizes","Bay hardware","A note from Vic","Torque stops"},
+ {"New here? Start here","Start here","Build order","Torque wrench jobs","Tools & sizes","A note from Vic","Bolt sizes","Bay hardware","The factory 353"},
  {"Build the V8","From a bare block","Pistons & rods","Seal the block","Set the cam","Seat the heads","Follow the lift","Seal the intake","Trace the leads"},
  {"Install & start","Into the car","Trace the lines","Battery & charger","Oil & coolant","Before first fire"},
  {"Fuel & tune","Pinging","Fill the tank","Read the carb","Service a carb","Check the curve","Fuel under load","Wet plate kit"},

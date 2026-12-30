@@ -313,8 +313,8 @@ function M.feedback111(s,kind,id,level)
  end
  if not level and c.tool=="torque" then return "mismatch","Tab   Choose a "..sizeName(spec.size).." wrench" end
  if critical and level==2 then
-  if c.tool~="torque" then return "final","Tab   Choose torque wrench" end
-  if c.torque~=spec.torque then return "setting",c.torque<spec.torque and "Tab   Raise torque or inspect" or "Tab   Lower torque or inspect" end
+  if c.tool~="torque" then return "final","Finish with the torque wrench at "..lb(spec.torque).." ft-lb" end
+  if c.torque~=spec.torque then return "setting","Set the torque wrench to "..lb(spec.torque).." ft-lb   /   Alt N / M" end
  end
  if level==2 and c.tool=="cordless" and spec.torque>60 then return "tight","Tab   Choose wrench to finish" end
  if level==3 and (c.tool=="torque" or c.tool=="cordless" and spec.torque>60) then

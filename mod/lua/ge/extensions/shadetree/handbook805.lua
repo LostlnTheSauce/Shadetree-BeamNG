@@ -3,8 +3,7 @@
 local M={}
 -- Named garages: the player picks tool, size and torque. Wheel down loosens, up tightens.
 local named={
- [3]={tip="Scroll down loosens, up tightens. Alt C spanner, Alt Scroll size, Alt R tools. Alt V and Alt N / M for torque."},
- [5]={tip="Alt V for the torque wrench, Alt Scroll to 5/8 in, Alt N / M to 65 ft-lb. Scroll up until it clicks."},
+ [5]={tip="Set the torque wrench before the last turn. Its number shows in the panel at the bottom."},
  [6]={rows={[4]={"Pivot","5/8 in. Scroll up until all 16 rockers are tight."},[5]={"Valve covers","One gasket per cover. Scroll down on a loose cover to peel it. Fit a gasket to the lip, then tighten four 3/8 in bolts per side."}}},
  [7]={rows={[2]={"Manifold","Alt Scroll to 9/16 in for the eight rail bolts."},[3]={"Carburetor","Match the flange. Alt Scroll to 1/2 in for all four nuts."}}}
 }
@@ -27,24 +26,24 @@ function M.pages(named1100)
    intro="Choose the rotating parts together. A piston can fit the bore and still hit the head if its pin height is wrong.",
    rows={
     {"Check the bore","Both 383 and 408 kits need a 4.030 in bore and clearance."},
-    {"Start at the mains","Seat the crank. Fit and tighten every main cap."},
+    {"Start at the mains","Seat the crank and fit all five main caps. Torque all ten bolts to 65 ft-lb.","Torque wrench jobs"},
     {"Load the cylinders","Leave the heads off. Fit each piston and rod assembly."},
-    {"Close the rods","Fit the matching caps and tighten both bolts on each."},
+    {"Close the rods","Fit the caps. Torque both bolts on each to 35 ft-lb.","Torque wrench jobs"},
     {"Finish the rear","Fit the rear seal before the flywheel."}
    },
    tip="Rings, pins and bearings go in with the assemblies. Check crown clearance before committing to a stroker kit."
   },
   {
-   title="Torque stops", kicker="Fastener chart", art="torque",
-   intro="Only three jobs on this engine need the torque wrench. One pass at the final number is all it takes.",
+   title="Torque wrench jobs", kicker="Read this first", art="torque",
+   intro="Three kinds of bolts must be finished with the torque wrench. A regular wrench will not finish them.",
    rows={
-    {"Main caps","65 ft-lb. Center out recommended, either side first."},
-    {"Rod caps","35 ft-lb, both bolts on each cap"},
-    {"Head bolts","65 ft-lb, 1 to 8 as drawn"},
-    {"Wheels, covers, intake","Snug all of them, then tighten criss-cross"},
-    {"Loose hardware","Can leak, rattle, wear or come off"}
+    {"Main caps","65 ft-lb, 5/8 in. Ten bolts hold the crank."},
+    {"Rod caps","35 ft-lb, 1/2 in. Two bolts on each rod."},
+    {"Head bolts","65 ft-lb, 5/8 in. In order, 1 to 8 as drawn."},
+    {"How","Alt V takes the torque wrench. Alt Scroll sets the size, Alt N / M the number. Scroll up until it clicks."},
+    {"All the rest","Regular wrench, three bars, done. In any order."}
    },
-   tip="Bolts turn in any order and nobody stops you. Anything not listed just needs to be tight."
+   tip="Loose bolts leak, rattle, wear or fall out."
   },
   {
    title="Set the cam", kicker="Front drive", art="timing",
@@ -63,7 +62,7 @@ function M.pages(named1100)
    intro="Fit the gasket, then the head. Tighten the bolts in the order they are numbered so the gasket squeezes flat.",
    rows={
     {"Order","1 to 8, the same on both heads. Aim at a bolt to see its number."},
-    {"Torque","65 ft-lb. One pass is enough."},
+    {"Torque","65 ft-lb with the torque wrench. One pass is enough.","Torque wrench jobs"},
     {"Out of order?","Back all eight off and start over. An uneven head weeps once hot, then loses its gasket."},
     {"Bare castings","Install each valve before its spring."},
     {"Exhaust","Connect the exhaust on both banks."}
@@ -138,7 +137,7 @@ function M.pages(named1100)
     {"Mechanical travel","24 degrees added by 3,200 rpm"},
     {"Full mechanical","34 degrees including the initial setting"},
     {"Vacuum advance","10 degrees extra at light load. Drops out at full throttle."},
-    {"Knock under load","Ease off. Check fuel grade and how early advance comes in."}
+    {"Knock under load","Ease off. Check how early the advance comes in."}
    },
    tip="A larger cam can move the useful power higher. Compare the curve at the rpm you use coming out of a turn."
   },

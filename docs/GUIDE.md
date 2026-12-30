@@ -22,12 +22,12 @@ Not installed yet? [Do that first](../README.md#download-and-install).
 
 ## From bare block to first start
 
-Press **Esc** any time to see the next step. The order is roughly:
+Press **Esc** any time to see the next step. **Build guide** in that menu opens the shop manual, which has a page with a drawing for every step. It also lies beside the laptop. The order is:
 
-1. Crank and main bearings, then rods and pistons.
-2. Cam, lifters and timing chain, then the front cover.
-3. Oil pump and pan.
-4. Head gaskets, heads, pushrods and rockers.
+1. Crank and main caps (torque wrench, 65 ft-lb), then the pistons and rod caps (35 ft-lb).
+2. Rear seal, flywheel, oil pump, pan, filter and starter.
+3. Cam, gears and chain, then the front cover.
+4. Head gaskets and heads (65 ft-lb, bolts 1 to 8), then lifters, pushrods, rockers and valve covers.
 5. Intake, carburetor, distributor, plugs and wires.
 6. Engine in the car, exhaust on, hoses, fuel line and battery connected.
 7. Oil, coolant and gas. Then turn the key.

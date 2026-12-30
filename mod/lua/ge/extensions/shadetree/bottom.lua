@@ -26,7 +26,7 @@ M.products={
  {"327 forged crank",879,"3.250 stroke / forged steel","Use 6.000 rods and 1.380 pin height for a free-revving short stroke"},
  {"408 forged crank",1175,"4.000 stroke / forged steel","Clearance the block. Match to 6.000 rods and 1.005 pins."},
  {"327 flat pistons",514,"4.000 / 1.380 pin / 3 cc","Forged crown for 3.250 stroke with long rods"},
- {"408 flat pistons",640,"4.030 / 1.005 pin / 3 cc","High compression. Check chamber volume and fuel grade."},
+ {"408 flat pistons",640,"4.030 / 1.005 pin / 3 cc","High compression. Check chamber volume and timing."},
  {"408 blower pistons",674,"4.030 / 1.005 pin / 22 cc","Deep forged dish leaves room for boost"},
  {"353 flat pistons",426,"4.000 / 1.550 pin / 3 cc","Use stock stroke and rods for a compression bump"}
 }
