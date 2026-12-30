@@ -9,7 +9,8 @@ v=Path('mod/vehicles/barstow')
 meshes=json.loads((v/'stg400_installed.jbeam').read_text())['stg400_installed']['flexbodies'][1:]
 mapping={m[0]:m[1] for m in meshes}
 assert len(mapping)==len(meshes)
-mats=json.loads((v/'sg4.main.materials.json').read_text())
+mats={}
+for lib in v.glob('*.materials.json'):mats.update(json.loads(lib.read_text()))
 rear_groups={'sg4_rear160'+k for k in ('tray','m4ground','m4positive','m4battery1','m4battery2')}
 assert rear_groups.issubset(mapping)
 for k,g in mapping.items():
@@ -19,7 +20,9 @@ for k,g in mapping.items():
  n=len(tree.find('.//{*}float_array').text.split())//3
  for t in tree.findall('.//{*}triangles'):
   ids=list(map(int,t.find('{*}p').text.split()))
-  assert t.attrib['material'] in mats and len(ids)==6*int(t.attrib['count']) and 0<=min(ids)<=max(ids)<n,k
+  wide=1+max(int(x.get('offset')) for x in t.findall('{*}input'))
+  seat=next(int(x.get('offset')) for x in t.findall('{*}input') if x.get('semantic')=='VERTEX')
+  assert t.attrib['material'] in mats and len(ids)==3*wide*int(t.attrib['count']) and 0<=min(ids) and max(ids[seat::wide])<n,k
 lua.globals().models=lua.table_from({k[4:]:True for k in mapping})
 lua.execute("""
 local A,I,P=shadetree_assembly,shadetree_installed,shadetree_finish

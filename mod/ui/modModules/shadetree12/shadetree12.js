@@ -1,11 +1,12 @@
+import {dev151} from './dev151.js'
 import {manual210 as manual805} from './manual210.js'
 import {welcome800} from './welcome800.js'
-import {computer500} from './desk500.js'
+import {laptop184} from './laptop184.js'
 import {race500} from './race500.js'
 import {pick119} from './pick119.js'
 import {gauges120} from './gauges120.js'
 import {careerPanel} from './scenarios.js'
-import {meshes} from './geometry.js'
+let meshes
 import {mountViewer} from './viewer.js'
 const host=document.createElement('div')
 host.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483000'
@@ -60,11 +61,6 @@ aside small:last-child{white-space:nowrap;color:#cfdbde}
 .tools button{background:#0d1a20cc;border:1px solid #52636c;border-radius:.28em;text-align:center;width:2em;height:1.9em}
 .tools button:hover{background:#394851}
 .line .pill{flex-shrink:0}
-.workorder{color:#273739;background:repeating-linear-gradient(0deg,#0000 0,#0000 1.64em,#364e5412 1.68em),#eee7d3;display:flex;flex-direction:column;justify-content:space-between;padding:1.45em 1.65em;border-radius:3px;gap:.7em;flex:1;overflow:auto;min-height:8em;box-shadow:inset .4em 0 #d86936}
-.workorder .stub b{color:inherit}.workorder .stub{display:flex;justify-content:space-between;font:600 .91em Consolas,monospace;letter-spacing:.07em;color:#904321;border-bottom:1px dashed #ae9e80;padding-bottom:.66em}
-.workorder .stub:last-child{border:0;border-top:1px dashed #ae9e80;padding:.8em 0 0;color:#344c51}
-.workorder h3{font-size:1.65em;margin:.2em 0;letter-spacing:-.03em}
-.workorder p{font:1.13em/1.55 Consolas,monospace;margin:0;max-width:53ch}
 .match{display:flex;justify-content:space-between;gap:.4em;background:#132329;border-left:3px solid #ffac55;padding:.5em .85em;font-size:.95em}.match small{display:block;color:#80cdbe;font-size:.72em;letter-spacing:.11em;margin-bottom:.2em}.spec{padding-top:.3em}
 .tip{line-height:1.38}
 .controls button{padding:.6em 1em}
@@ -72,9 +68,6 @@ footer{background:#17262d;padding-block:.7em}
 footer b{color:#bed1d5}
 footer .feedback{color:#ffbc73}
 kbd{font:600 .9em Consolas,monospace;color:#ebf1ef;background:#283e48;border-radius:.25em;padding:.08em .32em;border:1px solid #54717d}
-article ol{list-style:none;counter-reset:instructions;margin:.45em 0;padding:0}
-article li{counter-increment:instructions;display:flex;align-items:center;gap:1em;padding:.9em;border-bottom:1px solid #31434a}
-article li:before{content:counter(instructions,decimal-leading-zero);font:700 1.2em Consolas,monospace;color:#ffbf73}
 #hud{background:#101b20f5;padding:.8em;width:21em}
 #hud button{border-radius:.3em;padding:.22em .45em;background:#23363d;color:#e1e8eb}
 #hud button:hover{background:#455f6a}
@@ -148,24 +141,16 @@ aside .num{color:#95cfca;font-size:.85em;min-width:2em}
 main{border:.38em solid #29353a;border-radius:.86em}
 header{background:linear-gradient(112deg,#19313a,#0d191f 74%)}
 header .close{padding:.38em .85em}
-nav.apps{display:flex;gap:0;background:#101e25;border:0}
-nav.apps button{flex:1;display:flex;justify-content:center;align-items:center;gap:.68em;color:#bbced4;padding:.85em .65em;border:0;box-shadow:inset 0 -1px #32444d;font-size:.99em}
-nav.apps button.here{background:linear-gradient(#18272d,#39332c);color:#ffc383;box-shadow:inset 0 -3px #ffad5b}
-.apps svg{width:1.45em;height:1.45em;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
 nav.sub{display:flex;gap:.4em;padding:.48em 1em;border-top:0;background:#0c161b}
 nav.sub button{border:0;padding:.36em 1em;border-radius:1em;color:#b9c9d0;font-size:.93em}
 nav.sub button.on{background:#ffb066;color:#14232b}
-.presets{display:flex;gap:.45em;align-items:center;margin-bottom:.8em;flex-wrap:wrap}
-.presets button{background:#213941;color:#a5eedb;padding:.42em .65em;border-radius:.35em;font-weight:600;font-size:.89em}
-.presets .selected{color:#162326;background:#8ce3cd}
 .stations{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em;margin-bottom:.85em}
 .stations>*{background:#1c3038;border:1px solid #354a53;border-radius:.46em;padding:.68em .8em;font-weight:700}
 .stations small{margin-top:.35em;display:block;text-transform:none;letter-spacing:0;font-size:.85em}
 .stations .current{background:#283a38;border-color:#66b59e;color:#98e4cd}
 .controls button:disabled{background:#253239;color:#b4c1c8;border-color:#405058;cursor:default;filter:none}
-.controls .specChange{background:#173c37;color:#a4f5d8;border:1px solid #497f73}
 #hint{max-width:94vw}#hint strong{overflow-wrap:anywhere}
-@media(max-width:980px){nav.apps button{font-size:.83em;gap:.32em}.apps svg{display:none}.stations{font-size:.85em}}
+@media(max-width:980px){.stations{font-size:.85em}}
 #hint.paper111{min-width:0;bottom:15vh;background:#f2e7ce;color:#263134;border:0;border-radius:.18em;box-shadow:.3em .8em 3em #090a0b8a;padding:1.3em 1.6em;width:24em;font-size:min(2vh,2.55vw);transform:translateX(-50%) rotate(-1.25deg)}
 #hint.paper111 header,#hint.paper111 footer{background:none;border:0;padding:0;color:#943a24;font:bold .83em Consolas,monospace}
 #hint.paper111 header,#hint.paper111 div{display:flex;align-items:center;justify-content:space-between}
@@ -183,6 +168,12 @@ nav.sub button.on{background:#ffb066;color:#14232b}
 #hint .socket111{gap:.65em;color:#b5c8c8;font-weight:600;font-size:.88em;white-space:nowrap}
 #hint .socket111 b{letter-spacing:.015em;color:#ffdb9f;background:#ffcc7e13;border:1px solid #ffbe6657;padding:.1em .48em;border-radius:.22em;font:700 1.07em Consolas,monospace}
 #hint .turn111{gap:.32em;color:var(--ink);font:700 .88em Consolas,monospace;letter-spacing:.06em;white-space:nowrap}
+#hint .turn111 strong{margin-right:.45em}
+#hint .turn111 strong:last-child{margin:0}
+#hint .turn111{flex:none}
+#hint .name111,#hint .tip111>span{min-width:0;overflow-wrap:anywhere}
+#hint.contact111{min-width:min(24em,92vw);box-sizing:border-box}
+@media(max-width:980px){#hint.contact111 .toolrow111,#hint.contact111 .tip111{flex-wrap:wrap;gap:.4em .8em}}
 #hint .turn111 i{height:.45em;width:1.55em;background:#425152;transform:skew(-14deg)}
 #hint .turn111 i.on{background:var(--ink)}
 #hint .turn111 i.half{background:linear-gradient(90deg,var(--ink) 50%,#425152 50%)}
@@ -190,20 +181,11 @@ nav.sub button.on{background:#ffb066;color:#14232b}
 </style><div id="terminal"></div><div id="hands"></div><div id="strip"></div><div id="road"></div><div id="hud"></div><div id="hint"></div><div id="measure"></div>`
 const $=id=>root.getElementById(id),terminal=$('terminal'),hud=$('hud')
 const safe=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
-const tabs=['Top end','Bottom end','Engines','Storage','Machine shop','Projection','Manual','Garage','Classifieds','Diagnose','Tune','Account','Cart','Build log','Test cell','Sell','Rebuild parts','Custom shop','Bolt-ons','Job board']
-const apps=[
- ['Parts Store',[1,2,19,18,13],'M3 7h18l-2-4H5L3 7v3q2 3 5 0 4 3 8 0 3 3 5 0V7M5 12v9h14v-9M10 21v-6h4v6'],
- ['My Builds',[4,14,3,9,16],'M3 8h4l2-3h7v3h3v3h3v7h-3v-3l-3 4H8l-3-4H3zM11 5V2M8 2h7M1 10v5'],
- ['Diagnostics',[10,7],'M2 12h5l3-9 4 18 3-9h5'],
- ['Performance & Racing',[15,11,6],'M3 19a10 10 0 1 1 18 0H3zM12 15l5-7M6 13h1M8 8l1 1M12 6v1'],
- ['Garage',[8,5,12,20],'M2 9l10-6 10 6M4 8v13h16V8M7 21V11h10v10M7 14h10M7 17h10']
-]
+// The parts counter in the back, the engine analyzer, the carburetor, the load
+// cell and the field manual. Everything else is on the laptop.
+const tabs={1:'Top end',2:'Bottom end',10:'Diagnose',11:'Tune',15:'Test cell'}
 function launcher(p,btn){
- const active=apps.findIndex(a=>a[1].includes(p.tab))
- const tab=id=>btn('tab',id===13?'Cart · '+(p.cart||0):tabs[id-1],id,p.tab===id?'on':'')
- if(p.book)return ''
- const bar=apps.map(([name,ids,path],i)=>btn('tab','<svg viewBox="0 0 24 24"><path d="'+path+'"/></svg>'+name,i===active?p.tab:ids[0],i===active?'here':'',true)).join('')
- return (p.counter?'':'<nav class="apps">'+bar+'</nav>')+'<nav class="sub">'+(p.counter?[1,2]:apps[active][1]).map(tab).join('')+'</nav>'
+ return p.counter?'<nav class="sub">'+[1,2].map(id=>btn('tab',tabs[id],id,p.tab===id?'on':'')).join('')+'</nav>':''
 }
 function stations(p,btn){
  const entries=[[p.cell?"Load console":"Engine stand",'Calculated crank output',1],['Rolling road','Pin the garage · Alt K',p.rows.findIndex(a=>a.name.startsWith('Rollers'))+1],['Alder Drag Strip','West Coast USA · Ctrl Shift J',p.rows.findIndex(a=>a.slip)+1]]
@@ -249,8 +231,8 @@ function detail(p,r){
   html=`<small>${safe(p.mode)}   /   Compression   ·   PSI</small><div class="bores">${bores.map((n,i)=>`<button class="${n<Math.max(...bores)*.86?'low ':''}${p.i===i+2?'on':''}" data-a="row" data-n="${i+2}">${n||'–'}<i style="height:${Math.min(66,n*.28)}%"></i><small>${i+1}</small></button>`).join('')}</div>`
  }else if(p.tab===11){
   const a=p.report
-  html=`<small>Calibration   /   Selected setting</small><h2>${safe(r.value||'Baseline')}</h2>`+metrics([['Full load AFR',a.afr.toFixed(2)],['Dynamic CR',a.dcr.toFixed(2)],['Advance',a.advance.toFixed(1)+'°'],['Airflow',Math.round(a.cfm)+' cfm'],['Fuel',a.octane+' AKI'],['Limiter',Math.round(a.limit)]])+`<div class="mixture"><small>Rich &nbsp; / &nbsp; Load lambda</small><b>${a.lambda.toFixed(2)}</b><small>Lean</small></div><div class="band"><i style="left:${Math.max(1,Math.min(99,(a.lambda-.60)*160))}%"></i></div>`
- }else if(p.tab===14)html='<small>Setup record   /   '+safe(r.spec)+'</small>'
+  html=`<small>Calibration   /   Selected setting</small><h2>${safe(r.value||'Baseline')}</h2>`+metrics([['Full load AFR',a.afr.toFixed(2)],['Dynamic CR',a.dcr.toFixed(2)],['Advance',a.advance.toFixed(1)+'°'],['Airflow',Math.round(a.cfm)+' cfm'],['Static CR',a.cr.toFixed(2)],['Limiter',Math.round(a.limit)]])+`<div class="mixture"><small>Rich &nbsp; / &nbsp; Load lambda</small><b>${a.lambda.toFixed(2)}</b><small>Lean</small></div><div class="band"><i style="left:${Math.max(1,Math.min(99,(a.lambda-.60)*160))}%"></i></div>`
+ }
  return '<div class="card">'+html+(r.lines||[]).map(x=>'<p>'+safe(x)+'</p>').join('')+'</div>'
 }
 const icons=[
@@ -284,6 +266,9 @@ function suppliesPanel(root,safe){
  return a=>{
   if(!a){screen.innerHTML='';return}
   const finish=a.tab===2, r=a.rows[a.i-1], browse=finish&&a.i>2&&a.i<=8
+  const sample=finish&&/^[a-z]+[1-8](_[1-6])?$/.test(r.sample||'')?'<img class="finish150" alt="" src="/ui/modModules/shadetree12/trim150/'+r.sample+'.jpg">':''
+  const status=browse?(r.name===r.current?'On this engine':'Current • '+r.current):r.value.replace(/ +K buy$/,'')
+  const caption=r.detail||(r.key==='can'?'Take a can from the paint rack. Spray both sides at the engine stand.':browse?'Preview only. Your parts and their condition stay the same.':'Choose a spray can below to change the color at the engine stand.')
   screen.innerHTML=`<style>
   #counter:not(:empty){position:absolute;inset:0;pointer-events:auto;background:#04090db8;display:grid;place-items:center}
   #counter main{width:min(86vw,126vh);height:79vh}
@@ -293,16 +278,16 @@ function suppliesPanel(root,safe){
   #counter article em{border-radius:50%;width:1em;height:1em;box-shadow:0 0 0 2px #dbe4dc44,inset 0 2px 3px #fff4}
   #counter .pick{color:#ffb16d;background:#28383c;border-color:#f59c55}
   #counter .order{display:flex;flex-direction:column;gap:.9em;padding:1.55em;overflow:auto;background:linear-gradient(135deg,#1c3036,#111b22)}
-  #counter h2{font-size:1.78em;line-height:1.1}
+  #counter .finish150{display:block;width:100%;height:min(20vh,16vw);flex-shrink:0;object-fit:contain;border-radius:.45em;background:#1a232a}#counter .dress150{gap:.55em;padding:1em 1.35em}#counter .dress150 p{margin:0;font-size:.94em}#counter .dress150 .line{margin-top:auto}#counter .dress150 b{color:#8fe0cc}#counter .line button:disabled{opacity:.65;cursor:default}#counter h2{font-size:1.78em;line-height:1.1}
   #counter .bill{background:#f7a85d;color:#161d1f;font-weight:800;flex:1;text-align:center}
   #counter .line button{padding:.75em 1.1em;border-radius:.35em;border:1px solid #71848b}
   #counter footer{min-height:3.5em;border-top:1px solid #324047}
-  </style><main><header><strong><i>SHADE</i>TREE</strong><small>Parts counter &nbsp; / &nbsp; 353 V8</small><b>${a.cash==null?'Sandbox':'$'+safe(a.cash)}</b>${button('close',0,'Close  ×')}</header>
-  <nav>${button('tab',1,'01   Systems',finish?'':'pick')}${button('tab',2,'02   Paint & trim',finish?'pick':'')}</nav>
-  <div class="counterbody"><article>${a.rows.map((x,i)=>`<button data-order="row" data-n="${i+1}" class="${i+1===a.i?'pick':''}">${x.color?`<em style="background:${colors[x.color-1]}"></em>`:`<small>${String(i+1).padStart(2,'0')}</small>`}<span>${safe(x.label)}</span><small style="margin-left:auto">${x.price?'$'+safe(x.price):''}</small></button>`).join('')}</article>
-  <div class="order"><small>${safe(r.spec||'Gavril • 353')}</small><h2>${safe(r.label)}</h2><b>${safe(r.value.replace(/U \/ O browse/g,"‹ › browse"))}</b><p>${safe(r.detail||(r.key==='can'?'Take the can from the paint rack by the stand. Coat both sides with K.':browse?'Browse finishes, then confirm your choice. Owned finishes can be refitted free.':'Choose a can below and spray both sides on the stand.'))}</p>
-  <small style="margin-top:auto">${Number(a.volts).toFixed(1)} V &nbsp; / &nbsp; ${Math.round(a.charge)}% battery &nbsp; / &nbsp; ${Number(a.psi).toFixed(1)} psi fuel</small>
-  <div class="line">${browse?button('browse',-1,'‹'):''}${button('use',0,r.action||(browse?'Buy / fit':r.key==='can'?'Buy can':'Paint instructions'),'bill')}${browse?button('browse',1,'›'):''}</div></div></div><footer>${safe(a.message||'Select a line to inspect   •   Alt T to close')}</footer></main>`
+  </style><main><header><strong><i>RED</i>LINE</strong>${a.fromDesk?button('back',0,'← Shop equipment'):''}<small>${finish?'Engine finishes':'Parts counter'} &nbsp; / &nbsp; 353 V8</small><b>${a.cash==null?'Sandbox':'$'+safe(a.cash)}</b>${button('close',0,'Close  ×')}</header>
+  <nav>${a.fromDesk?'':button('tab',1,'01   Systems',finish?'':'pick')}${button('tab',2,a.fromDesk?'Paint & trim':'02   Paint & trim',finish?'pick':'')}</nav>
+  <div class="counterbody"><article>${a.rows.map((x,i)=>`<button data-order="row" data-n="${i+1}" class="${i+1===a.i?'pick':''}">${x.color?`<em style="background:${colors[x.color-1]}"></em>`:`<small>${String(i+1).padStart(2,'0')}</small>`}<span>${safe(x.label)}</span><small style="margin-left:auto">${x.current?safe(x.current):x.price?'$'+safe(x.price):''}</small></button>`).join('')}</article>
+  <div class="order ${finish?'dress150':''}"><small>${safe(r.spec||(browse?r.label:'Gavril • 353'))}</small><h2>${safe(browse?r.name:r.label)}</h2>${sample}<b>${safe(status)}</b><p>${safe(caption)}</p>
+  ${finish?'':`<small style="margin-top:auto">${Number(a.volts).toFixed(1)} V &nbsp; / &nbsp; ${Math.round(a.charge)}% battery &nbsp; / &nbsp; ${Number(a.psi).toFixed(1)} psi fuel</small>`}
+  <div class="line">${browse?button('browse',-1,'‹') : ''}${browse&&!r.action?'<button disabled class="bill">Applied</button>':button('use',0,r.action||(r.key==='can'?'Buy can • $'+r.price:'Paint instructions'),'bill')}${browse?button('browse',1,'›'):''}</div></div></div><footer>${safe(a.message||(finish?'Select a finish to see it on a sample part.':'Select a line to inspect   •   Alt T to close'))}</footer></main>`
   screen.querySelector('article .pick')?.scrollIntoView({block:'nearest'})
  }
 }
@@ -358,7 +343,7 @@ function strip(p){
  const lamp=(on,color)=>`<span class="${on?'lit':''}" style="color:${color}"></span>`
  const split=(name,t)=>`<div>${name}<span>${time(t)}</span></div>`
  const lights=lamp(p.pre,'#fff')+lamp(p.staged,'#fff')+[1,2,3,4,5].map(i=>lamp(p.light===i,i===5?'#ff503f':i===4?'#62ffd1':'#ffbb4b')).join('')
- el.innerHTML=`<div class="line"><b>/// ALDER</b><small>${safe(p.lane)} lane · ${safe(p.state)}</small></div>${p.state==='results'?`<div class="receipt"><strong>ALDER DRAG STRIP</strong><small>${safe(p.build)}</small>${split('Reaction',p.rt)+split('60 ft',p.feet60)+split('330 ft',p.ft330)+split('1/8 mile',p.eighth)+split('MPH',p.eighthSpeed)+split('1,000 ft',p.ft1000)}<div class="final">1/4 mile <span>${time(p.quarter)}</span></div>${split('Trap mph',p.quarterSpeed)}<em>${p.delta==null?'First pass':p.delta<0?'New best · '+time(-p.delta)+' s quicker':'Best +'+time(p.delta)+' s'}</em></div>`:`${p.own?`<div class="tree">${lights}</div>`:''}<div class="time">${p.state==='running'?time(p.elapsed)+' s':p.state==='foul'?'RED LIGHT':p.light===4?'GO':p.state==='countdown'?'SET':Math.round((p.mph||0)*10)/10+' mph'}</div>`}<p>${safe(p.message)}</p>`
+ el.innerHTML=`<div class="line"><b>/// ALDER</b><small>${safe(p.lane)} lane · ${safe(p.state)}</small></div>${p.state==='results'?`<div class="receipt"><strong>ALDER DRAG STRIP</strong><small>${safe(p.build)}</small>${split('Reaction',p.rt)+split('60 ft',p.feet60)+(p.mph60!=null?split('60 mph ET',p.mph60):'')+split('330 ft',p.ft330)+split('1/8 mile',p.eighth)+split('MPH',p.eighthSpeed)+split('1,000 ft',p.ft1000)}<div class="final">1/4 mile <span>${time(p.quarter)}</span></div>${split('Trap mph',p.quarterSpeed)}<em>${p.delta==null?'First pass':p.delta<0?'New best · '+time(-p.delta)+' s quicker':'Best +'+time(p.delta)+' s'}</em></div>`:`${p.own?`<div class="tree">${lights}</div>`:''}<div class="time">${p.state==='running'?time(p.elapsed)+' s':p.state==='foul'?'RED LIGHT':p.light===4?'GO':p.state==='countdown'?'SET':Math.round((p.mph||0)*10)/10+' mph'}</div>`}<p>${safe(p.message)}</p>`
 }
 function road(p){
  const el=$('road')
@@ -378,7 +363,7 @@ function thumbnail(mesh){
  }
  return thumbs.get(mesh)
 }
-let shippingTimer,lastRow,moveView,activeTab
+let latest185,shippingTimer,lastRow,moveView,activeTab
 function shipping(p){
  clearInterval(shippingTimer)
  const el=$('shipping')
@@ -394,6 +379,8 @@ function shipping(p){
  if(remaining>0)shippingTimer=setInterval(update,500)
 }
 function draw(p){
+ if(p&&!meshes&&!p.book){import('./geometry.js').then(m=>{meshes=m.meshes;if(latest185)draw(latest185)});latest185=p;return}
+ latest185=p
  if(!p){previous='';lastRow=null;clearInterval(shippingTimer);terminal.replaceChildren();return}
  const {revision,wait,...data}=p
  const hash=JSON.stringify(data)
@@ -420,23 +407,15 @@ function draw(p){
    case 1:case 2:
      actions=btn('use',p.counter?'Buy at counter':'Order part',0,'hot')+btn('check','Check fit')+btn('select','Select & close')
      break
-   case 3:actions=btn('use','Buy project',0,'hot');break
-   case 4:actions=i===0?btn('rename','Cycle name'):btn('use','Swap onto stand',0,'hot')+btn('scrap',p.confirm?'Confirm salvage':'Salvage');break
-   case 5:actions=btn('use',i?'Submit job':'Inspect',0,'hot');break
-   case 6:actions=btn('use','Recalculate');break
-   case 7:actions=btn('next','Next page',0,'hot');break
-   case 17:actions=btn('use',r.action,0,'hot')+(!p.bins&&(r.stock>0||i>=11)?btn('store','Store in bins'):'')+(p.shelf?'':btn('bins',p.bins?'Project rack':'Garage bins'));break
-   case 18:case 11:actions=(r.value?btn('minus','−')+btn('reset','Reset'):'')+btn('use',r.action||'+',0,'hot');break
+   case 11:actions=(r.value?btn('minus','−')+btn('reset','Reset'):'')+btn('use',r.action||'+',0,'hot');break
    default:actions=btn('use',r.action||'Refresh',0,'hot');break
  }
- if(t<=2)actions+=btn('pin','Compare')+(p.counter?'':btn('cart','+ Cart'))
+ if(t<=2)actions+=btn('pin','Compare')
  if(t===15&&i>0&&p.crank)actions=btn("reference",p.pinned?"Clear reference":"Set reference",0,"hot")+btn("row","New pull",1)
  if(t===15&&i===0&&(r.locked||p.sweeping))actions='<button disabled>'+safe(p.sweeping?'Sweep in progress':r.locked)+'</button>'
- if(t===18&&r.value)actions=btn('minus','Decrease',0,'specChange')+btn('use','Increase',0,'specChange')+btn('reset','Reset spec')
  const count=p.carb?7:p.rows.length
- const units=(t===7?'page':t===4||t===6?'project':'item')+(count===1?'':'s')
- const presets=t===18?'<div class="presets"><small>Presets</small>'+p.rows.slice(12).map((v,k)=>btn('row',v.name,k+13,i===k+12?'selected':'')).join('')+'</div>':''
- const title=t===20?'JOB BOARD':t===19?'BOLT-ONS':p.cell?'DYNO 01':t===18?'SPEED SHOP':t===17?(p.bins?'GARAGE BINS':'REBUILD'):t===9?'SWAP MEET':t===10?'SCOPE':t===11?(p.carb?'CARBURETOR':'CALIBRATION'):t===15?'TEST CELL':t===5?'CRAWFORD':t<4?'REDLINE':'SHADETREE'
+ const units='item'+(count===1?'':'s')
+ const title=p.cell?'DYNO 01':t===10?'SCOPE':t===11?(p.carb?'CARBURETOR':'CALIBRATION'):t===15?'TEST CELL':'REDLINE'
  const ref=String(i+1).padStart(2,'0')
  const price=x=>x?'$'+Number(x).toLocaleString('en-US'):''
  const tool=(title,symbol)=>'<button type="button" title="'+title+'" aria-label="'+title+'" data-tool="'+title+'">'+symbol+'</button>'
@@ -446,23 +425,22 @@ function draw(p){
    <div class="tools">${tool('Zoom out','−')+tool('Zoom in','+')+tool('Reset view','↺')}</div>`
  const delta=p.previous&&p.plot&&!p.sweeping?p.plot.peakHP-p.previous.peakHP:null
  const guide=r.guide?'<div class="match"><span><small>POWER BAND</small>'+safe(r.guide[0])+' rpm</span><span><small>IDLE</small>'+safe(r.guide[1])+'</span><span><small>PAIRS WELL WITH</small>'+safe(r.guide[2])+'</span></div>':''
- const ticket=t===20?'<section class="workorder"><div class="stub"><b>SHADETREE &nbsp; / &nbsp; '+(i===0?'DISPATCH':i<5?'CUSTOMER REQUEST':'SHOP CHALLENGE')+'</b><span>ST-'+ref+'</span></div><h3>'+safe(r.spec)+'</h3><p>'+safe(r.tip)+'</p><div class="stub"><b>'+safe(p.rows[0].spec)+'</b><span>'+safe(p.balance)+'</span></div></section>':''
- const body=t===20?ticket:r.slip||t===18&&r.lines?.length?detail(p,r):[10,11,14].includes(t)?detail(p,r):t===7?'<ol>'+r.lines.map(x=>'<li>'+safe(x)+'</li>').join('')+'</ol>':'<div class="view">'+(p.plot?chart(p.plot,p.previous,!!r.name.startsWith("Rollers")):viewer)+'</div>'
+ const body=r.slip||t===10||t===11?detail(p,r):'<div class="view">'+(p.plot?chart(p.plot,p.previous,!!r.name.startsWith("Rollers")):viewer)+'</div>'
  terminal.innerHTML=`<main>
- <header><strong><i class="logo"></i>${title}</strong>${p.cell||p.book||p.carb||p.shelf?'':btn('supplies','Parts counter',0,'close')}
+ <header><strong><i class="logo"></i>${title}</strong>
  <div class="line"><small class="meta">${safe(p.balance)} &nbsp; / &nbsp; ${safe(p.engine)}</small><small class="pill" id="shipping"></small></div>
  ${btn('close','Close  ×',0,'close')}</header>
  ${launcher(p,btn)}
  <div class="workspace">
  <aside><div class="line"><small>${tabs[t-1]}</small><small>${count} ${units}</small></div>
  ${p.rows.map((a,j)=>p.carb&&(j<1||j>7)?"":`<button data-a="row" data-n="${j+1}" class="${j===i?'on':''}" aria-pressed="${j===i}">
- ${t===7||(t>=9&&t!==17&&t!==19)?'<small class="num">'+String(j+1).padStart(2,'0')+'</small>':'<canvas aria-hidden="true"></canvas>'}
+ ${t>=9?'<small class="num">'+String(j+1).padStart(2,'0')+'</small>':'<canvas aria-hidden="true"></canvas>'}
  ${safe(a.name)}<small>${a.plot?Number(a.plot.peakHP).toFixed(1)+" hp":a.value?safe(a.value):price(a.price)}</small></button>`).join('')}</aside>
- <article>${presets}${t===15?stations(p,btn):''}<div class="line"><h2>${safe(r.name)}</h2><b class="price">${price(r.price)}</b></div>
+ <article>${t===15?stations(p,btn):''}<div class="line"><h2>${safe(r.name)}</h2><b class="price">${price(r.price)}</b></div>
  ${body}
- ${t===20?"":guide+`<div class="line spec"><b>${safe(r.spec)}</b>${delta==null?'':'<span class="pill">'+(delta>=0?'+':'')+delta.toFixed(1)+' hp vs reference</span>'}${r.stock!=null?'<small class="pill '+(r.stock?'good':'')+'">Rack × '+safe(r.stock)+'</small>':''}</div>
+ ${guide}<div class="line spec"><b>${safe(r.spec)}</b>${delta==null?'':'<span class="pill">'+(delta>=0?'+':'')+delta.toFixed(1)+' hp vs reference</span>'}${r.stock!=null?'<small class="pill '+(r.stock?'good':'')+'">Rack × '+safe(r.stock)+'</small>':''}</div>
  ${p.pin&&t<=2?'<div class="compare">Pinned · '+safe(p.pin.name)+' &nbsp; '+safe(p.pin.spec)+' · '+price(p.pin.price)+'</div>':''}
- <div class="tip">${safe(r.tip)}</div>`}<div class="controls">${t===20&&i>0?btn("row","Select engine",1):""}${actions}</div></article></div>
+ <div class="tip">${safe(r.tip)}</div><div class="controls">${actions}</div></article></div>
  <footer><b role="status" class="${p.message?'feedback':''}">${safe(p.message||p.status)}</b><span><kbd>U</kbd> <kbd>O</kbd> Browse &nbsp; <kbd>K</kbd> Use</span></footer></main>`
  activeTab=t;lastRow=rowKey
  shipping(p)
@@ -492,7 +470,7 @@ function nitrousControl170(action){
  launch120.appendChild(b)
  return b
 }
-const arm170=nitrousControl170('arm'),mode170=nitrousControl170('mode')
+const arm170=nitrousControl170('arm'),mode170=nitrousControl170('mode'),purge186=nitrousControl170('purge'),heat186=nitrousControl170('heat')
 let vehicle120=0,pressed120=0
 function launchCommand(id,n){
  if(id)window.bngApi.engineLua("if shadetree_workshop then shadetree_workshop.launch120("+Number(id)+","+n+") end")
@@ -508,8 +486,13 @@ function switches120(state){
  const on=state.mode!=='off'
  const name=state.mode==='burnout'?'Burnout':on?'Launch':'Off'
  const staged=[state.brake?'TRANSBRAKE ON':state.lock?'LINE LOCK ON':'',state.limit?'TWO-STEP':''].filter(Boolean).join(' + ')
- launch120.firstChild.textContent=[state.warning,staged||state.event,state.n2o].filter(Boolean).join('  ·  ')||'DRAG'
+ launch120.firstChild.textContent=[staged||state.event,state.n2o].filter(Boolean).join('  ·  ')||'DRAG'
  arm170.hidden=mode170.hidden=!state.n2o
+ purge186.hidden=!state.n2o||!state.purge
+ purge186.textContent='Purge'
+ heat186.hidden=!state.n2o||!state.heat
+ heat186.textContent=state.heat==='on'?'Bottle heater off':'Bottle heater on'
+ heat186.style.background=state.heat==='on'?'#a84020':'#263e45'
  arm170.textContent=state.armed?'Disarm':'Arm N₂O'
  arm170.style.background=state.armed?'#a84020':'#263e45'
  mode170.textContent=state.auto?'Use button':'Use auto WOT'
@@ -537,11 +520,12 @@ function measure(p){
  el.innerHTML=`<div class="line"><small>Inspection &nbsp; / &nbsp; 353</small><small class="pill ${p.ok?'good':'bad'}">${p.ok?'Within spec':'Check fit'}</small></div>
  <h2>${safe(p.name)}</h2><div class="reading">${safe(p.value)} <small>${safe(p.unit)}</small></div>
  <p class="${p.ok?'good':'bad'}">${safe(p.target)}</p><p>${safe(p.tip)}</p>
- <small class="foot">U / O cycle · K installed / selected<br>Ctrl Shift C close</small>`
+ <small class="foot">Scroll &nbsp; Next reading &nbsp; · &nbsp; E &nbsp; Fitted / chosen parts<br>Esc &nbsp; Take the caliper off</small>`
 }
 window.shadetreeRender=draw;window.shadetreeVitals=gauges
 if(window.angular)window.angular.module('shadetree12',[]).run(['$rootScope',function(scope){
  welcome800(root,scope,safe)
+ dev151(root,scope)
  scope.$on('Shadetree12',(_,data)=>{draw(data);if(data)requestAnimationFrame(()=>send('ready',data.revision))})
  let inspect155=false
  scope.$on('ShadetreeInspection155',(_,on)=>{inspect155=!!on})
@@ -567,13 +551,12 @@ if(window.angular)window.angular.module('shadetree12',[]).run(['$rootScope',func
     const stop=(title[1]||'').match(/^([0-3])\/3/)
     const part=title[0]
     const cutoff=stop?Number(stop[1]):0
-    let status=''
-    if(why)status=why
-    else if(stop){
+    let status=why?'<strong>'+why+'</strong>':''
+    if(stop){
      const progress=cutoff+(title[2]==='-' ? -0.5 : title[2]==='+' ? 0.5 : 0)
      for(let i=0;i<3;i++)status+='<i class="'+(progress>=i+1?'on':progress>i?'half':'')+'"></i>'
      status+='<span>'+progress+'/3</span>'
-    }else status=p.fit==='hand'?'BY HAND':'FITS'
+    }else if(!why)status=p.fit==='hand'?'BY HAND':'FITS'
     const path=why?'M12 2L23 21H1ZM12 8v6m0 2v2':'M12 2L21 7V17L12 22L3 17V7ZM8 12l3 3 5-6'
     const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9"/></svg>'
     const size=tool.slice(1).join('  ·  ').replace(' in spark',' in')
@@ -594,26 +577,8 @@ if(window.angular)window.angular.module('shadetree12',[]).run(['$rootScope',func
    el.innerHTML='<div class="toolrow111"><div class="name111">'+safe(parts[0])+(parts.length>1?'<em>'+safe(parts.slice(1).join('  ·  '))+'</em>':'')+'</div>'+(kit[0]?'<div class="socket111">'+safe(kit[0])+(kit.length>1?'<b>'+safe(kit.slice(1).join('  ·  ').replace(' in spark',' in'))+'</b>':'')+'</div>':'')+'</div><div class="tip111"><span>'+safe(words).replace(/ +\/ +/g,'   ·   ')+'</span></div>'+(torque?'<progress value="'+torque[1]+'" max="'+torque[2]+'"></progress>':'')
  })
  scope.$on('ShadetreeCareers',(_,p)=>careers(p))
- const desk500=computer500(root,safe)
- scope.$on('ShadetreeComputer',(_,p)=>desk500(p))
- scope.$on('ShadetreeScale160',(_,p)=>{
-  let el=root.getElementById('corner160')
-  if(!el){
-   el=document.createElement('section')
-   el.id='corner160'
-   el.style.cssText='pointer-events:none;position:absolute;right:2.5vw;top:13vh;width:18em;background:linear-gradient(125deg,#192c34fa,#0a161dfc);color:#f9f5e8;border:1px solid #94babe55;border-top:3px solid #ffae53;border-radius:.62em;box-shadow:0 12px 32px #0005;padding:1em 1.2em;font:600 clamp(12px,1.25vw,18px)/1.4 Segoe UI,sans-serif;font-variant-numeric:tabular-nums'
-   root.appendChild(el)
-  }
-  if(!p){el.remove();return}
-  const lb=x=>(x*2.20462262).toFixed(1)
-  const row=(a,b)=>'<div style="display:flex;align-items:baseline;justify-content:space-between">'+a+'<span>'+b+'</span></div>'
-  const label='<div style="font:bold .78em Consolas,monospace;color:#ffbc70;letter-spacing:.12em;margin-bottom:.7em">SHADETREE &nbsp; / &nbsp; WEIGH BAY</div>'
-  if(p.busy||p.pending){el.innerHTML=label+(p.busy?'Settling pads…':'Close the garage to apply panel changes, then weigh again.');return}
-  const grid=p.loads?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:.3em;margin:.75em 0">'+['FL','FR','RL','RR'].map(k=>'<div style="background:#2c414b;border-radius:.24em;padding:.44em .65em">'+row('<small style="color:#8fead5">'+k+'</small>',lb(p.loads[k]))+'</div>').join('')+'</div>'+
-   row('Front axle',p.front.toFixed(1)+'%')+row('Cross &nbsp; FR + RL',p.cross.toFixed(1)+'%'):'<p>'+(p.note||'Settle all four tires and weigh again for corner loads.')+'</p>'
-  el.innerHTML=label+'<div style="color:#accaD1;font-size:.83em;margin:.3em 0">'+(p.occupied?'On pads with driver':'Workshop · driver out')+'</div>'+row('<strong style="font-size:1.48em">'+lb(p.kg)+' lb</strong>',p.kg.toFixed(1)+' kg')+grid+
-   (Number.isFinite(p.delta)?'<div style="border-top:1px solid #55666b;color:#8fead5;margin-top:.6em;padding-top:.52em">'+row('Since last weigh-in',(p.delta>0?'+':'')+lb(p.delta)+' lb')+'</div>':'')
- })
+ const laptop=laptop184(root,safe)
+ scope.$on('ShadetreeComputer',(_,p)=>laptop(p))
  scope.$on('ShadetreeRace500',(_,p)=>race500(root,p))
  scope.$on('ShadetreeSupplies',(_,p)=>supplies(p))
  scope.$on('ShadetreeHands',(_,p)=>tools(p))
@@ -734,7 +699,7 @@ function fluid130(p) {
   <path d="${Array.from({length:21},(_,i)=>'M'+(5+i*17.5)+' 5v'+(i%5?6:13)).join('')}" stroke="#cee9ef" stroke-width="1.3"/>
   <g font-family="Consolas,monospace" font-size="12" fill="#bdcbd1"><text x="2" y="52">EMPTY</text><text x="180" y="52" text-anchor="middle">50%</text><text x="358" y="52" text-anchor="end">FULL</text></g>
  </svg>`
- const where=p.moved?' where you left it.':' under the left bench.'
+ const where=p.jugLocation==='trunk'?' in the trunk.':p.jugLocation==='road'?' where you set it down on the road.':p.jugLocation==='home'?' at the shop.':p.moved?' where you left it.':' under the left bench.'
  const detail=hot?'Let the engine cool before filling.':why?why+(carry?'  ·  E on a clear surface sets the jug down.':''):pour?'E to pause. Pouring stops at full.':full?(carry?'E on a clear surface sets the jug down. Alt X returns it.':'No top-up needed.'):carry?'E at the funnel pours. E on a clear surface sets the jug down. Alt X returns it.':oil?
    'Add '+(5-v).toFixed(1)+' qt with the black jug'+where:'Take the blue coolant jug'+where
  panel.innerHTML=`<div style="display:flex;align-items:center;gap:.75em">

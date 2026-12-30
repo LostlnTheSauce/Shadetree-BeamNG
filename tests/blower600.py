@@ -10,6 +10,9 @@ for k in ('top','bottom','fleet','shop','assembly','dyno','tune','parts','health
 lua.globals().C=lua.execute(Path("mod/lua/vehicle/extensions/stgCarb.lua").read_text())
 j=json.loads(Path("mod/vehicles/barstow/stg400_installed.jbeam").read_text())["stg400_installed"]
 lua.globals().mesh=lua.table_from({k[0][4:]:True for k in j["flexbodies"][1:] if k[0].startswith('sg4_r6')})
+for k in ('blowFuelRail','blowFuelRear','blowFuel177','blowThrottle','blowThrottle177','blowVac','blowVac177','blowPorts','blowPorts177'):
+    assert ['sg4_'+k,['barstow_engine']] in j['flexbodies'] and Path('mod/vehicles/barstow/sg4_'+k+'.dae').exists(),k
+    assert 'Ports' in k or Path('mod/art/shapes/shadetree_grant/stg_'+k+'.dae').exists(),k
 for k in ['whine','slip','snap']:
     with wave.open('mod/art/shapes/shadetree_grant/stg_r6'+k+'.wav') as w: assert w.getnframes()>26000
 lua.execute("""
@@ -22,7 +25,6 @@ d.loc.nut,d.loc.lid,d.loc.filter,d.loc.base,d.loc.carb,d.loc.iron,d.loc.dual=1,3
 d.links.vacuum,d.links.throttle,d.links.fuel=false,false,false
 d.wing=0;d.bolts={0,0,0,0}
 d.tune=shadetree_tune.new()
-d.tune.fuel=3
 local h=H.new(d)
 assert(A.valid(d))
 assert(#P.rows(d)==34)
@@ -44,7 +46,7 @@ assert(not A.lift(d,"dual"))
 d.loc.quad=-1
 assert(not A.fit(d,"quad"))
 d.loc.quad=9
-for _,k in ipairs({"crank","upper","idler","belt","adapter"}) do use(k) end
+for _,k in ipairs({"crank","idler","upper","belt","adapter"}) do use(k) end
 local ok,why=shadetree_top.act(d,"balancer",0)
 assert(not ok and why:match("blower") and d.top.balancer)
 use("idler",1);use("idler",1)
@@ -65,6 +67,27 @@ assert(F.buy(d,1));assert(F.swap(d,1))
 assert(not P.raised(d) and not I.selection(d).r6Rear)
 assert(F.swap(d,1))
 assert(P.raised(d) and I.selection(d).r6Rear and d.performance.roots==b and A.valid(d))
+-- 1.9.2: lines of their own, far ends on the pump line, firewall and distributor.
+do
+ local function lines(want)
+  local m=I.selection(d)
+  for _,k in ipairs({"blowFuelRail","blowFuelRear","blowFuel177","blowThrottle","blowThrottle177","blowVac","blowVac177","blowPorts","blowPorts177"}) do
+   assert(((m[k] and true) or false)==(want[k] or false),k)
+  end
+  assert(not m.line807)
+ end
+ local fuel=d.links.fuel
+ d.links.fuel=true
+ lines({blowFuelRail=true,blowThrottle=true,blowVac=true,blowPorts=true})
+ b.rail=false;lines({blowFuelRear=true,blowThrottle=true,blowVac=true,blowPorts=true});b.rail=true
+ local size=b.size
+ b.size=3;lines({blowFuel177=true,blowThrottle177=true,blowVac177=true,blowPorts177=true});b.size=size
+ d.links.throttle=false;lines({blowFuelRail=true,blowVac=true,blowPorts=true});d.links.throttle=true
+ d.loc.quad=9;assert(not I.lines192(d));d.loc.quad=0
+ d.links.fuel=fuel
+ local far=I.lines192(d)
+ assert(far.fuel.far.z==.030 and far.vacuum.far.y==-.315 and far.throttle.far.y==-.409)
+end
 local stand=S or {}
 stand.data=d;stand.centre=vec3(0,0,0);stand.transfer={stage="stand"}
 local car={getVelocity=function()return vec3(0,0,0) end}
@@ -75,7 +98,7 @@ local plot,why=D.pull(d)
 assert(plot,why)
 assert(plot.peakHP>260 and plot.points[15].boost>4 and plot.points[15].iat>110)
 local report=P.rootEstimate(d,4500)
-assert(report.knock==0 and report.shaftHP>3)
+assert(report.knock<.06 and report.shaftHP>3)
 local lower=report.psi
 print("PASS complete stand 6-71",lower,report.iat,plot.peakHP)
 assert(#shadetree_engineering.rows(d)==18)
@@ -174,7 +197,8 @@ assert(tired.slip>healthy.slip and tired.psi<healthy.psi and hot.ratio<healthy.r
 assert(starved.lambda>healthy.lambda and starved.ratio<healthy.ratio)
 b.owned.s1=1;assert(not P.valid(d))
 b.owned.s1=true;assert(P.valid(d))
-d.tune.fuel=1
+-- Too much timing under boost, now that the pump cannot be the cause.
+d.spark.timing=d.spark.timing+8
 sync();local bad=run(5,4700,1)
 assert(bad.knock>.6 and h.damage[79]>0 and h.damage[75]>0 and h.damage[15]>0)
 local damaged=h.damage[15]

@@ -127,7 +127,7 @@ function G.card(S,eye,f)
  if n~=t(ticket(S.data)).n then return other(r[1]) end
  if job and job.ready then
   if not inHand then return end
-  return say(bay..r[1],"Set the removed part down clear of the car.",job.onRig and "Lower the Bay 2 car and move any stands clear." or "Laptop   /   Service bay   /   Hand back"),true
+  return say(bay..r[1],"Set the removed part down clear of the car.",job.onRig and "Lower the Bay 2 car and move any stands clear." or "Laptop   /   Work   /   Hand back"),true
  end
  local place=""
  if kind=="plug" and i then place="Cylinder "..i..". "

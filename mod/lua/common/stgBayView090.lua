@@ -1,6 +1,12 @@
 -- Customer engine view. Read only from the ticket. The customer's native car
 -- supplies its own JBeam frame, never the project motor or its workstand.
 local M={}
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
+local freight=extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua")
+-- Blue uses the original assembly. Only these other colors are issued in Bay 2.
+local leads142={[1]="P1",[2]="P2",[4]="P4",[6]="P6"}
+-- Height at the wing nut seat, below the decorative crown.
+local nut142={bayAir090=.8771,bayAir142_2=.87586,bayAir142_3=.87276,bayAir142_4=.87586}
 local anchors={
  pumpBelt={.071,1.60,.465},pumpFan={.115,1.661,.54},
  belt={-.124,1.630,.552}, bayAlt={-.152,1.590,.604}, bayAltLock={-.300,1.590,.604},
@@ -65,7 +71,18 @@ end
 -- project's hose geometry and actual clamp locations, including loose ends.
 function M.selection(m)
  m.filter,m.base,m.lid,m.v1_1_1,m.v2_1_1=false,false,false,false,false
+ m.filterOpen,m.lidChrome,m.lidOpen,m.lidBlack=false,false,false,false
  for _,key in ipairs({"m4upperHose","m4lowerHose","m4upperHoseFree150","m4lowerHoseFree150","necks150"}) do m[key]=false end
+ -- The owner's covers are drawn as service tins below, in any style.
+ for key in pairs(m) do if key:match("^v[12]_%d_%d$") then m[key]=false end end
+end
+-- Same names as installed.lua uses for the stand engine.
+local function tin(job)
+ local f=type(job.look142)=="table" and job.look142 or {}
+ local s,c=f.style,f.cover
+ if not (s==1 or s==2 or s==3 or s==4) or type(c)~="number" or c%1~=0 or c<1 or c>6 then return "coverS1P1" end
+ if s==3 then return "coverChrome" end
+ return "cover"..(s==2 and "" or "S"..s).."P"..c
 end
 local function project(S,spawn,move,q,origin,t,now)
  local e=state(S.job)
@@ -78,7 +95,10 @@ local function project(S,spawn,move,q,origin,t,now)
   local point=v or p(k)
   t[k],targets[k]=point,point
  end
+ local looks=e.cond180 or {}
  local function place(k,m,pos,r)
+  -- The unit on the car shows the same shape as it does in the hand.
+  if looks[k] and (k=="radiator" or k=="pumpFan" or m=="plug") then m=cond180.mesh(m,looks[k]) end
   local id="bay090_"..k.."_"..m
   if not S.objects[id] then spawn(id,m,true) end
   move(id,pos,r or q)
@@ -94,11 +114,12 @@ local function project(S,spawn,move,q,origin,t,now)
  local mount=at(0,1.2,.75)
  S.bayPins092={bayAlt=at(-.257,1.518,.668),bayMinus=at(.433,1.818,.810),
   bayPlus=at(.587,1.818,.818),bayEarth=at(.310,1.49,.520)}
- -- Fixed service engine, independent of the flexbody paint variants.
+ -- Fixed service engine. The tins carry the owner's cover style and paint.
+ local shell=tin(S.job)
  for side=-1,1,2 do
   local bank=quatFromEuler(0,-side*math.pi/4,0)*q
   local cover=at(side*.1621,1.2,.5331)+bank*vec3(0,0,.097)
-  place("tin"..side,"coverS1P1",cover,side<0 and quatFromEuler(0,0,math.pi)*bank or bank)
+  place("tin"..side,shell,cover,side<0 and quatFromEuler(0,0,math.pi)*bank or bank)
  end
  target("battery");target("belt");target("pumpBelt");target("pumpFan")
  if not off.pumpFan then
@@ -118,11 +139,19 @@ local function project(S,spawn,move,q,origin,t,now)
   local cable=ground and "ground" or "positive"
   if off.bayGround and ground then
    -- There is no clamp to turn until the strap is back on the car.
-  elseif opened(e,k) or off.battery then
-   place(k,"free130"..cable,mount)
-   local endPos=at(ground and .433 or .587,1.715,.797)
-   bolt(k,nil,endPos)
-  else bolt(k) end
+   t[k]=nil
+  else
+   -- battery120.py casts both pinch screws across the ears, 23.4 mm
+   -- forward of the post. Keep meter probes on the posts above.
+   local free=opened(e,k) or off.battery
+   if free then place(k,"free130"..cable,mount) end
+   local n=level(e,k)
+   local clamp=at(ground and .433 or .587,free and 1.710 or 1.818,free and .776 or .795)
+   local axis=quatFromEuler(0,-math.pi*.5,0)*q
+   local seat=clamp+q*vec3(.0086+(3-n)*.003,.0234,0)
+   target(k,seat+q*vec3(.006,0,0))
+   place(k,"nut105",seat,quatFromEuler(0,0,n*1.7)*axis)
+  end
  end
  target("bayGround")
  if not off.bayGround then bolt("bayEarth",nil,nil,true) end
@@ -154,8 +183,9 @@ local function project(S,spawn,move,q,origin,t,now)
  end
  target("bayCleaner")
  if not off.bayCleaner then
-  place("cleaner","bayAir090",at(0,1.2,.824))
-  bolt("bayCleanerNut","nut")
+  local cleaner=freight.cleaner142(S.job)
+  place("cleaner",cleaner,at(0,1.2,.824))
+  bolt("bayCleanerNut","nut",at(0,1.2,nut142[cleaner]))
  else
   target("carb",off.carb and at(0,1.2,.751) or p("carb"))
   -- The studs belong to the intake. The disconnected line stays on the
@@ -171,6 +201,8 @@ local function project(S,spawn,move,q,origin,t,now)
   if n==0 then place("bayFuel","feed105",nut) end
   place("bayUnion","bayUnion090",nut,quatFromEuler(0,0,n*1.42)*quatFromEuler(0,-math.pi*.5,0)*q)
  end
+ local look=S.job.look142
+ local sleeve=type(look)=="table" and leads142[look.wire] or ""
  for i=1,8 do
   local k="bayPlug"..i
   local wire="bayBoot"..i
@@ -181,7 +213,7 @@ local function project(S,spawn,move,q,origin,t,now)
   local contact=seat+q*vec3(s*.062,0,.010)
   if parked then contact=contact+q*vec3(s*.051,-.052,.068) end
   target(wire,contact)
-  place(wire,(parked and "bayPark090_" or "bayLead090_")..i,mount)
+  place(wire,(parked and "bayPark090_" or "bayLead090_")..i..sleeve,mount)
   place(k,"plugBoss180",seat,axis)
   if off[k] then
    place(k,"plugHole",seat,axis)
@@ -221,14 +253,14 @@ function M.loose(id,o,p,q,show)
   return carb and carb.looseBody090(id,o,p,q,show)
  end
  local mark=marks[a.kind]
- if not mark or a.wear<70 then return end
+ if not mark or a.wear<70 or cond180.dent(a.hurt180)>1 or cond180.mesh(o.model,2)~=o.model then return end
  show("part"..id.."_"..o.model,o.model,p,q)
  show("bayWear090_"..id.."_"..mark[1],mark[1],p+q*vec3(mark[2],mark[3],mark[4]),q)
  return true
 end
 -- Fine work must never fall through to the 216 mm pickup area of the
 -- neighboring engine or fender. Only each part's own face is selectable.
-local radius={pumpBelt=.041,pumpFan=.064,bayFan1=.014,bayFan2=.014,bayFan3=.014,bayFan4=.014,belt=.058,battery=.079,bayGround=.043,bayCleaner=.083,carb=.056,plugs=.046,
+local radius={bayMinus=.037,bayPlus=.037,pumpBelt=.041,pumpFan=.064,bayFan1=.014,bayFan2=.014,bayFan3=.014,bayFan4=.014,belt=.058,battery=.079,bayGround=.043,bayCleaner=.083,carb=.056,plugs=.046,
  radiator=.074,bayFill=.038,bayDrain=.049,bayLower=.040,bayHose=.040}
 function M.target(S,eye,f,held)
  local t=S.bayEngineTargets090

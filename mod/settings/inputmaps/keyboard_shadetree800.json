@@ -1,5 +1,6 @@
 {
   "bindings": [
+    {"control": "ctrl shift f10", "action": "stg151_console"},
     {
       "control": "ctrl shift f8",
       "action": "stg800_launch"

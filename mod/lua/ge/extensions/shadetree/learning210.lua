@@ -3,7 +3,6 @@
 local M={}
 local fmt=string.format
 local levels={"Apprentice","Shadetree","Experienced"}
-local grades={"Regular 87","Premium 93","Race 100","E85"}
 local function tab(x) return type(x)=="table" and x or {} end
 local function number(x) return type(x)=="number" and x==x and x or 0 end
 local function int(x,n) return type(x)=="number" and x>=1 and x<=n and x%1==0 end
@@ -136,9 +135,6 @@ local function context(d)
  return c
 end
 
-local function grade(d)
- return grades[tab(ledger(d).fuel210).grade] or grades[tab(d.tune).fuel] or grades[1]
-end
 -- Shared by the final Apprentice card and the laptop. Stop showing it
 -- after a short drive. Keep existing workshop jobs and faults in front.
 function M.handoff(d)
@@ -151,7 +147,7 @@ function M.handoff(d)
  if state(d).fired~=d.serial and number(d.meters806)==0 then
   return {title="First fire",objective="Tab   Work on car   /   Test start",tip="Watch oil pressure. Stop the V8 if the oil light stays on."}
  end
- return {title="First drive",objective="Take the Barstow around the block.",tip=grade(d).." in the tank. Open Fuel on the laptop to compare grades."}
+ return {title="First drive",objective="Take the Barstow around the block.",tip="Open Fuel on the laptop to find a pump."}
 end
 
 local function nextStep(d,c,w)
@@ -179,12 +175,12 @@ local function nextStep(d,c,w)
  if c.spin then tip="The tires spun early. Try less throttle off the line before buying parts."
  elseif c.gearing then tip="Close to the limiter at the stripe. Compare rear gears in Gear calculator."
  elseif not c.quad and not c.power then tip="Try the matching 4V intake and carb together. Compare your next slip with your baseline."
- elseif not c.dyno then tip="Open Shop equipment on the laptop for the rollers. Check where power falls off before choosing shift points." end
+ elseif not c.dyno then tip="The rollers are under Lift, dyno and stand on the laptop. Check where power falls off before choosing shift points." end
  if c.review then tip=c.review.free end
  if c.friday and c.friday.next then
   local n=c.friday.next
   if n.id=="quicker" or n.id=="win" or n.id=="backed" then
-   return n.label,n.detail,n.id=="quicker" and tip or (n.id=="win" and "Try the free exhibition under Races on the laptop. Reaction time counts." or "Choose a different driver under Races on the laptop. Check the entry fee.")
+   return n.label,n.detail,n.id=="quicker" and tip or (n.id=="win" and "Try the free exhibition under Racing on the laptop. Reaction time counts." or "Choose a different driver under Racing on the laptop. Check the entry fee.")
   end
  end
  return "Chasing a time",fmt("Try for under %.3f s at Alder. Your best is %.3f s.",c.target,c.best),tip
@@ -208,8 +204,8 @@ local function letters(d,c)
  local jo="Jo · Parts counter"
  note(1,vic,"Everything’s in the shop","The crankshaft goes in with the block upside down on the blue stand. It’s on the left bench beside the orange charger. I left you an illustrated manual beside your laptop. Save your money for later.",64,c.slot==10 and not tab(d.bottom).crank and not c.inCar)
  note(2,mike,"Give it a chance to cool","Past 230 on the gauge is hard on head gaskets. Shut it off and let it cool before the next run.",64,c.heat)
- note(4,jo,"Running out of injector","Injector duty reached 94%. Check fuel pressure against boost before adding power. On E85 you’ll use more injector capacity for the same air.",61,c.duty)
- note(6,jo,"Before your first drive","Regular 87 is a good start for a stock 353. Premium 93 and Race 100 give you more knock margin. E85 needs its own tune and more flow. Check the fuel page before changing grades.",63,c.fired and not c.driven and not c.run)
+ note(4,jo,"Running out of injector","Injector duty reached 94%. Check fuel pressure against boost before adding power.",61,c.duty)
+ note(6,jo,"Before your first drive","Every pump sells the same gas and a stock 353 is happy on it. Add boost or compression and it can start to ping. Start with less timing then and work your way up. Pinging eats pistons.",63,c.fired and not c.driven and not c.run)
  note(7,wes,"Meet me at Alder","Come down to the strip. Stop short of the beams and choose Free pass. Stage slowly, wait for green and bring me the slip. We’ll see where to start.",3,c.driven and not c.run)
  note(15,jo,"Local backing","Two different drivers beaten. The shop put $200 in your account. Check Jobs & business when you want paying work between events.",6,c.friday and c.friday.count==6)
  note(16,wes,"Bring that car back","You took a tenth off your first slip. Come line up beside me in the free Alder exhibition. This time the tree matters.",3,c.friday and c.friday.next and c.friday.next.id=="win")
@@ -218,8 +214,8 @@ local function letters(d,c)
  note(17,wes,c.wes and c.wes.win and "Do that again" or "Any time you want it",c.wes and c.wes.text.." Other lane is yours whenever you want it. Free, like always." or "",3,c.wes)
  note(10,wes,"Want the other lane?","Stop before the beams and choose Race Wes. Entry is free. Your reaction counts at the stripe.",3,c.best and c.best>=14.5)
  note(11,jo,"A matching pair","A four-barrel needs a matching manifold. Check the parts bench for the aluminum 4V intake and carb before you order anything. Save a baseline slip first.",58,c.best and not c.spin and not c.gearing and not c.quad and not c.power)
- note(12,mike,"Find the top of the curve","Find the rollers in Shop equipment and see where the V8 makes power. Compare that with the RPM after each shift on your slip. A bigger cam can move the useful range up.",62,c.best and c.quad and not c.dyno)
- note(13,wes,"Try a dial-in","Pick Local bracket under Races on the laptop and set your dial near a time you can repeat. Get there first without running quicker than your dial. Check the entry fee before staging.",3,c.best and c.best<14.5)
+ note(12,mike,"Find the top of the curve","Find the rollers under Lift, dyno and stand on the laptop and see where the V8 makes power. Compare that with the RPM after each shift on your slip. A bigger cam can move the useful range up.",62,c.best and c.quad and not c.dyno)
+ note(13,wes,"Try a dial-in","Pick Local bracket under Racing on the laptop and set your dial near a time you can repeat. Get there first without running quicker than your dial. Check the entry fee before staging.",3,c.best and c.best<14.5)
  note(14,mike,"Start with less boost","Set a lower first-gear limit in Track setup if you have a boost controller. Leave later gears at the gate setting. Compare 60 ft and trap speed before changing anything else.",51,c.turbo and c.best)
  if fresh then table.insert(out,1,fresh) end
  return out,fresh and 1 or 0
@@ -291,6 +287,6 @@ function M.payload(d,w)
   if unread>0 then table.remove(msgs,1);unread=0 end
  end
  return {garage290=shadetree_garage290 and shadetree_garage290.view(d),friday=c.friday,review=c.review,level=level,name=levels[level],chapter=chapter,objective=objective,tip=tip,
-  fuel=grade(d),apps=apps,messages=msgs,unread=unread,best=c.best,target=c.target}
+  fuel="Gas",apps=apps,messages=msgs,unread=unread,best=c.best,target=c.target}
 end
 return M

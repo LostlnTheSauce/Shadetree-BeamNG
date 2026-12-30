@@ -57,7 +57,11 @@ use("battery",false);use("ground");assert(A.fault(d)==-1);use("positive");use("b
 use("battery");use("positive");use("ground");assert(A.fault(d)==0)
 use("upperHose");use("lowerHose");use("radiator");assert(d.bottom.coolant==0)
 use("radiator");use("lowerHose");use("upperHose")
-use("feed");use("fuelFilter");use("fuelFilter");use("feed")
+use("feed");use("fuelFilter",false)
+for i=1,3 do assert(M.use(S,"fuelFilter",-1)) end
+use("fuelFilter");use("fuelFilter")
+for i=1,3 do assert(M.use(S,"fuelFilter",1)) end
+use("feed")
 use("coolantJug");use("coolantFill");assert(M.advance(S,4))
 assert(M.toggle(S))
 S.service=true
@@ -83,7 +87,8 @@ for _,k in ipairs({"exhaust1","exhaust1","belt","belt"})do
  assert(shadetree_top.act(d,k,0))
  assert(A.valid(d))
 end
-assert(A.fault(d)==0)
+if not d.links.fuel then assert(A.connect(d,"fuel")) end -- the pump took its line along
+assert(A.fault(d)==0,select(3,A.fault(d)))
 """)
 for name in vm.globals().models:
     p=Path(f'mod/art/shapes/shadetree_grant/stg_{name}.dae')

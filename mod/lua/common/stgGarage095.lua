@@ -68,6 +68,20 @@ local function plateAt(S,i)
  if S.loft130 then return 4.19,-3.59,i==1 and 1.73 or 1.23,-3.52 end
  return i==1 and 3.10 or 3.34,-4.335,1.643,-4.263
 end
+-- A bat lever on each box, up for on. Its own mesh, so only it moves.
+local LEAN=.42
+local mover
+function M.levers184(S)
+ if not S.loft130 or not S.objects or not mover then return end
+ local main=S.data and S.data.business and S.data.business.dark900
+ for i,p in ipairs({{"toggle184_0",1.48,main},{"toggle184_1",1.73,isOff(S,"overhead")},{"toggle184_2",1.23,isOff(S,"bench")}}) do
+  if S.objects[p[1]] then
+   local n=math.sin(p[3] and -LEAN or LEAN)
+   local c=math.cos(LEAN)
+   mover(p[1],S.centre+S.rot*vec3(4.19,-3.59+.021,p[2]+.018),quatFromDir(S.rot*vec3(0,c,n),S.rot*vec3(0,-n,c)))
+  end
+ end
+end
 function M.plate(S,hit)
  for i,p in ipairs(plates) do
   local x,_,h,face=plateAt(S,i)
@@ -98,6 +112,7 @@ function M.switch(S,id,save)
    if o then o:setField("brightness",0,tostring(off and 0 or level*dim)) end
   end
  end
+ M.levers184(S)
  return true
 end
 
@@ -375,7 +390,7 @@ function M.restore095(S)
     end
     if not free and shadetree_bay1000.recover120(S.data.bay1000,o,id) then
      o.chest095=nil
-     S.notice,S.noticeTime="Drawer full   /   Check the spare parts shelves",4
+     S.notice170="Drawer full   /   The rest is on the spare parts shelves"
     elseif tag.n==n then lay(S,o,SLIDE)
     else stow(o) end
    end
@@ -413,9 +428,14 @@ function M.place(S,spawn,move,lamp)
  if not S or not S.centre or not S.rot then return end
  for i=1,2 do
   local k="switch095_"..i
-  if not S.objects[k] then spawn(k,"switch900",true) end
+  if not S.objects[k] then spawn(k,S.loft130 and (i==1 and "switchOverhead184" or "switchBench184") or "switch900",true) end
   local x,y,h=plateAt(S,i)
   move(k,S.centre+S.rot*vec3(x,y,h),S.rot)
+ end
+ mover=move
+ if S.loft130 then
+  for i=0,2 do if not S.objects["toggle184_"..i] then spawn("toggle184_"..i,"toggle184",true) end end
+  M.levers184(S)
  end
  M.sync(S)
  if not S.chest095 then
@@ -611,14 +631,14 @@ function M.slide(S,dt,move,save)
 end
 
 local function begin(S,eye)
- if S.under then return false,"Stow the chassis tools first" end
+ if S.under and shadetree_direct1000.tied192(S) then return false,"Finish the job under your car first" end
  local p=S.spot095
  local o=S.rot:inversed()*(eye-S.centre)
  local r={x=p.x,y=p.y,t=p.t,dx=p.x-o.x,dy=p.y-o.y}
  -- In hand first, so the surfaces are gathered without the chest itself.
  S.chest095=r;moved(S)
  r.near,r.wall=obstacles(S),wall(S,p.x,p.y,p.t)
- return true,"Tool chest in hand   /   K   Park   /   Wheel   Turn"
+ return true,"Tool chest in hand   /   K   Park   /   Scroll   Turn"
 end
 function M.use(S,id,eye,save)
  if not S or not S.data or not S.spot095 or S.chest095 or S.drawer095 then return false end
@@ -718,6 +738,6 @@ function M.roll(S,move,eye,dt,save)
  local ok,why=parkOK(S,r.x,r.y,r.t)
  outline(S,r,ok)
  if not ok then return why.."   /   Esc   Put back" end
- return (issue or "Walk to roll").."   /   K   Park   /   Wheel   Turn   /   Esc   Put back"
+ return (issue or "Walk to roll").."   /   K   Park   /   Scroll   Turn   /   Esc   Put back"
 end
 return M

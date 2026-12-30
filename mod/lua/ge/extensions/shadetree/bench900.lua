@@ -76,9 +76,10 @@ function M.mount180(S,q,spawn,move,hidden)
  place("adjust180stop","stop180",carb and at(-.010,0,0),q,scale)
  local has=d.spark.dist
  local loose=d.spark.loose180
- a.clamp=has and S.mount+q*vec3(-.078,-.299,loose and -.072 or -.078) or nil
+ local free=loose and d.spark.free186
+ a.clamp=has and S.mount+q*vec3(-.078,-.299,free and -.062 or loose and -.072 or -.078) or nil
  a.timing=has and S.mount+q*vec3(0,-.315,d.spark.cap and .012 or -.055) or nil
- place("adjust180clamp","lock180",a.clamp,loose and quatFromEuler(0,0,1.52)*q or q)
+ place("adjust180clamp","lock180",a.clamp,loose and quatFromEuler(0,0,free and 3.04 or 1.52)*q or q)
 end
 local function tool180(S)
  if S.bare10 or S.timingLight then return "hands" end
@@ -97,7 +98,7 @@ local function behindHood180(S,eye)
 end
 function M.pick180(S,eye,f)
  if not S.adjust180 or not S.rear1000 or S.grip10 or S.hand or S.carry or S.truck700 or S.hold or S.driver105
-  or S.under or S.coach or S.spray or S.diagnosis or S.maintenance or S.bench900 or S.inspect806 or S.hoist140 or S.orbit or S.measure
+  or S.under and shadetree_direct1000.tied192(S) or S.coach or S.spray or S.diagnosis or S.maintenance or S.bench900 or S.inspect806 or S.hoist140 or S.orbit or S.measure
   or S.transfer and S.transfer.stage~="stand" or S.fluids1000 and S.fluids1000.held then return end
  local best,key=math.huge
  local q=S.axis180
@@ -180,14 +181,15 @@ function M.prompt180(S,id,tool)
   if advance(d) then return name,"EFI controls timing" end
   name=string.format("Distributor   %d deg BTDC",d.spark.timing)
   if not loose then return name,"Loosen the hold-down beside the shaft" end
-  return name,tool=="hands" and "Wheel up advance / down retard    Then secure clamp" or "Tab   Empty hands to rotate"
+  return name,tool=="hands" and "Scroll up advance / down retard    Then secure clamp" or "Tab   Empty hands to rotate"
  elseif id=="clamp" then
-  return name,tool=="spanner" and (loose and "Wheel up   Lock timing" or "Wheel down   Release for timing") or "Tab   9/16 in spanner"
+  local tip=d.spark.free186 and "Scroll up to clamp" or loose and "Scroll down to loosen   /   Up to lock timing" or "Scroll down to loosen"
+  return shadetree_tools1000.panel194(S,"stand194","clamp",d.spark.free186 and 0 or loose and 1 or 3,{tip=tip})
  elseif id=="idle" then
   name=name..string.format("   %+d rpm",t.idle or 0)
-  return name,tool=="flat" and "Wheel up faster / down slower" or "Tab   Screwdriver"
+  return name,tool=="flat" and "Scroll up faster / down slower" or "Tab   Screwdriver"
  end
- return name..string.format("   %.4g turns",turns(t,id)),tool=="flat" and "Wheel up leaner / down richer" or "Tab   Screwdriver"
+ return name..string.format("   %.4g turns",turns(t,id)),tool=="flat" and "Scroll up leaner / down richer" or "Tab   Screwdriver"
 end
 function M.turn180(S,id,delta)
  if delta~=1 and delta~=-1 or not labels[id] or not S.adjust180[id] then return false,"Aim at the adjustment" end
@@ -196,8 +198,17 @@ function M.turn180(S,id,delta)
  if screws[id] and shadetree_assembly.top(d)>1 then return false,"Remove the air cleaner and base" end
  if not fits180(tool,id) then local _,why=M.prompt180(S,id,tool);return false,why end
  if id=="clamp" then
-  if (delta<0)==(d.spark.loose180==true) then return false,delta<0 and "Already loose" or "Already tight" end
-  d.spark.loose180=delta<0 or nil
+  -- Three stops: tight, slack enough to turn the housing for timing, and
+  -- backed off so the distributor lifts out.
+  local s=d.spark
+  if delta<0 and s.loose180 then
+   if s.free186 then return false,"Already off" end
+   s.free186=true
+   return true,"Clamp swung clear of the base"
+  end
+  if delta>0 and s.free186 then s.free186=nil;return true,"Clamp on the base   /   Still slack enough to set timing" end
+  if delta>0 and not s.loose180 then return false,"Already tight" end
+  s.loose180=delta<0 or nil
   return true,delta<0 and "Empty hands   /   Scroll on distributor to rotate" or "Distributor locked"
  elseif id=="timing" then
   if advance(d) then return false,"EFI controls timing" end

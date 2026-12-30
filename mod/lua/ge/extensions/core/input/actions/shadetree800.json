@@ -1,4 +1,13 @@
 {
+  "stg151_console": {
+    "cat": "gameplay",
+    "ctx": "tlua",
+    "order": 580,
+    "actionMap": "STGSession",
+    "title": "Shadetree / Developer console",
+    "desc": "Inspect or edit the current single-player garage",
+    "onDown": "if shadetree_dev151 then shadetree_dev151.toggle() end"
+  },
   "stg800_launch": {
     "cat": "gameplay",
     "ctx": "tlua",

@@ -3,7 +3,7 @@ local M={}
 local mph=1/.44704
 local file="settings/shadetree_runs_v1.json"
 local run
-local function note(s) ui_message(s,6,"shadetree_timer") end
+local function note(s) require("stgSay193").say(s,6,"shadetree_timer") end
 local marks={{"feet60",18.288},{"eighth",201.168},{"quarter",402.336}}
 function M.step(r,dt,speed)
  if dt<=0 then return end
@@ -37,10 +37,10 @@ end
 local function finish()
  local r=run
  run=nil
- if not r.mph50 and not r.eighth then note("Short run • no time saved");return end
+ if not r.mph50 and not r.eighth then note("Short run   /   no time saved");return end
  local ok,h=pcall(jsonReadFile,file)
  if not ok or type(h)~="table" or type(h.runs)~="table" then
-   if FS:fileExists(file) then note("Time history unreadable • file preserved");return end
+   if FS:fileExists(file) then note("Time history unreadable   /   file preserved");return end
    h={runs={}}
  end
  local metric=r.quarter and "quarter" or r.eighth and "eighth" or "mph50"
@@ -62,7 +62,7 @@ function M.active() return run~=nil end
 function M.arm(id,build)
  if run then run=nil;note("Timer cancelled");return false end
  run={id=id,build=build,speed=0,distance=0,time=0}
- note("Shadetree • "..build.."  /  Timer starts at 1 mph")
+ note("Shadetree   /   "..build.."  /  Timer starts at 1 mph")
  return true
 end
 function M.onUpdate(_,dtSim)

@@ -4,7 +4,7 @@
 
 Teach the player where a component lives, what blocks access, and how to test it. Keep the diagnosis in the player's hands. In Apprentice, offer a location or a tool technique when it becomes useful. Let players compare visible wear, movement or instrument readings, choose which parts to order, and verify the repair. Avoid highlighting the failed part or forcing a checklist.
 
-The ticking V8 is the reference job. The player should be able to learn that the lifters sit under the intake at the bottom of the pushrods. Comparing rocker travel and pressing a removed lifter are two ways to investigate the tick. The player decides which cylinder to open and whether both lifters need replacing.
+Match the depth of a repair to the problem. Some jobs reward comparing symptoms or testing a suspect part. Others are satisfying because the fault is obvious and the fix takes a minute. Keep routine work quick. Add a step only when it gives the player useful information, a meaningful decision or a satisfying physical action.
 
 ## Gameplay review
 

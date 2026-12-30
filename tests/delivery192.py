@@ -1,7 +1,7 @@
 """Quote alternate EFI seats, pay once, then unpack on the delivery pallet."""
 from pathlib import Path
 src=Path('tests/market120.py').read_text(encoding='utf8')
-exec(src.split('for _,mesh in ipairs')[0].replace('race120 street120','race120 street120 delivery170')+"""
+exec(src.split('for _,mesh in ipairs')[0]+"""
 local F=shadetree_delivery170
 local P=shadetree_parts120
 local function quote(n,cost)
@@ -20,6 +20,7 @@ assert(not shadetree_efi120.feed(d) and d.systems.fitted.radiator==1)
 assert(F.valid(d))
 s.data=reload_save(d)
 d=s.data
+shadetree_clock600.skip(d,2)
 F.update(s)
 for _,k in ipairs({"efiRacePack","efiRacePump","m4radiator4"}) do
  local box

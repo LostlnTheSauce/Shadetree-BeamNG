@@ -11,13 +11,16 @@ local start={jack={-2.28,-2.75,-math.pi*.5},stand1={-3.22,-1.34,0},stand2={-2.89
 local minH,maxH={jack=.10,stand=.27},{jack=.55,stand=.49}
 local function kind(k) return k=="jack" and "jack" or "stand" end
 local function height(r,k) return r.heights[k] or minH[kind(k)] end
-local function at(S,x,y,z) return S.centre+S.rot*vec3(x,y,z or 0) end
+local function origin(S) return S.road170 and S.road170.floor or S.centre end
+local function here(S,k) return not shadetree_roadside170 or shadetree_roadside170.showTool(S,k) end
+local function at(S,x,y,z) return origin(S)+S.rot*vec3(x,y,z or 0) end
 local function xy(S,p)
- local rel=p-S.centre
+ local rel=p-origin(S)
  return rel:dot(S.rot*vec3(1,0,0)),rel:dot(S.rot*vec3(0,1,0))
 end
 local function saved(S,k)
- local t=S.data.business and S.data.business.jack350
+ local b=S.road170 or S.data.business
+ local t=b and b.jack350
  return t and t[k] or start[k]
 end
 function J.valid(d)
@@ -49,6 +52,19 @@ function J.valid(d)
 end
 local function loaded(r,k) return (r.load[k] or 0)>110 end
 function J.carrying(u) return u and u.rig350 and start[u.hand]~=nil end
+-- Middle of the saddle and its height, for work that needs the engine held.
+function J.pad180(S)
+ local u=S and S.under
+ local r=u and u.rig350
+ if r and u.hand=="jack" or not r and not (S and S.data and S.data.business) then return end
+ if not here(S,"jack") then return end
+ local p=saved(S,"jack")
+ local resting=(S.road170 or S.data.business).heights430 or {}
+ local h=r and (r.actual.jack or height(r,"jack")) or resting.jack or minH.jack
+ local pad=at(S,p[1],p[2])
+ return pad,pad.z+h
+end
+local function engine180() return extensions and require("stgMount180") or dofile("mod/lua/common/stgMount180.lua") end
 function J.controls(k) return k=="place350" or start[k]~=nil end
 local function ticket(S)
  local b=S.data and S.data.business
@@ -98,7 +114,7 @@ function J.customerSupported(S,i)
   if owner==n and loaded(r,k) then
    local hubs=customerHubs(S,car)
    -- The customer's 353 starts with 6.95-14 touring tires, radius .325 m.
-   return hubs and hubs[i] and hubs[i].z-S.centre.z>.328 or false
+   return hubs and hubs[i] and hubs[i].z-origin(S).z>.328 or false
   end
  end
  return false
@@ -152,14 +168,14 @@ local function blocked(S,r,k,p)
   if r.post and math.abs(math.abs(x-r.x)-1.52)<.22+z and math.abs(y-r.y)<.22+z then return true end
   for _,hub in ipairs(r.obstacles or r.hubs or {}) do
    local a,b=xy(S,hub)
-   if math.abs(x-a)<z+.093 and math.abs(y-b)<z+.25 and hub.z-S.centre.z<.41 then return true end
+   if math.abs(x-a)<z+.093 and math.abs(y-b)<z+.25 and hub.z-origin(S).z<.41 then return true end
   end
   if S.loft130 and shadetree_loft130 and shadetree_loft130.blocked(x,y,S) then return true end
-  for _,item in pairs(S.data.bay1000 and S.data.bay1000.items or {}) do
-   if item.x and item.y and (item.z or 0)<.38 and math.abs(x-item.x)<z+.15 and math.abs(y-item.y)<z+.15 then return true end
+  for id,item in pairs(S.data.bay1000 and S.data.bay1000.items or {}) do
+   if (not shadetree_roadside170 or shadetree_roadside170.visible(S,id,item)) and item.x and item.y and (item.z or 0)<.38 and math.abs(x-item.x)<z+.15 and math.abs(y-item.y)<z+.15 then return true end
   end
   for _,other in ipairs(keys) do
-   if other~=k and footprint(other,saved(S,other),function(a,b,d)
+   if other~=k and here(S,other) and footprint(other,saved(S,other),function(a,b,d)
     return (x-a)^2+(y-b)^2<(d+z)^2
    end) then return true end
   end
@@ -170,13 +186,13 @@ local function blocked(S,r,k,p)
 end
 local function preview(S,u,eye,f)
  local r,k=u.rig350,u.hand
- local depth=(eye.z-S.centre.z)/math.max(.001,-f.z)
+ local depth=(eye.z-origin(S).z)/math.max(.001,-f.z)
  -- Keep rolling while the player looks ahead down the aisle. A downward
  -- glance takes over for exact placement under a frame rail.
  if k=="jack" and depth>=0 and (f.z>-.04 or depth>4.0) then
   local flat=vec3(f.x,f.y,0)
   if flat:length()>.01 then
-   local offset=flat:normalized()*1.65+vec3(0,0,S.centre.z-eye.z)
+   local offset=flat:normalized()*1.65+vec3(0,0,origin(S).z-eye.z)
    f,depth=offset:normalized(),offset:length()
   end
  end
@@ -214,7 +230,7 @@ end
 local serial=0
 local function rig(S,u)
  serial=serial+1
- local b=S.data.business
+ local b=S.road170 or S.data.business
  b.heights430=b.heights430 or {}
  b.support430=b.support430 or {}
  u.rig350={id=serial,heights=b.heights430,active=b.support430,actual={},load={},x=0,y=0}
@@ -290,9 +306,10 @@ function J.receive(S,id,token,t)
   u.stands=stands or nil
   u.lift=load and "jack" or nil
   S.raise=load and math.max(.01,lift) or 0
- elseif r.active.jack==owner and height(r,"jack")<=.105 and (r.actual.jack or 1)<=.105 and not loaded(r,"jack") then
-  -- Let the solver finish lowering first. A parked jack on its wheels
-  -- no longer ties up the customer ticket.
+ end
+ -- Wait for the solver, including the last load report. A fully retracted,
+ -- unloaded jack no longer ties up either the post lift or a customer ticket.
+ if r.active.jack==owner and height(r,"jack")<=.105 and (r.actual.jack or 1)<=.105 and not loaded(r,"jack") then
   r.active.jack,r.actual.jack,r.load.jack=nil,nil,nil
   sync(S,u)
  end
@@ -300,7 +317,7 @@ end
 function J.tick(S,dt)
  local u=S.under
  if not u and not S.liftBase and S.objects and S.centre and S.data and S.data.business and not S.truck700 and not S.primary1000 and not S.transfer then
-  local b=S.data.business
+  local b=S.road170 or S.data.business
   if b.support430 and next(b.support430) and not S.coach then
    u={};S.under=u;rig(S,u)
    shadetree_chassis.mask(S,false)
@@ -354,14 +371,16 @@ function J.use(S,k,delta,interlock,sound)
  local u=S.under
  local r=u.rig350
  if not r then return end
- if k=="post" and r.sent then return false,"Lower the jack and clear the stands first" end
+ -- A support in Bay 2 has a separate vehicle solver and cannot
+ -- carry the project car. Only the project's own pads block its lift.
+ if k=="post" and r.ownSent then return false,"Lower the jack and clear the stands first" end
  if not J.carrying(u) and not J.controls(k) then return end
  if S.posture155 and S.posture155.roll then return false,"Esc   Roll clear first" end
  if u.lift=="post" or S.liftBase then return false,"Lower the two-post lift first" end
  if u.hand and not J.carrying(u) then return false,"Set the part down first" end
  if S.settling then return false,"Wait for the car to settle" end
  local key=u.hand or k
- if not start[key] then return false,"Aim at the equipment" end
+ if not start[key] or not u.hand and not here(S,key) then return false,"Aim at the equipment" end
  local jack=key=="jack"
  if delta~=0 then
   if u.hand and jack then return false,"E   Let go to pump" end
@@ -372,6 +391,12 @@ function J.use(S,k,delta,interlock,sound)
   local g,owner
   if not u.hand then g,owner=gap(S,r,saved(S,key),key) end
   if not jack and g and delta>0 and new>g+.003 then return false,"Post against frame" end
+  if jack and not u.hand and S.data and S.data.service and S.data.service.stage=="vehicle" then
+   local mount=engine180()
+   if delta<0 and mount.held(S) and (mount.off(S.data,1) or mount.off(S.data,2)) then return false,"The engine is resting on the jack   /   Fit the mount first" end
+   local pan=delta>0 and not g and mount.stop(S)
+   if pan and origin(S).z+new>pan+.055 then return false,"Pad is against the oil pan" end
+  end
   if jack and delta<0 and loaded(r,key) and r.active[key]==true and not u.stands then
    local why=interlock()
    if why and not (r.active.stand1==true or r.active.stand2==true or r.active.stand3==true or r.active.stand4==true) then return false,why end
@@ -407,8 +432,9 @@ function J.use(S,k,delta,interlock,sound)
  end
  local p,why=preview(S,u,core_camera.getPosition(),core_camera.getForward())
  if why then return false,why end
- local b=S.data.business
+ local b=S.road170 or S.data.business
  b.jack350=b.jack350 or {};b.jack350[key]=p
+ if shadetree_roadside170 then shadetree_roadside170.park(S,key,p[1],p[2],0,p[3]) end
  u.hand=nil
  local g,owner=gap(S,r,p,key)
  r.active[key]=not jack and g and owner or nil
@@ -418,13 +444,16 @@ function J.use(S,k,delta,interlock,sound)
  if jack and nearby(S,p) then
   return true,g and "Bay 2   /   Scroll on the handle to pump" or "No frame over pad   /   E   Reposition"
  end
+ if jack and not g and S.data and S.data.service and S.data.service.stage=="vehicle" and engine180().under(S) then
+  return true,"Under the engine   /   Scroll on the handle to pump"
+ end
  return true,jack and "Scroll on the handle to pump" or "Stand placed"
 end
 function J.position(S,u,centre,post,place,t)
  local r=u and u.rig350
  if r then
   r.x,r.y=xy(S,centre or S.centre)
-  r.post=post;r.ground=S.centre.z
+  r.post=post;r.ground=origin(S).z
   r.hubs=shadetree_chassis.hubs(S)
   local fronts=customerHubs(S,J.customer(S))
   r.bayX,r.bayY,r.obstacles=nil,nil,nil
@@ -440,10 +469,11 @@ function J.position(S,u,centre,post,place,t)
   if t and not t[k] then t[k]=p end
  end
  local up=vec3(0,0,1)
- local resting=S.data.business.heights430 or {}
+ local resting=(S.road170 or S.data.business).heights430 or {}
  for i,k in ipairs(keys) do
   local p=saved(S,k)
   local carrying=u and u.hand==k
+  if carrying or here(S,k) then
   if carrying and i==1 then
    local a,b=preview(S,u,core_camera.getPosition(),core_camera.getForward())
    if a and not b then r.drag=a end
@@ -476,6 +506,7 @@ function J.position(S,u,centre,post,place,t)
    add(k,base+up*.061,.129)
    add(k,base+up*h,.096)
    add(k,base+rot*vec3(.13,-.055,.174),.081)
+  end
   end
  end
 end

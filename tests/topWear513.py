@@ -36,6 +36,10 @@ exec(Path("tests/visual510.py").read_text().split('vm.execute("""\nlocal V=requi
 vm.globals().shadetree_phase260=vm.execute(Path("mod/lua/ge/extensions/shadetree/phase260.lua").read_text(encoding="utf8"), name="phase260")
 setup=Path("tests/visual510.py").read_text().split('vm.execute("""\nlocal V=require')[1].split('local full,cam=')[0]
 vm.execute('local V=require'+setup+"""
+worn180=function(m,b)
+ local base=require("stgCond180").known(m)
+ return base and (base==b or base==b.."513" or base==b.."1100") or m==b.."Worn510" or m==b.."Worn513"
+end
 local P,T,U=shadetree_phase260,shadetree_tools1000,shadetree_service
 local Top=require("stgTop513")
 local m=S.objects
@@ -44,8 +48,8 @@ show()
 assert(m.top_cam=="camshaft" and m.top_chain=="chain" and m.svc_spring3=="spring")
 a[50],a[73],a[74]=80,80,80
 show()
-assert(m.top_cam=="camshaftWorn513" and m.top_chain=="chainWorn513")
-assert(m.svc_spring3=="springWorn513" and m.svc_spring4=="springWorn513")
+assert(worn180(m.top_cam,"camshaft") and worn180(m.top_chain,"chain"))
+assert(worn180(m.svc_spring3,"spring") and worn180(m.svc_spring4,"spring"))
 local count=replacements
 show()
 assert(count==replacements and m.svc_spring2=="spring")
@@ -57,20 +61,20 @@ for i=1,5 do
  d.top.cam=i
  show()
  local suffix=i==1 and "" or i
- assert(m["top_cam"..suffix]=="camshaft"..suffix.."Worn513")
+ assert(worn180(m["top_cam"..suffix],"camshaft"..suffix))
 end
 d.top.cam=1
 a[50],a[73],a[74]=0,0,0
 show()
 assert(m.top_cam=="camshaft" and m.top_chain=="chain" and m.svc_spring3=="spring")
-assert(Top.head({0,0,55},1)=="springWorn513" and Top.head({0,0,55},3)=="spring")
+assert(worn180(Top.head({0,0,55},1),"spring") and Top.head({0,0,55},3)=="spring")
 S.inspect105=true
 S.grip10="r1"
 local cam={model="camshaft2",cargo={k="cam",sku=2,wear={{key="cam2",v={88}}}}}
 for _,o in ipairs({cam,{model="chain",repair510={sku=8,w=78}},{model="spring",repair510={sku=5,w=78}}}) do
  local function inspect()
   assert(V.loose(S,"r1",o,eye,Q,{},function(k,model,p,q)
-   assert(model==(o.model=="spring" and "springSag099" or o.model.."Worn513") and V.visual(model))
+   assert(worn180(model,o.model) and V.visual(model))
    spawn(k,model);move(k,p,q)
   end))
   return positions.partr1.q*vec3(0,0,1)
@@ -84,7 +88,7 @@ S.carry={kind=1,id=2,refit=true}
 d.top.stock[2]=2
 h.shelf.cam2={{at=2,v={81}}}
 shadetree_handling.position(S,spawn,move)
-assert(m.carry_camshaft2=="camshaft2Worn513")
+assert(worn180(m.carry_camshaft2,"camshaft2"))
 local carried=positions.carry_camshaft2
 assert((carried.p+carried.q*vec3(0,-.3079,0)-eye-f*.57):length()<.011)
 S.carry.refit=nil

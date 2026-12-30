@@ -70,8 +70,8 @@ def build():
         add(key,hardline,.20,.362,.03)
     for model in ['iron','dual','ironBright','dualBright']:
         for i in range(8):add(model,'rail807',-.15 if i<4 else .15,((i%4)-1.5)*.137,-.084)
-    for k,xyz in dict(radiator=(0,.65,-.313),thermostat=(.06,.29,-.112),electricFan=(0,.704,-.30),
-        battery=(.53,.31,-.06),fuelFilter=(.413,.324,.024),regulator=(.462,-.068,-.135),electricPump=(.45,-.18,-.115)).items():
+    for k,xyz in dict(radiator=(0,.65,-.313),thermostat=(0,.182,-.057),electricFan=(0,.704,-.30),
+        battery=(.53,.31,-.06),fuelFilter=(.413,.324,.024),regulator=(.462,-.068,-.135),electricPump=(.45,-.205,-.115)).items():
         for n in (1,2):
             if k=='radiator' and n==1:continue
             m='m4'+k+str(n)

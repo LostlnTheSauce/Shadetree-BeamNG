@@ -1,11 +1,23 @@
 -- Physical spare parts. The same item travels through the parcel, hand,
 -- floor and vehicle. The ticket owns removed originals until handoff.
 local F={}
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local sockets={
+ -- 1.8.0: everything a wreck can break can be bought again, one at a time.
+ oilPan={"sump","Oil pan","bottom",64,"Stamped steel   /   353"},
+ oilPan2={"sump","Baffled oil pan","bottom",189,"Trap doors   /   windage tray   /   5 qt"},
+ mountL={"mountL180","Left engine mount","bottom",24,"Rubber and steel   /   353"},
+ mountR={"mountR180","Right engine mount","bottom",24,"Rubber and steel   /   353"},
+ alt={"auxAlternator","Alternator","electric",89,"Factory   /   belt drive"},
+ fan={"auxFan","Fixed fan","cooling",62,"Factory   /   5 blades"},
+ fan2={"auxClutch","Clutch fan","cooling",126,"Thermal clutch   /   7 blades"},
+ battery2={"m4battery2","High reserve battery","electric",155,"80 Ah"},
+ radiator2={"m4radiator2","Aluminum radiator","cooling",275,"Twin row"},
+ radiator4={"m4radiator4","Competition radiator","cooling",545,"High-density core"},
  battery={"m4battery1","Group 24 battery","electric",118,"Factory 55 Ah"},
  radiator={"m4radiator1","Copper / brass radiator","cooling",189,"Complete factory radiator"},
  belt={"auxBelt","Alternator drive belt","electric",28,"Outer V-belt   /   crank to alternator"},
- pumpBelt={"belt","Water pump V-belt","cooling",28,"Inner V-belt   /   crank to pump and fan"},
+ pumpBelt={"belt","V-belt for water pump and fan","cooling",28,"Inner V-belt   /   crank to pump and fan"},
  pumpFan={"auxFan","Mechanical fan"},
  ground={"free130ground","Battery ground strap","electric",9,"Negative terminal to engine block"},
  positive={"free130positive","Positive battery cable","electric",14,"Positive terminal to junction post"},
@@ -34,6 +46,18 @@ for _,group in ipairs(groups) do
 end
 for _,k in ipairs({"belt","ground","battery","radiator","plug","carb","oilCan","pumpBelt","positive"}) do
  catalog[#catalog+1]={kind=k,name=k=="plug" and "Spark plugs   /   Set of eight" or sockets[k][2]}
+end
+for _,k in ipairs({"oilPan","mountL","mountR","alt","fan","fan2","battery2","radiator2","radiator4"}) do
+ catalog[#catalog+1]={kind=k,name=sockets[k][2]}
+end
+-- A second upgrade is only offered as a spare. The first comes with its row.
+local function spared(d,k)
+ local a,s=d.aux and d.aux.paid or {},d.systems and d.systems.paid or {}
+ if k=="fan2" then return a.auxClutch==true end
+ if k=="battery2" then return s.battery==true end
+ if k=="radiator2" then return s.radiator==true end
+ if k=="radiator4" then return s.raceRadiator==true end
+ return true
 end
 local function ticket(d)
  return d.business and d.business.service600 and d.business.service600.job
@@ -77,6 +101,9 @@ function F.validPart(v,seen)
   or p.invoice090~=nil and (not numeric(p.invoice090,10000) or p.invoice090%1~=0 or p.invoice090<=0
     or p.refund or p.owner and not (p.kind=="hub" and p.pressed))
   or p.owner~=nil and (not numeric(p.owner,2147483647) or p.owner%1~=0)
+  or p.hurt180~=nil and (not numeric(p.hurt180,100) or p.hurt180==0)
+  or p.bend180~=nil and (type(p.bend180)~="string" or #p.bend180>600000)
+  or p.takeoff142~=nil and (p.takeoff142~=true or p.owner or p.refund or p.parcel)
   or p.corner~=nil and (not numeric(p.corner,8) or p.corner%1~=0)
   or gear[p.kind] and not cornerOK(p.kind,p.corner)
   or p.owner and (not (gear[p.kind] or sockets[p.kind]) or v.drive240 or v.run500 or v.sku120 or v.source or v.minor or v.repair510 or v.key)
@@ -141,19 +168,59 @@ function F.validSeats(d,seen)
  end
  return true
 end
-local function part(d,k,i,w,n)
+local air142={"bayAir090","bayAir142_2","bayAir142_3","bayAir142_4"}
+function F.cleaner142(job)
+ -- Respect an original assembly already handled on an older ticket.
+ local old=job and job.engine090 and job.engine090.cleaner142
+ if old then
+  for _,m in ipairs(air142) do if m==old then return m end end
+ end
+ local f=job and job.look142
+ return type(f)=="table" and air142[f.air] or air142[1]
+end
+local function part(d,k,i,w,n,job)
  local v
  if gear[k] then
   v=shadetree_running600.item090(k,i,1)
   if n then v.run500,v.drive240=nil,nil end
  else
   local info=sockets[k]
-  v=shadetree_bay1000.item120(info[1],info[2])
+  v=shadetree_bay1000.item120(k=="cleaner" and F.cleaner142(job) or info[1],info[2])
   if k=="belt" or k=="pumpBelt" then v.material="rubber" end
   if k=="carb" then v.info={} end
  end
  return F.record(d,v,k,i,w,n)
 end
+local copy140={
+ oilPan="One stock pan for the 353 with its drain plug. Gasket and oil sold separately.",
+ mountL="One rubber mount for the left side of the 353. Engine must be carried by the jack or the crane while it is changed.",
+ mountR="One rubber mount for the right side of the 353. Engine must be carried by the jack or the crane while it is changed.",
+ alt="One alternator with bracket. Belt sold separately.",
+ fan="One five-blade fan for the water pump hub. Belt sold separately.",
+ fan2="One spare clutch fan for the water pump hub.",
+ battery2="One spare 80 Ah battery. Cables sold separately.",
+ radiator2="One spare aluminum radiator with tanks and core. Hoses sold separately.",
+ radiator4="One spare competition radiator with tanks and core. Hoses sold separately.",
+ belt="One outer rubber V-belt. Drives the alternator from the crankshaft. Inner fan belt sold separately.",
+ pumpBelt="One inner V-belt for the 353. Drives the water pump and mechanical fan from the crankshaft. Pump sold separately.",
+ battery="One 55 Ah starting battery for the factory tray or trunk kit. Cables sold separately.",
+ ground="One negative lead from the battery to the engine block. Includes the terminal clamp.",
+ positive="One positive lead from the battery to the junction post. Includes the terminal clamp.",
+ radiator="One complete stock radiator with tanks and core. Hoses and fan sold separately.",
+ plug="Eight individual spark plugs for the 353 V8. Leads sold separately.",
+ carb="One 350 cfm two-barrel carburetor for the stock iron intake. Air cleaner sold separately.",
+ oilCan="One full-flow spin-on filter for the 353 oil circuit. Engine oil sold separately.",
+ disc="One solid front rotor for the factory single-piston caliper. Pads sold separately.",
+ pad="One corner set of factory friction pads. Rotor and caliper sold separately.",
+ drum="One stock rear drum. Shoes and wheel cylinder sold separately.",
+ shoe="One corner set of lined brake shoes for a stock rear drum. Drum sold separately.",
+ shock="One standard front damper to control suspension travel. Coil spring sold separately.",
+ rearShock="One standard rear damper for leaf springs. Spring sold separately.",
+ hub="One front hub with a bearing. Rotor and wheel sold separately.",
+ caliper="One single-piston caliper with slides for the stock solid rotor. Pads sold separately.",
+ tie="One tie rod connects the steering linkage to the spindle. Match the side before ordering.",
+ hose="One flexible hydraulic line to the front caliper. Brake fluid sold separately."
+}
 function F.rows(d)
  if not (shadetree_bay1000 and shadetree_delivery170 and shadetree_running600 and shadetree_running600.item090 and d.bay1000) then return {} end
  local rows={}
@@ -173,7 +240,8 @@ function F.rows(d)
   end
   rows[index]={name=r.name,spec=spec,price=price,mesh=mesh,slot501=k,
    preview440=mesh:match("^r50_") and mesh or nil,
-   tip=tip.."Delivery goes to the pallet between the garage doors. Return unused parts there with Alt I and E twice.",
+   tip=copy140[k] or tip,
+   hide180=not spared(d,k) or nil,
    action=price and "Deliver" or "Locked",department=category,spare090=true,alder510=price and alder}
  end
  return rows
@@ -183,7 +251,7 @@ function F.trayRows(d)
  local a=d.vehicle600
  local owned=a and a.owned and a.owned.cell160
  return {{name="Trunk battery kit",spec=a and a.rear160 and "Installed" or owned and "Ordered" or "Prewired tray",
-  tip="Disconnect and lift the battery. Open the trunk. Carry the tray to the right rails before seating the battery.",
+  tip="One prewired tray for the right trunk rails. Relocates the starting battery behind the rear axle. Battery sold separately.",
   price=owned and 0 or 195,mesh="trayBase160",action=owned and "Locate" or "Deliver",tray090=true,
   alder510=not owned and getCurrentLevelIdentifier and getCurrentLevelIdentifier()=="west_coast_usa" or nil}}
 end
@@ -197,11 +265,34 @@ function F.orderUnit(d,k)
  local o=shadetree_delivery170.ship(d,v)
  if not o then return false,"Delivery unavailable   /   No charge" end
  shadetree_business.post700(d,b,info[2],-info[4])
- return true,shadetree_delivery170.title(o).."   /   Check Deliveries"
+ return true,shadetree_delivery170.title(o).."   /   See Coming to you on the laptop"
+end
+-- The pan that used to be a menu choice becomes a real one on the shelf.
+function F.migrate180(d)
+ local t=shadetree_trackheat900
+ if not t or not t.migrate180 or not d.bay1000 then return end
+ t.migrate180(d)
+ local r=d.business and d.business.trackheat900
+ if type(r)~="table" or not r.shelf180 then return end
+ local v=part(d,r.shelf180,nil,0)
+ if not shadetree_bay1000.recover120(d.bay1000,v) then return end
+ d.bay1000.items[shadetree_bay1000.key170(d.bay1000)]=v
+ r.shelf180=nil
+end
+-- A pan or mount off a yard car. It holds, and it looks its age.
+function F.yard180(d,k,w)
+ local v=part(d,k,nil,0)
+ v.part090.hurt180=cond180.yard(w)
+ return v
+end
+function F.shelve180(d,v)
+ local b=d.bay1000
+ if shadetree_bay1000.recover120(b,v) then b.items[shadetree_bay1000.key170(b)]=v
+ else shadetree_delivery170.ship(d,v).at=0 end
 end
 function F.buyTray(d)
  local a=shadetree_coach600.ensure(d)
- if a.owned.cell160 then return false,a.rear160 and "In trunk" or "Check Deliveries or the loose tray" end
+ if a.owned.cell160 then return false,a.rear160 and "In trunk" or "On its way or on the loose tray" end
  local ok,msg=F.orderUnit(d,"tray160")
  if ok then a.owned.cell160,a.trayOrder090=true,true end
  return ok,msg
@@ -213,23 +304,27 @@ function F.tray(S,v,apply)
  if a.rear160 then
   if v then return false,"Set down the part first" end
   if not apply then return true,"E   Lift tray and return leads to engine bay" end
+  local bay=shadetree_parts120 and shadetree_parts120.bay186
+  local why=bay and bay.block(d,"tray")
+  if why then return false,why end
   local unit=part(d,"tray160",nil,0)
   unit.part090=a.tray090 or unit.part090
   local ok,msg=shadetree_bay1000.carry340(S,nil,unit,4)
-  if ok then a.tray090,a.rear160,a.trayOrder090=nil,nil,true end
+  if ok then a.tray090,a.rear160,a.trayOrder090=nil,nil,true;if bay then bay.fitted(d,"tray",false) end end
   return ok,msg
  end
  if not v or not v.part090 or v.part090.kind~="tray160" then return false,"Bring the prewired tray to the rails" end
  if not apply then return true,"E   Fit tray and run leads" end
  F.fitted(v)
  a.tray090,a.rear160=v.part090,true
+ if shadetree_parts120 and shadetree_parts120.bay186 then shadetree_parts120.bay186.fitted(d,"tray",true) end
  d.bay1000.items[S.grip10]=nil
  S.grip10=nil;S.dirtyBench1000=true
- return true,"Tray fitted   /   Carry the battery here"
+ return true,"Tray on the rails   /   Four bolts, 1/2 in"
 end
 function F.buy(d,index)
  local row=F.rows(d)[index]
- if not row or not row.price then return false,"Choose an available part" end
+ if not row or not row.price or row.hide180 then return false,"Choose an available part" end
  local r=catalog[index]
  local b=shadetree_business.ensure(d)
  if b.economy and b.cash<row.price then return false,"Not enough cash" end
@@ -261,7 +356,7 @@ function F.buy(d,index)
   table.insert(b.journal,1,{name=row.name,spec="ST-"..o.id.."   /   -$"..row.price,tip="Balance   $"..b.cash})
   if #b.journal>40 then table.remove(b.journal) end
  end
- return true,shadetree_delivery170.title(o).."   /   Check Deliveries"
+ return true,shadetree_delivery170.title(o).."   /   See Coming to you on the laptop"
 end
 -- Refit or replace. No charge or invisible inventory change at the vehicle.
 function F.take(S,k,i,w,original)
@@ -276,7 +371,7 @@ function F.take(S,k,i,w,original)
    return false,"Part is already loose"
   end
  end
- local v=original or part(S.data,k,i,w,n)
+ local v=original or part(S.data,k,i,w,n,S.job)
  local ok,msg=shadetree_bay1000.carry340(S,nil,v,gear[k] and i or nil)
  if not ok then return false,msg end
  S.visualChange=true
@@ -285,7 +380,92 @@ end
 local function held(S)
  return S.grip10 and S.data.bay1000 and S.data.bay1000.items[S.grip10]
 end
-local systems={belt="pumpBelt",m4battery1="battery",m4radiator1="radiator",auxBelt="belt"}
+local systems={belt="pumpBelt",m4battery1="battery",m4radiator1="radiator",auxBelt="belt",
+ m4battery2="battery2",m4radiator2="radiator2",m4radiator4="radiator4",
+ auxAlternator="alt",auxFan="fan",auxClutch="fan2",mountL180="mountL",mountR180="mountR"}
+-- One more of a part that is already on the car or on the shelf. It comes as a
+-- loose spare with its own record, like the stock spares above.
+-- unit = {model, name, price}
+local again={
+ auxStarter={"auxStarter","Starter motor",96},auxAlternator={"auxAlternator","Alternator",89},
+ auxFan={"auxFan","Fixed fan",62},auxClutch={"auxClutch","Clutch fan",126},
+ auxPulley={"auxPulley","Steel pulley",48},auxRace={"auxRace","Underdrive pulley",89},
+ auxPump={"auxPump","Fuel pump",45},auxFuel={"auxFuel","Street fuel pump",105},
+ auxIron1={"auxIronLeft","Cast manifold   /   Bank 1",60},auxIron2={"auxIron","Cast manifold   /   Bank 2",60},
+ auxShort1={"auxShortLeft","Shorty header   /   Bank 1",123},auxShort2={"auxShort","Shorty header   /   Bank 2",122},
+ auxLong1={"auxLongLeft","Long tube header   /   Bank 1",218},auxLong2={"auxLong","Long tube header   /   Bank 2",217},
+ m4battery1={"m4battery1","Group 24 battery",118},m4battery2={"m4battery2","High reserve battery",155},
+ m4radiator1={"m4radiator1","Copper / brass radiator",189},m4radiator2={"m4radiator2","Aluminum radiator",275},
+ m4radiator4={"m4radiator4","Competition radiator",545},
+ m4thermostat1={"m4thermostat1","Factory thermostat",19},m4thermostat2={"m4thermostat2","Street thermostat",29},
+ m4electricFan2={"m4electricFan2","Electric pusher fan",138},m4electricPump2={"m4electricPump2","Electric booster",169},
+ m4fuelFilter1={"m4fuelFilter1","Factory fuel filter",22},m4fuelFilter2={"m4fuelFilter2","High flow filter",34},
+ m4regulator1={"m4regulator1","Factory regulator",38},m4regulator2={"m4regulator2","Adjustable regulator",74},
+ efiPump={"efiPump120","Redline HP electric pump",209},efiFilter={"efiFilter120","Redline EFI filter",48},
+ efiReg={"efiReg120","Redline return regulator",109},efiHarness={"efiHarness120","Redline engine harness",79},
+ efiO2={"efiO2120","Redline wideband O2",95},efiScreen={"efiScreen120","Redline handheld controller",139},
+ efiRacePump={"efiRacePump120","Redline race EFI pump",389},efiRacePack={"efiRacePack120","Redline 4 x 150 injector kit",499},
+ streetSpacer={"spacer120","Canyon open spacer",59},streetCoil={"coil120","Summit Valley HE coil",85},
+ turboHot130={"turboHot130","Collector bridge + 44 mm wastegate",480},turbo62130={"turbo62130","Apex 62 street turbo",890},
+ turbo76130={"turbo76130","Apex 76 street/strip turbo",1250},turbo88130={"turbo88130","Apex 88 race turbo",1695},
+ turboDrain130={"turboDrain130","Braided oil supply and return",79},turboDump130={"turboDump130","Stainless turbo downpipe",215},
+ turboCool130={"turboCool130","Water-to-air charge cooler and hat",625},turboValve130={"turboValve130","Piston blow-off valve",119},
+ turboDial130={"turboDial130","Gate controller",185},
+ p9rocker2={"rocker","Rocker set   /   1.60 roller",242},p9rocker3={"rocker","Rocker set   /   1.70 roller",285},
+ p9spring2={"spring","Spring set   /   135 lb dual",185},p9spring3={"spring","Spring set   /   165 lb race",259},
+ p9rod2={"conrod","Rod set   /   Forged I-beam",525},p9rod3={"conrod","Rod set   /   Light H-beam",810},
+ p9piston2={"piston","Piston set   /   Forged flat",574},p9piston3={"piston","Piston set   /   Forged dish",621},
+ p9gasket2={"headSeal","Gasket pair   /   .027 steel",94},p9gasket3={"headSeal","Gasket pair   /   .055 steel",121},
+ p9runner2={"inlet9002","Runner insert   /   Long",178},p9runner3={"inlet9002","Runner insert   /   Short",225},
+ p9collector2={"header","Collector pair   /   2.5 in merge",110},p9collector3={"header","Collector pair   /   3.5 in race",145}
+}
+for key,r in pairs(again) do
+ if not systems[key] then systems[key]=key;sockets[key]={r[1],r[2],"",r[3]} end
+end
+-- What one listing ships. Loose carburetor bodies and air filters are ordinary bench parts.
+local lots={auxIron={"auxIron1","auxIron2"},auxShort={"auxShort1","auxShort2"},auxLong={"auxLong1","auxLong2"}}
+local bench186={efiBody={"quad",11,1089},streetCotton={"filter",2,45},streetRace={"filter",3,69}}
+local function lot(key)
+ if type(key)~="string" then return end
+ local set=lots[key] or lots[key:match("^(aux%a+)[12]$") or ""]
+ if set then return set end
+ return again[key] and {key}
+end
+-- The listing keeps saying where yours is. The button sells you another one.
+function F.again(d,row)
+ local key=row.part120
+ if row.price or not key or row.action=="Locked" or not d.bay1000 or not shadetree_delivery170 or not shadetree_parts120 then return end
+ local price=bench186[key] and bench186[key][3]
+ if not price then
+  local set=lot(key)
+  if not set then return end
+  price=0
+  for _,k in ipairs(set) do price=price+again[k][3] end
+ end
+ row.price,row.action,row.again186=price,"Order",true
+end
+function F.orderAgain(d,row)
+ local b=shadetree_business.ensure(d)
+ if b.economy and b.cash<row.price then return false,"Not enough cash" end
+ if d.delivery170 and #d.delivery170.orders>=99 then return false,"Collect existing orders first" end
+ local loose=bench186[row.part120]
+ local said
+ if loose then
+  local ok,msg=shadetree_bay1000.deliver120(d,loose[1],row.mesh,row.name,loose[2])
+  if not ok then return false,msg end
+  said=msg
+ else
+  for _,k in ipairs(lot(row.part120)) do
+   local v=part(d,systems[k],nil,0)
+   v.part090.refund=b.economy and again[k][3] or nil
+   local o=shadetree_delivery170.ship(d,v)
+   if not o then return false,"Delivery unavailable   /   No charge" end
+   said=said or shadetree_delivery170.title(o).."   /   See Coming to you on the laptop"
+  end
+ end
+ shadetree_business.post700(d,b,row.name,-row.price)
+ return true,said
+end
 function F.validUnits(b)
  if b.issuedCarb090~=nil and b.issuedCarb090~=true then return false end
  if b.carb090 and (not F.validPart({part090=b.carb090}) or b.carb090.kind~="carb" or b.carb090.owner or b.carb090.refund or b.issuedCarb090) then return false end
@@ -359,13 +539,41 @@ function F.install(S,k,i)
  S.visualChange,S.dirtyBench1000=true,true
  return true,v
 end
-function F.finish(d,j,S)
+-- Transfer only failed originals on a completed repair. Release the existing
+-- object in place, preserving its serial, wear and any bench work.
+local function release142(v,p)
+ if p and p.kind~="cleaner" and p.kind~="pumpFan" and (p.wear>=65 or p.kind=="battery" and (p.charge or 100)<25) then
+  p.owner,p.refund,p.invoice090,p.parcel=nil,nil,nil,nil
+  p.takeoff142=true
+  if gear[p.kind] then
+   v.run500,v.drive240=p.kind..p.corner,"run_"..p.kind.."1"
+  elseif p.kind=="carb" then
+   -- Restore the loose two-barrel mount. The original bowl record keeps
+   -- sediment and jet condition separate from casting wear.
+   v.key="carb"
+   v.info=v.info or {}
+   local body=v.info.cb065
+   v.info.owned={serial=shadetree_assembly.defs.carb.serial,condition=100-math.floor(body and body.bodyWear080 or 0),jet=2}
+  elseif p.kind=="battery" and not p.charge then
+   p.charge=9
+  end
+  return true
+ end
+ local r=v.cb065
+ if r and r.w>=55 then r.owner090,r.paid093=nil,nil;return true end
+end
+function F.finish(d,j,S,completed)
  S=S or shadetree_workshop and shadetree_workshop.input800 and shadetree_workshop.input800()
+ local kept={}
  local function clear(x)
   if not x or not x.bay1000 then return end
   for id,v in pairs(x.bay1000.items) do
    local p=v.part090 or v.trim090
-   if p and p.owner==j.n or v.cb065 and v.cb065.owner090==j.n then x.bay1000.items[id]=nil end
+   if p and p.owner==j.n or v.cb065 and v.cb065.owner090==j.n then
+    if completed and release142(v,v.part090) then
+     kept[(v.part090 or v.cb065).tag]=true
+    else x.bay1000.items[id]=nil end
+   end
   end
  end
  clear(d)
@@ -375,6 +583,9 @@ function F.finish(d,j,S)
    S.grip10,S.core510,S.dirtyBench1000=nil,nil,true
   end
  end
+ local count=0
+ for _ in pairs(kept) do count=count+1 end
+ return count
 end
 -- A physical part can leave an older one-item-per-slot inventory. Remember
 -- that its old permission to spawn on an empty mount has been spent.
@@ -390,7 +601,7 @@ function F.withdraw(d,v)
  end
 end
 function F.fitted(v)
- if v.part090 then v.part090.refund=nil;v.part090.parcel=nil;v.part090.invoice090=nil end
+ if v.part090 then v.part090.refund=nil;v.part090.parcel=nil;v.part090.invoice090=nil;v.part090.takeoff142=nil end
  if v.repair510 then v.repair510.refund090=nil end
 end
 -- 0.80 marked an installed part as already traded when a new one was paid
@@ -425,14 +636,26 @@ function F.completeSet(d,sku,required)
 end
 local function sync(d,v,k)
  local p=v.part090
- if k=="m4battery1" then
+ local unit=cond180.skus[k]
+ if unit then p.hurt180=cond180.hurt(d,unit) end
+ local core=k and k:match("^m4radiator(%d)$")
+ if k and k:match("^m4fuelFilter") then
+  p.wear=d.systems and d.systems.clog or p.wear
+ elseif k=="m4battery1" or k=="m4battery2" then
   local levels=d.systems and d.systems.values120
   p.charge=levels and levels[k] or p.charge or 100
- elseif k=="m4radiator1" then
-  local impact=d.vehicle600 and d.vehicle600.impact410
+ elseif core then
   local cooling=shadetree_systems and shadetree_systems.cool550
-  p.wear=impact and impact.cooling==1 and 100 or cooling and cooling.wear(d,"radiator",1) or p.wear
+  p.wear=cooling and cooling.wear(d,"radiator",tonumber(core)) or p.wear
  end
+end
+-- What happened to a unit goes with it when another one takes over its place.
+function F.clear180(d,k)
+ local unit=cond180.skus[k]
+ if unit then cond180.set(d,unit,nil) end
+ if d.systems and k:match("^m4fuelFilter") then d.systems.clog=0 end
+ local core=k:match("^m4radiator(%d)$")
+ if core and shadetree_systems and shadetree_systems.cool550 then shadetree_systems.cool550.seed(d,"radiator",0,tonumber(core)) end
 end
 function F.releaseUnit(d,v)
  local b=d.bay1000
@@ -442,10 +665,7 @@ function F.releaseUnit(d,v)
  b.issued090[k]=true
  if not v.part090 then F.record(d,v,systems[k],nil,0) end
  sync(d,v,k)
- if k=="m4radiator1" and shadetree_crash410 then
-  local impact=d.vehicle600 and d.vehicle600.impact410
-  if impact and impact.cooling==1 then shadetree_crash410.done(d,"cooling") end
- end
+ F.clear180(d,k)
  v.sku120=nil
 end
 function F.mount(d,v,k)
@@ -456,7 +676,13 @@ function F.mount(d,v,k)
  F.fitted(v)
  b.mounted090=b.mounted090 or {}
  b.mounted090[k]=v.part090
- if k=="m4radiator1" and shadetree_systems.cool550 then shadetree_systems.cool550.seed(d,"radiator",v.part090.wear,1) end
+ -- A unit that already owns this place never lost its record.
+ if v.sku120==k then return end
+ F.clear180(d,k)
+ local unit,core=cond180.skus[k],k:match("^m4radiator(%d)$")
+ if d.systems and k:match("^m4fuelFilter") then d.systems.clog=math.min(95,v.part090.wear or 0) end
+ if unit and v.part090.hurt180 then cond180.set(d,unit,v.part090.hurt180) end
+ if core and shadetree_systems.cool550 then shadetree_systems.cool550.seed(d,"radiator",v.part090.wear,tonumber(core)) end
 end
 function F.detach(d,v)
  local b=d.bay1000
@@ -480,6 +706,10 @@ function F.project(S,o,eye,f,apply)
   if shadetree_bay1000.pump091 then return shadetree_bay1000.pump091(S,o,eye,f,apply) end
   return
  end
+ if p.kind=="oilPan" or p.kind=="oilPan2" then
+  if shadetree_bay1000.pan180 then return shadetree_bay1000.pan180(S,o,eye,f,apply) end
+  return
+ end
  if p.kind=="ground" or p.kind=="positive" then
   local t=S.maintenanceTargets
   local k=p.kind
@@ -490,7 +720,7 @@ function F.project(S,o,eye,f,apply)
   if depth<.02 or depth>2.25 or (v-f*depth):length()>.12 then return end
   local s=S.data.systems
   if not s or s.fitted.battery==0 then return false,"Fit the battery first" end
-  if s.links[k] then return false,"Take the old clamp off its post first" end
+  if s.links[k] or s.terminal142 and s.terminal142[k] then return false,"Take the old clamp off its post first" end
   if not apply then return true,"E   Swap in "..o.label end
   local old=shadetree_systems.renew120(S.data,k,p.wear)
   if not old then return false,"Take the old clamp off its post first" end
@@ -520,7 +750,9 @@ function F.project(S,o,eye,f,apply)
   S.dirtyBench1000=true
   return true,"Element replaced   /   Spent element in hand"
  end
- local id=sockets[p.kind] and sockets[p.kind][1]
+ local id=systems[p.kind]==p.kind and p.kind or sockets[p.kind] and sockets[p.kind][1]
+ local set,n=p.kind:match("^p9(%a+)(%d)$")
+ if set and S.data.performance then S.data.performance.owned[set..n]=true end
  if not systems[id] or not shadetree_parts120 then return end
  local _,why,r=shadetree_parts120.target(S,{sku120=id},eye,f)
  if not r then return end

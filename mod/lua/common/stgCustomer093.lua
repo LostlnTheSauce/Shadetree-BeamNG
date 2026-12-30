@@ -140,7 +140,7 @@ function M.finish(c,j,T,total,deferred,comp)
 end
 function M.decorate(c,j,r)
  local a=record(c,j.cust) or identity(c,j.cust)
- r.odometer093,r.id093,r.paint093=a.miles,a.id,paints[j.cust]
+ r.odometer093,r.id093,r.paint093,r.paint141=a.miles,a.id,paints[j.cust],j.cust
  r.budget093,r.approved093=j.budget093,j.approved093
 end
 function M.describe(c,i,lines)

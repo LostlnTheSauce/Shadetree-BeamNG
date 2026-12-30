@@ -17,14 +17,35 @@ def sub(x,y):
 sub('local ok,msg=D.act(S,{kind=kind,id=id},nil,nil,0)',r'''
  local ok,msg
  local found
+ if kind=="service" and (id:match("^lifter") or id:match("^rod") or id:match("^rocker")) then
+  -- the owner built the left bank with the right tray row, then reloaded.
+  -- The remaining rocker positions follow their new vacant seat ids.
+  probe(S,"service")
+  local k,n=id:match("^(%a+)(%d+)$")
+  local source=k..((tonumber(n)+7)%16+1)
+  if k=="rocker" and tonumber(n)>8 then source=id end
+  local p=assert(S.tray140[source],source)
+  aimAt(p+S.rot*vec3(.01,.02,.63),p)
+  assert(B.act(S,"use",0,aim))
+  local o=assert(d.bay1000.items[S.grip10],id)
+  assert(o.minor and o.minor.id==source or o.repair510 and source==(o.repair510.sku==7 and "lifter" or "rod")..o.repair510.index,id)
+  p=assert(S.serviceTargets[id],id)
+  aimAt(p+S.rot*vec3(.06,.05,.74),p)
+  assert(B.act(S,"use",0,aim))
+  assert(not S.grip10,id)
+  if id=="rocker8" then check("first bank") end
+  r.parts=r.parts+1
+  return
+ end
  for key,o in pairs(d.bay1000.items) do
   local oil=kind=="shortblock" and id=="filter" and o.part090 and o.part090.kind=="oilCan"
-  if oil or o.minor and o.minor.kind==kind and o.minor.id==id then
+  local starter=kind=="spark" and o.repair510 and o.repair510.sku==6 and id=="plug"..(o.repair510.index==1 and 8 or o.repair510.index==8 and 1 or o.repair510.index)
+  if oil or starter or o.minor and o.minor.kind==kind and o.minor.id==id then
    if kind=="spark" and id=="plug1" then
     for k,v in pairs(d.bay1000.items) do
      if v.minor and v.minor.id=="plug8" then key,o=k,v;break end
     end
-    assert(o.minor.id=="plug8")
+    assert(starter and o.repair510.index==8 or o.minor.id=="plug8")
    end
    pick(key,o)
    found=true
@@ -37,6 +58,10 @@ sub('local ok,msg=D.act(S,{kind=kind,id=id},nil,nil,0)',r'''
     local q=S.transfer and S.transfer.rot or S.rot
     local side=(p-S.mount):dot(q*vec3(1,0,0))<0 and -1 or 1
     aimAt(p+q*vec3(.46*side,.09,.33),p)
+   elseif kind=="shortblock" and (id:match("^main") or id:match("^rodCap") or id=="pan" or id=="panSeal" or id=="pickup" or id=="pump") then
+    aimAt(p+S.engineFrame180*vec3(.06,.08,-.65),p)
+   elseif kind=="surgery" and not id:match("^gasket") then
+    aimAt(p+S.engineFrame180*vec3(.21,.77,.34),p)
    else aimAt(p+vec3(.61,.22,.47),p) end
    ok,msg=B.act(S,"use",0,aim)
    assert(not S.grip10,id.." still held "..tostring(msg))
@@ -76,13 +101,16 @@ local function unit(kind,id)
  local k="unit_"..row.key
  pick(k,assert(d.bay1000.items[k],k))
  local p=S.mount+vec3(.15,0,0)
- if row.stock230 then
+ -- The two manifolds have separate castings and bank-specific seats.
+ if row.stock230 or row.bank then
   probe(S,kind,id)
   p=assert(S[groups[kind]][id],id)
  else S[groups[kind]]={[id]=p} end
- aimAt(p+vec3(.55,.22,.49),p)
+ aimAt(p+(row.bank and S.rot*vec3(row.bank==1 and -.55 or .55,.22,.49) or vec3(.55,.22,.49)),p)
  local ok,msg=B.act(S,"use",0,aim)
  assert(ok and not S.grip10 and not d.bay1000.items[k],id.." "..tostring(msg))
+ if id=="radiator" then for i=1,2 do for _=1,3 do assert(shadetree_parts120.turn(d,"fixradiator"..i,1)) end end end
+ if id=="fuelFilter" then for _=1,3 do assert(shadetree_systems.act(d,id,1)) end end
  r.parts=r.parts+1
 end
 local function fit(kind,id)''')
@@ -117,7 +145,8 @@ end
 local count=0
 for u,o in pairs(d.bay1000.items) do
  count=count+1
- assert(o.z>=.18 and (o.y==6.95 or o.y==6.82 and o.z==1.39),u)
+ local onBench=o.z==.934 and (o.y==6.675 and o.model=="headSeal" or o.y==6.49 and o.model=="crankSeal")
+ assert(o.z>=.18 and (onBench or o.y==6.95 or o.y==6.82 and o.z==1.39),u)
  for j,p in pairs(d.bay1000.items) do
   if u~=j and o.z==p.z then
    assert(math.abs(o.x-p.x)>=((o.yaw==0 and o.w or o.l)+(p.yaw==0 and p.w or p.l))*.5,"overlap "..u.." / "..j)
@@ -154,9 +183,24 @@ sub('fit("surgery","gasket"..bank);fit("surgery","head"..bank)',r'''
  fitCarry("surgery","head"..bank)
 ''')
 sub('for i=8*bank-7,8*bank do fit("surgery","valve"..i);fit("surgery","spring"..i) end','')
+sub('many("service","cover",2)',r'''
+for i=1,2 do
+ local k="crate_coverSeal"..i
+ if d.bay1000.buildBench142 then
+ pick(k,assert(d.bay1000.items[k],k))
+ local o=assert(d.bay1000.items["crate_service_cover"..i])
+ local p=S.centre+S.rot*vec3(o.x,o.y,o.z+o.h*.5)
+ aimAt(p+S.rot*vec3(.01,-.86,.36),p)
+ assert(B.act(S,"use",0,aim))
+ assert(not S.grip10 and not d.bay1000.items[k] and shadetree_systems.cool550.seated141(d,"cover"..i))
+ else
+  assert(not d.bay1000.items[k] and shadetree_systems.cool550.seated141(d,"cover"..i))
+ end
+end
+many("service","cover",2)''')
 sub('fit("surgery","exhaust"..bank)','unit("surgery","exhaust"..bank)\nrow("service","fixexhaust"..bank,4,"9/16")')
 sub('do fit("service",k) end','do unit("service",k) end\nrow("service","fixauxstarter",2,"9/16")\nrow("service","fixauxpump",2,"1/2")')
-sub('fit("service","auxpulley");fit("service","auxfan")','unit("service","auxpulley");unit("service","auxfan")\nrow("service","fixauxfan",4,"7/16")')
+sub('fit("service","auxpulley");fit("service","auxfan")','unit("service","auxpulley")\nrow("service","fixauxpulley",3,"9/16")\nunit("service","auxfan")\nrow("service","fixauxfan",4,"7/16")')
 # Since 0.95 the outer belt goes on over a slack alternator, then the bracket is
 # tightened to tension it (docs/Drive091.md).
 sub('row("service","frontAlt",2,"1/2")','')
@@ -180,6 +224,9 @@ sub('if not d.links.pump then assert(A.connect(d,"pump")) end','assert(d.links.p
 sub('fit("shortblock","coolant")\nassert(d.bottom.oil==5 and d.bottom.coolant==100)','assert(d.bottom.oil==0 and d.bottom.coolant==0)')
 sub('local run,why=shadetree_dyno.pull(d)\nassert(run,why);r.hp=run.peakHP','')
 sub('install()',r'''
+ unit("maintenance","thermostat")
+ row("service","fixthermostat",2,"1/2")
+ check("water neck on stand")
  assert(stand.resume(S,nil))
  local v={getVelocity=function() return vec3(0,0,0) end}
  assert(stand.toggle(S,v))
@@ -198,10 +245,16 @@ sub('install()',r'''
  assert(d.service.stage=="vehicle" and not d.service.toCar130)
 ''')
 sub('check("installed")',r'''
-for _,k in ipairs({"radiator","thermostat","regulator","fuelFilter","battery"}) do unit("maintenance",k) end
+assert(d.systems.fitted.thermostat==1 and shadetree_parts120.level(d,"fixthermostat1")==3 and shadetree_parts120.level(d,"fixthermostat2")==3)
+for _,k in ipairs({"radiator","regulator","fuelFilter","battery"}) do unit("maintenance",k) end
 assert(not shadetree_parts120.level(d,"fixbattery1"))
-for _,k in ipairs({"upperHose","lowerHose","starterCable","chargeCable","feed","positive","ground"}) do
+for _,k in ipairs({"upperHose","lowerHose","starterCable","chargeCable","feed"}) do
  assert(shadetree_systems.act(d,k,0))
+end
+for _,k in ipairs({"positive","ground"}) do
+ assert(not shadetree_systems.act(d,k,0))
+ for j=1,3 do assert(shadetree_systems.turnTerminal142(d,k,1)) end
+ assert(d.systems.links[k])
 end
 S.maintenance={}
 for _,k in ipairs({"oil","coolant"}) do

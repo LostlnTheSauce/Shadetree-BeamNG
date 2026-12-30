@@ -221,7 +221,7 @@ assert(not fee())
 act("bayMinus")
 assert(fee())
 local was=b.cash
-assert(was==25 and c.earned==25 and not fee())
+assert(was==30 and c.earned==30 and not fee())
 reload()
 assert(not fee())
 local v=fit("bayGround","ground")
@@ -230,7 +230,7 @@ b.cash=b.cash-9
 local owed=j.quote+j.tip+15
 verify()
 assert(c.earned==owed and b.cash==50 and b.cash+9+250-c.advance090==owed)
-print("PASS empty cash plus full advance, $25 inspection credited once, $50 working float")
+print("PASS empty cash plus full advance, $30 inspection credited once, $50 working float")
 """)
 
 

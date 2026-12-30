@@ -33,6 +33,7 @@ assert(last>20 and last<220)
 assert(K.drop(s,"ground")>1 and K.drop(s,"positive")==.1)
 -- Brush. Not while clamped, and it can't bring back eaten strands.
 assert(not K.scrub(s,"ground"))
+assert(select(2,K.scrub({links={}},"ground"))=="Black (-) battery clamp is clean")
 s.links.ground,s.links.positive=false,false
 for i=1,12 do Y.act(d,"ground",1) end
 assert(K.amount(s,"ground")==46 and s.eaten120.ground,"eaten "..K.amount(s,"ground"))

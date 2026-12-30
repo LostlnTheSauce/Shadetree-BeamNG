@@ -21,7 +21,7 @@ end
 local before,last,carry=nil,nil,0
 local function sky(d,force)
  if not core_environment or not core_environment.getTimeOfDay then return end
- local m=M.host100 or M.minutes(d)
+ local m=M.host100 or M.preview151 or M.minutes(d)
  if not force and last and math.abs(m-last)<3 then return end
  local current=core_environment.getTimeOfDay()
  if not current then return end
@@ -58,7 +58,12 @@ function M.tick(d,dt)
  end
  if not last then sky(d) end
 end
+function M.daylight151(d,m)
+ M.preview151=m
+ sky(d,true)
+end
 function M.stop()
+ M.preview151=nil
  if before and core_environment then core_environment.setTimeOfDay(before) end
  before,last,carry=nil,nil,0
 end

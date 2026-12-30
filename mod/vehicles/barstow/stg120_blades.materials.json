@@ -7,13 +7,16 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.33,
-          0.34,
-          0.32,
+          0.4586,
+          0.4725,
+          0.4447,
           1
         ],
         "metallicFactor": 0.52,
-        "roughnessFactor": 0.45
+        "roughnessFactor": 0.5488,
+        "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+        "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+        "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
       },
       {},
       {},
@@ -28,13 +31,16 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.046,
-          0.062,
-          0.069,
+          0.0639,
+          0.0861,
+          0.0958,
           1
         ],
         "metallicFactor": 0.38,
-        "roughnessFactor": 0.4
+        "roughnessFactor": 0.4878,
+        "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+        "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+        "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
       },
       {},
       {},
@@ -49,13 +55,16 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.151,
-          0.163,
-          0.167,
+          0.2097,
+          0.2264,
+          0.232,
           1
         ],
         "metallicFactor": 0.07,
-        "roughnessFactor": 0.63
+        "roughnessFactor": 0.7683,
+        "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+        "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+        "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
       },
       {},
       {},
@@ -70,13 +79,16 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.49,
-          0.53,
-          0.56,
+          0.6808,
+          0.7363,
+          0.778,
           1
         ],
         "metallicFactor": 0.64,
-        "roughnessFactor": 0.19
+        "roughnessFactor": 0.2324,
+        "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+        "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+        "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
       },
       {},
       {},
@@ -91,13 +103,16 @@
     "Stages": [
       {
         "baseColorFactor": [
-          0.118,
-          0.268,
-          0.374,
+          0.1639,
+          0.3722,
+          0.5195,
           1
         ],
         "metallicFactor": 0.025,
-        "roughnessFactor": 0.82
+        "roughnessFactor": 1,
+        "baseColorMap": "/art/shapes/shadetree_grant/srf160_cloth.color.png",
+        "roughnessMap": "/art/shapes/shadetree_grant/srf160_cloth.data.png",
+        "normalMap": "/art/shapes/shadetree_grant/srf160_cloth.normal.png"
       },
       {},
       {},

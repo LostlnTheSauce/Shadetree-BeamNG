@@ -105,6 +105,7 @@ function M.buy(d,i)
  end
  -- Without induction the intake crossover is open, so the block ships dry.
  if i<=3 then t.bottom.coolant=0 end
+ shadetree_assembly.trim182(t)
  if not stored(t,d.nextSerial+1) then return false,"Invalid project" end
  d.rack[#d.rack+1]=t
  d.nextSerial=d.nextSerial+1

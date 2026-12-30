@@ -288,7 +288,7 @@ print("PASS nonstandard shaft ports and rejected disconnect")
 # Optional local integration check. The two OEM Lua modules are loaded
 # directly from an installed game. No BeamNG source or asset is bundled.
 import os
-powertrain=Path(os.environ.get("BEAMNG_GAME","beamng"))/"lua/vehicle/powertrain"
+powertrain=Path(os.environ.get("BEAMNG_GAME","C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive"))/"lua/vehicle/powertrain"
 if (powertrain/"shaft.lua").exists() and (powertrain/"frictionClutch.lua").exists():
     l.execute("""
 function shallowcopy(t) local out={} for k,v in pairs(t or {}) do out[k]=v end return out end
@@ -308,6 +308,13 @@ d.isPhysicallyDisconnected=false;devices.driveshaft=d
 assert(#d.availableModes==1)
 d:setMode("disconnected")
 assert(d.mode=="connected","stock shaft should reject direct mode changes")
+S.set(config({shaft=0}))
+d:torqueUpdate(.0005)
+assert(d.mode=="disconnected" and d.outputTorque1==0 and not d.isBroken and #d.availableModes==1)
+S.onReset()
+S.set(config({shaft=0}))
+d:torqueUpdate(.0005)
+assert(d.outputTorque1==0)
 S.set(config())
 d:torqueUpdate(.0005)
 assert(d.outputTorque1==4530)

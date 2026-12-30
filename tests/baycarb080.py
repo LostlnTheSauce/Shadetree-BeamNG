@@ -17,6 +17,8 @@ c.offers[1]={n=c.offers[1].n,t=os.time(),cust=1,tpl=10}
 assert(B.buy(d,2,1))
 tick()
 assert(use("bayCleaner"))
+local cleaner="bay090_cleaner_"..dofile("mod/lua/common/stgFreight090.lua").cleaner142(S.job)
+assert(S.bayEngineDraw090[cleaner])
 assert(not S.job.report.carb.text:match("jet"))
 local function turn(k,dir)
  for i=1,(k=="bayUnion" and 6 or 3) do assert(use(k,dir)) end
@@ -24,6 +26,7 @@ end
 turn("bayCleanerNut",-1)
 assert(use("bayCleaner"))
 local filter=assert(S.grip10);S.grip10=nil
+assert(cleaner=="bay090_cleaner_"..bag.items[filter].model)
 turn("bayUnion",-1)
 tick()
 local function reload()
@@ -36,7 +39,7 @@ end
 local cash=b.cash
 assert(c.job.carb080)
 local h=reload()
-assert(cars[S.bayCar].alpha.sg4_lid==0 and not S.bayEngineDraw090.bay090_cleaner_bayAir090)
+assert(cars[S.bayCar].alpha.sg4_lid==0 and not S.bayEngineDraw090[cleaner])
 assert(cars[S.bayCar].alpha.sg4_carb==0,"stock mesh fighting overlay")
 assert(not B.buy(d,2,1),"customer accepted incomplete job")
 assert(B.buy(d,3,1) and B.current(d),"unfinished return must require confirmation")
@@ -136,7 +139,7 @@ turn("bayCleanerNut",1)
 tick()
 -- The assembled lid, base and filter now live on one service prop.
 assert(cars[S.bayCar].alpha.sg4_lid==0 and cars[S.bayCar].alpha.sg4_filter==0)
-assert(S.bayEngineDraw090.bay090_cleaner_bayAir090 and S.bayEngineDraw090.bay090_bayCleanerNut_nut)
+assert(S.bayEngineDraw090[cleaner] and S.bayEngineDraw090.bay090_bayCleanerNut_nut)
 assert(b.cash==cash and not d.carb065)
 assert(not next(bag.items))
 assert(S.job.test and not S.job.ready and S.job.report.carb.done)

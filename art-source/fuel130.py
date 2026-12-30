@@ -40,9 +40,7 @@ for y in (-30,30):pin('zinc',7,(97,y,-140),(106,y,-140),6)
 T('steel807',9,[(0,-35,-52),(0,-58,-52),(0,-58,-18),(0,-87,-18)],12,1)
 pin('brass',15,(0,-78,-18),(0,-94,-18),6)
 pin('epdm',10,(0,-94,-18),(0,-96,-18),12)
-# Outlet runs under the bracket to the inboard regulator.
-T('epdm',6,[(0,30,-52),(20,60,-52),(42,55,-52),(49,0,-52),(49,-145,-77),
- (49,-276,-157),(49,-392,-159),(37,-517,-139),(-23,-654,-314)],12,1)
+# 1.9.2: the outlet hose is its own model, see bayhoses192 in boost150.py.
 save('m4filterMount130')
 
 # The inlet fitting stays distinct from the body. Its released hose sags clear.

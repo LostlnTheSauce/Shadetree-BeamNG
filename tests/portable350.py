@@ -53,7 +53,7 @@ assert(G.owns350(sandbox,"oilGauge") and not G.buy(sandbox,8,save))
 local legacy={business={economy=true}}
 assert(G.owns350(legacy,"leak") and G.owns350(legacy,"oilGauge") and G.valid(legacy))
 draw()
-local basic={"meter","plug","compression","sparkLamp"}
+local basic={"meter","plug","compression","sparkLamp","lining141"}
 for _,k in ipairs(basic) do assert(S.diagnosisTargets[k],k) end
 assert(not S.diagnosisTargets.oilGauge and not poses.p5needle270)
 local cash,ledger=b.cash,b.journal
@@ -69,9 +69,9 @@ for _,row in ipairs(G.view(d).tools350) do
   assert(not G.buy(d,row.id,save) and b.cash==start-row.price)
  end
 end
-assert(#b.journal==#ledger+9 and b.cash==cash-574)
+assert(#b.journal==#ledger+10 and b.cash==cash-619)
 draw()
-local keys={"meter","sparkLamp","plug","compression","leak","timing","vacuum","fuelGauge","oilGauge","scope","infrared","magnet","filter","coolGauge","dial092","remote092"}
+local keys={"meter","sparkLamp","plug","compression","leak","timing","vacuum","fuelGauge","oilGauge","scope","infrared","magnet","filter","coolGauge","dial092","remote092","lining141","caliper183"}
 for i,k in ipairs(keys) do
  point(assert(S.diagnosisTargets[k],k))
  assert(P.tray240(S,eye,f)==k,k)
@@ -103,6 +103,21 @@ for i,k in ipairs(keys) do
  S.diagnosis=nil
  draw()
  assert((S.diagnosisTargets[k]-placed):length()<.001)
+end
+-- 1.8.3: the caliper measures an engine on the stand, never one in a car.
+do
+ local measured=0
+ shadetree_workshop.measure=function() measured=measured+1;return true end
+ point(S.diagnosisTargets.caliper183);assert(P.take240(S,eye,f) and S.diagnosis.tool=="caliper183")
+ local stage=d.service.stage
+ local function look() eye=S.mount+R*vec3(1.2,0,.5);f=(S.mount-eye):normalized() end
+ d.service.stage="vehicle";draw();look()
+ assert(P.target(S,eye,f)=="engine183")
+ local ok,why=P.act(S,eye,f,0);assert(not ok and why:find("stand") and measured==0)
+ d.service.stage="stand"
+ assert(P.act(S,eye,f,0) and measured==1 and S.diagnosis.tool=="caliper183")
+ f=vec3(0,0,-1);assert(P.target(S,eye,f)~="engine183")
+ d.service.stage=stage;S.diagnosis=nil;draw()
 end
 for _,k in ipairs({"oil","coolant"}) do
  local id=k.."Jug"
@@ -191,6 +206,6 @@ assert(not G.buy(d,99,fail) and b.spots350==before)
 assert(G.buy(d,99,save) and not b.spots350 and G.owns350(d,"leak"))
 b.spots350={invalid={0,1,2,3}}
 assert(not G.valid(d))
-print("PASS 4 starter tools, 8 upgrades, 16 pickup/rotate/place/retrieve cycles, meter reading, both pours with post-fill placement, persistence, recovery, old saves, failed purchases")
+print("PASS 5 starter tools, 8 upgrades, 17 pickup/rotate/place/retrieve cycles, meter reading, both pours with post-fill placement, persistence, recovery, old saves, failed purchases")
 """)
 

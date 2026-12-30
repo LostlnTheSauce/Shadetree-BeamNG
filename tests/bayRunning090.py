@@ -140,7 +140,9 @@ local function swap(i,k)
  restore()
 end
 if skipHidden then
- assert(B.touch30(d,"shockFL",0,nil,S))
+ for _,row in ipairs(B.rows(d,1)) do assert(row.action~="Request approval") end
+ local ok,msg=B.touch30(d,"shockFL",0,nil,S)
+ assert(ok and msg:find("Work > Call",1,true),msg)
  for i,row in ipairs(B.rows(d,1)) do
   if row.action=="Request approval" then assert(B.buy(d,i,1));break end
  end
@@ -231,7 +233,7 @@ for _,r in ipairs(S.job.faults) do
         local id=assert(S.grip10)
         local r=d.vehicle600.running
         local pressed,wear=r.pressed[i],r.wear["hub"..i..":1"]
-        local e,f=look(S.centre+S.rot*vec3(4.56,-5.134,.986))
+        local e,f=look(S.centre+S.rot*vec3(6.67,-1.95,.954))
         local function press(delta)
          return auto.bay(S,e,f,delta==0 and "use" or "scroll",delta)
         end
@@ -310,6 +312,40 @@ if skipHidden then
  assert(c.cars093.c2.running090.FL.wear.shock>=65)
  print("PASS T7 deferred damper returns with verified brake and persistent wear")
 end
+if template==22 then
+ -- Keep the actual worn hub, then rebuild it independently of the project car.
+ raised=false
+ tick()
+ local bin=dofile("mod/lua/common/stgBin100.lua")
+ local id,tag
+ for key,v in pairs(d.bay1000.items) do
+  if v.part090 and v.part090.owner and v.part090.kind=="hub" then
+   assert(not bin.value(d,v))
+   id,tag=key,v.part090.serial
+  end
+ end
+ assert(id and B.buy(d,2,1))
+ restore()
+ local v=d.bay1000.items[id]
+ assert(v.part090.serial==tag and v.part090.wear>=65 and bin.value(d,v)==5)
+ assert(v.run500=="hub2" and v.drive240=="run_hub1")
+ local r=d.vehicle600.running
+ local prior=r.pressed[2]
+ local e,f=look(S.centre+S.rot*vec3(6.67,-1.95,.954))
+ local function press(delta) return auto.bay(S,e,f,delta==0 and "use" or "scroll",delta) end
+ S.grip10=id
+ assert(press(0));assert(not press(1))
+ local kit=W.item120("r80bearing","Kit")
+ kit.corner080=1;kit.invoice090=24
+ S.grip10=W.key170(d.bay1000);d.bay1000.items[S.grip10]=kit
+ assert(press(0));assert(press(1));restore()
+ assert(gear.bench080.valid(d))
+ assert(press(1));assert(press(0))
+ v=d.bay1000.items[id]
+ assert(v.part090.pressed and v.part090.serial==tag and v.part090.wear==0)
+ assert(r.pressed[2]==prior and not press(0))
+ print("PASS retained hub, kit, press, partial save and independent wear")
+end
 if template==1 then
  local U=shadetree_undercar
  d.vehicle600.bare=nil
@@ -339,6 +375,15 @@ if template==1 then
   local front=i<=2
   local r=gear.ensure(d)
   car.wheels[i]=0;car.mask[i]=0;car.lugs[i]=0
+  update()
+  local slot="run_"..(front and "shock" or "rearShock")..i
+  local a,b=S.underTargets[slot.."_1"],S.underTargets[slot.."_2"]
+  assert(a and b and S.spans142,slot.." missing mounts")
+  local mid=a*.32+b*.68+vec3(0,.01,0)
+  local eye=mid+vec3(0,.7,.13)
+  local pick=U.target(S,eye,(mid-eye):normalized())
+  assert(pick==slot,slot.." side aim hit "..tostring(pick))
+  assert(gear.caption142(slot.."_2"):find("upper bolt"))
   local function project(k,delta,expected)
    update()
    local id="run_"..k

@@ -48,8 +48,8 @@ for i,p in ipairs(U.items) do
  if p.k~='pipes' and p.k~='postLift' and p.k~='front' and p.k~='rear' and not c.owned[p.sku] then
   d=reload_save(legacy);S.data=d;c=d.business.car500;d.business.cash=5000
   assert(U.buy(d,i));local cash=d.business.cash
-  assert(cash==5000-p.price and U.buy(d,i) and d.business.cash==cash)
-  assert(U.rows(d)[i].action=='Locate' and #d.delivery170.orders==1)
+  assert(cash==5000-p.price)
+  assert(U.rows(d)[i].action=='Order' and U.rows(d)[i].price==p.price and #d.delivery170.orders==1)
   reload();S.under={};c.staged[p.k]=p.id
   assert(not U.use(S,'rack_'..p.k))
   D.update(S);assert(not find(p.sku));wait()
@@ -168,5 +168,36 @@ look(vec3(-2.9,-4,0));assert(bay() and not S.grip10);reload()
 sight("shaft1");assert(bay())
 look(S.underTargets.shaft);assert(bay() and c.shaft==1 and (c.shaftWear160 or 0)==0)
 reload()
+-- Three driveshafts of the same number: one on the car, two bought on top.
+d=reload_save(legacy);S.data=d;c=d.business.car500;S.under={stands=true,lift='jack'};d.business.cash=5000
+c.shaftWear160=54;S.rear1000=nil
+assert(U.buy(d,index.shaft1));wait()
+assert(U.rows(d)[index.shaft1].price==125 and U.buy(d,index.shaft1));wait()
+local new,extra=find("shaft1"),nil
+for id,v in pairs(d.bay1000.items) do if v.coreSku090=="shaft1" then assert(not extra);extra=id;assert(v.coreWear090==0) end end
+assert(new and extra)
+for i=1,4 do act("strapBolt"..i,-1) end
+S.rear1000=true;act("shaft");local old=S.grip10
+assert(d.bay1000.items[old].coreWear090==54);look(vec3(-2.9,-4,0));assert(bay());reload()
+S.grip10=extra;S.underTargets.shaft=vec3(-.4,0,.5);look(S.underTargets.shaft)
+assert(bay() and c.shaft==1 and (c.shaftWear160 or 0)==0);reload()
+-- Off again and the other new one on. Nothing is lost, nothing is doubled.
+act("shaft");assert(S.grip10);look(vec3(-2.9,-3,0));assert(bay());reload()
+local count=0
+for _,v in pairs(d.bay1000.items) do if v.drive240=="shaft1" or v.coreSku090=="shaft1" then count=count+1 end end
+assert(count==3,count)
+-- A part without wear works the same.
+d=reload_save(legacy);S.data=d;c=d.business.car500;S.under={stands=true,lift='jack'};d.business.cash=5000
+assert(U.rows(d)[index.flywheel1].price==135 and U.buy(d,index.flywheel1));wait()
+assert(c.spare.flywheel1 and d.business.cash==5000-135)
+assert(U.buy(d,index.flywheel1));wait()
+for _,k in ipairs({"shaft","gearbox","bell","bearing","pressure","clutch"}) do c[k]=0 end
+c.shaftWear160,c.clutchWear,c.release068,c.pressure068=nil,0,nil,nil
+for _,k in ipairs({"strap160","case130","housing130"}) do c[k]=nil end
+c.mask=c.mask or {}
+c.flywheel=0;c.spare.flywheel1=nil
+local loose={}
+for id,v in pairs(d.bay1000.items) do if v.drive240=="flywheel1" or v.coreSku090=="flywheel1" then loose[#loose+1]=id end end
+assert(#loose==2 and U.valid(d))
 print('PASS',n,'drivetrain deliveries, rack reservation, wear, replacements, reloads, two shaft swaps')
 """)

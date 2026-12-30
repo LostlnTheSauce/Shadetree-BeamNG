@@ -98,12 +98,32 @@ local t=shadetree_tune.report(d)
 assert(M.trim(d,t,2000)<0 and M.trim(d,t,5700)>0)
 local visible=shadetree_installed.selection(d)
 assert(visible.spacer120 and visible.rise120quad and visible.rise120elementRace120)
+local blocked,reason=shadetree_bundle1000.remove(d)
+assert(not blocked and reason:find("thermostat"))
+assert(shadetree_systems.act(d,"upperHose",0))
+local function neck(delta)
+ for i=1,2 do
+  for n=1,3 do assert(P.turn(d,"fixthermostat"..i,delta)) end
+ end
+end
+neck(-1)
+assert(P.act(S,"maintenance","thermostat",0))
+local held=assert(S.grip10)
+S.grip10=nil
 local bundle=assert(shadetree_bundle1000.remove(d))
 assert(M.rise(d)==0 and bundle.spacer and bundle.element==3)
 local models=shadetree_bundle1000.models(bundle)
 assert(models[#models].model=="spacer120")
 assert(shadetree_bundle1000.install(d,bundle))
 assert(M.rise(d)==.019 and M.variant(d)==3)
+S.grip10=held
+shadetree_maintenance.position(S,function(k,m) S.objects[k]=m end,function() end,Q)
+local outlet=assert(S.maintenanceTargets.thermostat)
+local _,why,row=P.target(S,d.bay1000.items[held],outlet+vec3(0,0,.5),vec3(0,0,-1))
+assert(row and not why and P.fit(S,row))
+neck(1)
+assert(shadetree_systems.act(d,"upperHose",0))
+assert(not S.grip10 and d.systems.links.upperHose)
 save()
 print(string.format("Element comparisons at peak engine HP, stock %.3f / cotton %.3f / race %.3f",baseline,street,race))
 print("Coil swap, stack order, spacer height, RPM trade-off, bundle, saves and reversion passed")

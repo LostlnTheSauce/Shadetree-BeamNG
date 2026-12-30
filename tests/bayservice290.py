@@ -56,7 +56,11 @@ local function prompt(k)
  local pair=k:match("^shockF") and S.coachTargets["shockF"..(k:sub(-1)=="L" and "R" or "L")] or k:match("^dampF") and S.coachTargets["dampF"..(k:sub(-1)=="L" and "R" or "L")]
  if pair then local at=S.coachTargets[k];local out=(at-pair):normalized();e=at+out*.55+vec3(0,0,.8);f=(at-e):normalized() end
  assert(C.walkup240(S,e,f)==k,k.." not reachable without body tools")
+ -- Draw with the walk-up ray, including the alternate arch view for shocks.
+ local camera=core_camera
+ core_camera={getPosition=function()return e end,getForward=function()return f end}
  C.draw(S,0)
+ core_camera=camera
  return hint,e,f
 end
 -- Same one-shot session the workshop opens for a walk-up target.
@@ -139,7 +143,7 @@ assert(sign:find("Ready to hand back",1,true))
 -- The ticket shows proof and the cost of skipped checks before payment.
 local proof,warned=0,false
 local row=B.rows(d,1)[2]
-assert(row.action=="Hand back" and row.spec=="Ready to hand back")
+assert(row.action=="Hand back" and row.spec=="Collect $"..quote)
 for _,l in ipairs(row.lines) do
  if l:find("Proof",1,true) then proof=proof+1 end
  if l:find("10 of 13 points not checked",1,true) then warned=true end
@@ -190,7 +194,8 @@ assert(use("bayMinus") and B.current(d).ready)
 assert(prompt("battery"):find("Hand back"))
 assert(use("battery") and S.notice:find("Hand back") and b.cash==cash-118)
 for _,r in ipairs(B.rows(d,1)) do assert(r.action~="Send home") end
-assert(B.buy(d,2,1) and not c.job and b.cash==cash-118+195)
+local billed=c.job.quote+c.job.tip
+assert(B.buy(d,2,1) and not c.job and b.cash==cash-118+billed,b.cash-cash+118-billed)
 tick()
 assert(not S.bayCar)
 for k,n in pairs(panels) do assert(a.panels[k]==n,k) end

@@ -67,7 +67,7 @@ end
 local function delivery(d,j)
  local b=d.business
  if not j.proof then return nil,"Prove the build first." end
- if car(b).id==j.id then return nil,"Switch to your own car in My cars to park this one for delivery." end
+ if car(b).id==j.id then return nil,"Switch to your own car in Your cars to park this one for delivery." end
  local c,k=parked(b,j.id)
  if not c or not c.paid or (b.career700 and b.career700.truck==j.id) then return nil,"Reserved vehicle unavailable." end
  if c.engine.serial~=j.serial or c.engine.service.stage~="vehicle" then return nil,"Refit the tested engine." end
@@ -82,7 +82,7 @@ local function blocked(d)
  if not b.economy then return "Cash career required." end
  local c=car(b)
  if c.id==1 or not c.paid or not c.price or b.career700 and b.career700.truck==c.id then
-  return "Buy a project at MotorMart and switch to it in My cars. Your original car stays yours."
+  return "Buy a car under Cars and switch to it there. Your original car stays yours."
  end
  if not d.service or d.service.stage~="vehicle" then return "Install the engine first." end
 end
@@ -198,13 +198,12 @@ function M.result(d,row,hp,loaded)
  else
   if a.n==4 then
    if not shadetree_racing.class(d,21) then return feedback("Fit street, rally or sport tires on all four wheels.") end
-   if (d.tune and d.tune.fuel or 1)>2 then return feedback("Use 87 or 93 pump gas.") end
   end
   local ms=math.floor(row.elapsed*1000+.5)
   if ms>=target*1000 then return feedback(fmt("%.3f s. Find another %.3f s to beat the target.",ms/1000,ms/1000-target+.001)) end
   a.proof=ms
  end
  a.tag=signature(d)
- return feedback("Qualified. Switch cars in My cars, then confirm the sale in Work > Performance jobs.")
+ return feedback("Qualified. Switch cars in Your cars, then confirm the sale in Work > Build a car to order.")
 end
 return M

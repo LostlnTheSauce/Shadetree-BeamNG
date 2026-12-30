@@ -31,8 +31,18 @@ local function bearings(d,rod,plan)
       not ok and (plan and "Try a fresher bearing. This one still leaves a wide gap." or "Wide clearance. Press K to compare replacement shells.") or
       plan and "Estimated fit on this crank. Press K to compare." or "Clearance looks good. Check hot oil pressure after assembly."}
 end
+-- A closed engine hides its bores and journals.
+local function shut(d,i)
+ local h=d.top and d.top.head
+ if i==1 and h and h[1]~=0 and h[2]~=0 then return "Bore","Take a cylinder head off to reach the bores." end
+ if (i==8 or i==9 or i==10) and d.bottom.pan then
+  return i==8 and "Rod clearance" or i==9 and "Main clearance" or "Piston and rod weights","Take the oil pan off to reach the crank."
+ end
+end
 local function read(S)
  local d,state=S.data,S.measure
+ local name,why=shut(d,state.i)
+ if name then return {name="Installed / "..name,value="--",unit=state.i==10 and "g" or "in",target="Out of reach",ok=false,tip=why} end
  if state.i==8 or state.i==9 then return bearings(d,state.i==8,state.plan) end
  local b=d.bottom
  if state.i==10 then

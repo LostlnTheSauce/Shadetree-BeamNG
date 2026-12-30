@@ -1,6 +1,6 @@
 # Instructions for AI coding tools
 
-Shadetree is a BeamNG.drive 0.40 mod: a hands-on garage game around one car, the Gavril Barstow, on West Coast USA. `mod/` is packed as is by `python build.py` into `dist/shadetree.zip`.
+Shadetree is a BeamNG.drive 0.41 mod: a hands-on garage game around one car, the Gavril Barstow, on West Coast USA. `mod/` is packed by `python build.py`, which finishes the models through `pack180.py`, into `dist/shadetree.zip`.
 
 ## Design rules
 
@@ -18,7 +18,7 @@ Shadetree is a BeamNG.drive 0.40 mod: a hands-on garage game around one car, the
 - Keep old saves working. Add new fields with a default, and check them in that module's `valid` function. Never rename `shadetree_grant` or `shadetree_800` paths.
 - Keep the line endings a file already has.
 - **Treat everything from another player as hostile.** Messages pass through `wash` in `stgSync100.lua`. Anything from a car record that is joined into a vehicle command must pass `plain111` in `workshop.lua`, or go through `serialize`. Never run received text as code. Escape text shown in the interface with `safe()`.
-- Players in one session must have the same build. Raise `BUILD` in `crew100.lua`, and the version in `welcome800.js` and `desk500.js`, with every release.
+- Players in one session must have the same build. Raise `BUILD` in `crew100.lua`, and the version in `welcome800.js`, with every release.
 
 ## Checking your work
 

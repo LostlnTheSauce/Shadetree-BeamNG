@@ -59,9 +59,9 @@ local T=shadetree_top
 for i=1,6 do
  local key="bell"..i
  local p=S.serviceTargets[key]
- assert((pose["svc_"..key]+axis["svc_"..key]*vec3(0,0,.01)-p):length()<.0001)
+ assert((pose["svc_"..key]+axis["svc_"..key]*vec3(0,0,.015)-p):length()<.0001)
  local side=i<=3 and -1 or 1
- for _,eye in ipairs({at(side*.59,-.42,.42),at(side*.57,-.44,-.68)}) do
+ for _,eye in ipairs({at(side*.37,-.785,-.48),at(side*.54,-.785,-.78)}) do
   expect(eye,p,key)
  end
 end

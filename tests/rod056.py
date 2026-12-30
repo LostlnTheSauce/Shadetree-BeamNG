@@ -47,7 +47,7 @@ for _,rod in ipairs({5,6}) do
  local token=assert(F.stow(S))
  assert(F.check(d))
  local _,_,beam=V.pair(d,token)
- assert(beam:find("Bent056"),beam)
+ assert(beam:find("Bent056") or beam:find("_c[34]$"),beam)
  local items=d.bay1000.items
  local o=B.item120("piston","Piston")
  o.cargo=token

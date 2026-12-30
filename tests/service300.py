@@ -72,7 +72,8 @@ local function repair(id)
  local msg=act(k)
  assert(not c.job.task and c.job.state[id].step==0 and before==b.cash)
  local price=S.job.report[id].paid
- assert(not prompt(k):find("$"..price,1,true))
+ local hint=prompt(k)
+ assert(hint and not hint:find("$"..price,1,true),k.." checkout hint missing or leaked price")
  b.cash=0
  assert(not use(k,-1) and not c.job.task)
  -- Load a customer whose old prepaid procedure was saved after checkout.

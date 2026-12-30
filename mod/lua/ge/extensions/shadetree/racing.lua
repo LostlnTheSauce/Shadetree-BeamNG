@@ -37,14 +37,15 @@ local rivals={
  [24]={"Hank","custom",11.4,.03,.74,"I give it everything once the tires bite."},
  [25]={"Eddie","drag",10.5,0,.65,"You made the feature. See you at the big end."}
 }
-events[20]={"Budget brawl",45,145}
-events[21]={"Street tire",75,220}
-events[22]={"Small block",110,330}
-events[23]={"All motor",170,540}
-events[24]={"Power adder",240,765}
-events[25]={"Weekend invitational",420,1320}
+events[20]={"Budget brawl",45,180}
+events[21]={"Street tire",75,265}
+events[22]={"Small block",110,385}
+events[23]={"All motor",170,610}
+events[24]={"Power adder",240,850}
+events[25]={"Weekend invitational",420,1450}
 local rival098=extensions and require("stgRival098") or dofile("mod/lua/common/stgRival098.lua")
 local extra={16,17,18,19,20,21,22,23,24,25}
+local tread150=extensions and require("stgTread150") or dofile("mod/lua/common/stgTread150.lua")
 local function compound(d,i)
  local c=d.business and d.business.car500
  local packet=shadetree_running600 and shadetree_running600.packet and shadetree_running600.packet(d)
@@ -182,6 +183,36 @@ function M.rival098(d)
  end
  return x
 end
+-- The laptop's list of locals and events. Row numbers match M.rows.
+function M.board184(d)
+ if type(d)~="table" or not d.business then return end
+ local r,b=state(d)
+ local wins=beaten098(r)
+ local up=M.rival098(d)
+ local list=M.rows(d)
+ local out={ladder={},events={},dial=r.dial,launch=r.launch,shift=r.shift,mode=r.mode}
+ for _,i in ipairs(rival098.order) do
+  local o=rivals[i]
+  local ready,rule=M.class(d,i)
+  local t=i==19 and wesBook(r) or record130(r).drivers[o[1]]
+  local cash=b.economy
+  out.ladder[#out.ladder+1]={i=i,name=o[1],car=rival098.cars[i],target=o[3],line=o[6],w=t and t.w or 0,l=t and t.l or 0,
+   won=wins(i) or nil,next=up and up.id==i or nil,ready=ready and true or nil,rule=rule,fee=cash and events[i][2] or 0,
+   purse=cash and events[i][3] or 0,prize=up and up.id==i and up.prize or nil,picked=list[i] and list[i].action=="Selected" or nil}
+ end
+ for i,row in ipairs(list) do
+  if i<=10 or i>=16 and i<=18 then out.events[#out.events+1]={i=i,name=row.name:gsub("^• ",""),spec=row.spec,tip=row.tip,lines=row.lines,action=row.action}
+  elseif i>=30 then
+   out.program=out.program or {}
+   out.program[#out.program+1]={i=i,name=row.name,spec=row.spec,tip=row.tip,lines=row.lines,action=row.action}
+  end
+ end
+ for _,v in ipairs(r.runs) do
+  local n=v.kind=="drag" and v.valid and (v.quarter or v.elapsed)
+  if number(n,.001,90) and (not out.best or n<out.best) then out.best=n end
+ end
+ return out
+end
 local function valid130(r)
  if type(r)~="table" or type(r.earned)~="table" or type(r.drivers)~="table" then return false end
  if r.wes~=nil then
@@ -227,7 +258,7 @@ function M.pin130(d,index)
    or type(t.date)~="string" then return false,"Choose a clean Alder pass" end
   pin={}
   for _,k in ipairs({"kind","date","event","build","elapsed","mph","lane","rt","feet60","ft330","eighth","eighthSpeed",
-    "ft1000","quarter","quarterSpeed","valid","result","opponent","win","pb","personalBest","buildId","kg","whp","pullDate"}) do pin[k]=t[k] end
+    "ft1000","quarter","quarterSpeed","lineMph","mph60","finishGear","valid","result","opponent","win","pb","personalBest","buildId","kg","whp","pullDate"}) do pin[k]=t[k] end
  end
  r.alder130={earned=book.earned,drivers=book.drivers,wes=book.wes,pin=pin}
  return true,pin and "Slip pinned in the garage" or "Slip taken down"
@@ -238,6 +269,8 @@ local function setup130(d)
  local turbo=turboSize(d)
  local boost=turbo>0 and fmt("%d mm turbo",turbo) or d.performance and d.performance.roots and (d.performance.roots.size or 0)>0 and "Roots" or "NA"
  if d.performance and d.performance.plate then boost=boost=="NA" and "Wet plate" or boost.." + wet plate" end
+ local a,b=tread150(3,compound(d,3)),tread150(4,compound(d,4))
+ local cold=a and b and a.psi==b.psi and a.psi or nil
  local ok,x=pcall(function() return shadetree_catalog900.spec(d) end)
  local cam=d.top and d.top.cam
  local label=cam and cam>0 and shadetree_shop and shadetree_shop.name(cam)
@@ -245,7 +278,8 @@ local function setup130(d)
  if has and custom and custom.custom then label=custom.camName end
  local name=ok and x and x.carb or nil
  if boost~="NA" then name=(name and name.." · " or "")..boost end
- return {induction=name,cfm=ok and x and x.cfm or nil,
+ return {rearCold=cold,rearLeft=c and c.psi and c.psi[3],rearRight=c and c.psi and c.psi[4],
+  induction=name,cfm=ok and x and x.cfm or nil,
   ci=round(math.pi*2*(h.bore or 4)^2*(h.stroke or 3.51),1),boost=boost,street=M.class(d,21),
   ratio=fmt("%.2f",(c and c.ratio or 283)*.01),cam=label,camId=cam}
 end
@@ -282,8 +316,13 @@ local function review130(row,prev)
  if saturated>=2 then tips[#tips+1]="Injectors exceeded 93% duty under load. Compare rail pressure with boost before adding fuel." end
  if first then row.launchRPM=round(first,0) end
  if seen then row.launchSlip=peak end
+ local rear=row.setup130
+ if rear and rear.rearCold and rear.rearLeft and rear.rearRight and
+    max(abs(rear.rearLeft-rear.rearCold),abs(rear.rearRight-rear.rearCold))>=rear.rearCold*.25 then
+  tips[#tips+1]=fmt("Rear settings were %d / %d psi. Compare the 60 ft with the same tires set to their %d psi cold baseline.",rear.rearLeft,rear.rearRight,rear.rearCold)
+ end
  if count>=2 then
-  tips[#tips+1]=fmt("Wheel speed exceeded road speed by %.1f mph in the first 60 ft. Try less throttle off the line.",peak)
+  tips[#tips+1]=fmt("The rear tires spun up to %.0f mph faster than the car in the first 60 ft. Ease into the gas off the line.",peak)
  elseif row.rearTemp and row.launchHeat=="Cool" then
   tips[#tips+1]=fmt("The rears staged cool at %.0f °C. Try a short burnout and compare the 60 ft.",row.rearTemp)
  elseif row.launchHeat=="Hot" then
@@ -415,6 +454,7 @@ local function key(d,build,course)
  end
  if d.performance and d.performance.plate then
   add("plate");add(d.performance.jet);add(d.performance.fuel);add(d.performance.retard)
+  if d.performance.twin196 then add("two");add(d.performance.jet2 or 1);add(d.performance.fuel2 or 1) end
   local n=d.performance.n120
   if d.performance.auto then add("WOT") end
   if n and n.prog then add("ramp");add(n.start);add(n.ramp) end
@@ -443,7 +483,7 @@ local function key(d,build,course)
   if running.track then
    local track={}
    for k,v in pairs(running.track) do
-    if v~=0 or not (k:match("^up%d$") or k:match("^cap%d$")) then track[k]=v end
+    if k~="fit186" and (v~=0 or not (k:match("^up%d$") or k:match("^cap%d$"))) then track[k]=v end
    end
    add("Track");add(track)
   end
@@ -525,7 +565,7 @@ function M.rows(d)
   local fee=e[2]==0 and "Free entry" or b.economy and fmt("$%d entry   /   $%d purse",e[2],e[3]) or "Sandbox   /   no cash"
   local lines=e[5] and {"West Coast USA   /   raceway","Cross the start heading west. Follow numbered gates in order.","Sectors, brake fade and lap records stay with your build.","Keep driving for consecutive laps. Ctrl Shift J ends the session."} or
    {"West Coast USA   /   Alder drag strip","Either lane. Warm the tires behind the tree, then roll up slowly.","Hold both beams and wait for green. React fast, keep it straight.","Take the right exit to the return road. Stop by Timing for your slip."}
-  local tip=i==2 and "Closest to your dial without running under wins on a handicap tree. Reaction counts. Set your dial below." or
+  local tip=i==2 and "Closest to your dial without running under wins on a handicap tree. Reaction counts. Set your dial above the list." or
    e[4] and "First to the stripe wins. Race a non-contact pace car on the other lane." or
    e[5] and "The stopwatch starts at the line. Missed gates, four wheels on loose ground or a wrong-way crossing invalidate the lap. A reset ends the session." or
    "Free runs. Break 16 seconds, then chase the 60 ft, street tire and all motor challenges."
@@ -674,12 +714,11 @@ local function remove(k)
  if obj then obj:delete() end
  objects[k]=nil
 end
-local materialsReady
 local function move(k,p,dir,mesh)
  if not createObject then return end
  local o=objects[k] and scenetree.findObjectById(objects[k])
  if not o then
-  if not materialsReady and loadJsonMaterialsFile then loadJsonMaterialsFile("art/shapes/shadetree_grant/main.materials.json");materialsReady=true end
+  (extensions and require("stgPaint180") or dofile("mod/lua/common/stgPaint180.lua")).load()
   o=createObject("TSStatic")
   o:setField("shapeName",0,"art/shapes/shadetree_grant/stg_"..(mesh or k)..".dae")
   o:setField("collisionType",0,"None");o:setField("decalType",0,"None")
@@ -806,9 +845,20 @@ local function liveLane(a,s,o)
  end
  a.leave=a.leave or crossing(a.beam)
  if a.leave then a.other.rt=round(a.leave-delay) end
+ -- The other half of the slip: the same beams your lane is timed at.
+ if a.leave then
+  local got=a.other.splits183 or {}
+  a.other.splits183=got
+  for k,m in pairs({feet60=18.288,ft330=100.584,eighth=201.168,ft1000=304.8}) do
+   local at=not got[k] and crossing(a.beam+m)
+   if at then got[k]=round(at-a.leave);if k=="eighth" then got.eighthSpeed=round(speed/.44704,2) end end
+  end
+  a.trap183=a.trap183 or crossing(a.beam+402.336-20.1168)
+ end
  local finish=crossing(a.beam+402.336)
  if finish and a.leave then
-  a.other.et=round(finish-a.leave);a.other.mph=round(speed/.44704,1)
+  local trap=a.trap183 and finish>a.trap183 and 20.1168/(finish-a.trap183)
+  a.other.et=round(finish-a.leave);a.other.mph=round((trap or speed)/.44704,2)
  end
  commandRival(a,car,x,angle,speed,clock,a.other.et~=nil)
  a.lastY,a.lastT=y,clock
@@ -847,8 +897,8 @@ function M.cancel()
    -- Log the track day only into the record that is still bound and idle.
    local own=ending.d==ctx.d and ending.id==ctx.id and not ctx.busy and ctx.persist
    local card=shadetree_circuit900.stop(own and ending.d or nil,own or nil)
-   if card and ui_message then
-    ui_message(fmt("Track day   /   %d laps, %d clean   /   best %s",card.laps,card.clean,shadetree_circuit900.time(card.best)),6,"stgStrip")
+   if card then
+    require("stgSay193").say(fmt("Track day   /   %d laps, %d clean   /   best %s",card.laps,card.clean,shadetree_circuit900.time(card.best)),6,"stgStrip")
    end
   end
   if shadetree_trackheat900 then shadetree_trackheat900.reset() end
@@ -904,8 +954,7 @@ local function snapshot(d,c)
  local r=d.vehicle600 and d.vehicle600.running
  local t=r and r.track or {}
  local e=d.catalog900 or {}
- local fuel=({"87","93","100","E85"})[(d.tune or {}).fuel or 1]
- local s={Fuel=fuel,Axle=c.ratio and fmt("%.2f",c.ratio/100),Converter=c.converter,Transmission=c.gearbox,
+ local s={Axle=c.ratio and fmt("%.2f",c.ratio/100),Converter=c.converter,Transmission=c.gearbox,
   ["Rear psi"]=c.psi[3],["Front psi"]=c.psi[1],["Rear wheel"]=c.wheels[3],
   ["Shift rpm"]=(t.shift or 0)>0 and 3500+t.shift or "Auto",
   ["Launch rpm"]=t.own and t.own.twoStep and t.launch or "Off",
@@ -942,6 +991,7 @@ local function snapshot(d,c)
   local n=p.n120
   local jet={50,75,100,150}
   s.Nitrous=(p.armed and "Armed" or "Off").." · "..jet[p.jet].."/"..jet[p.fuel]
+  if p.twin196 and p.roots and p.roots.size>0 and p.roots.size~=3 then s.Nitrous=s.Nitrous.." + "..jet[p.jet2 or 1].."/"..jet[p.fuel2 or 1] end
   s.Retard=p.retard
   s.Activation=p.auto and "WOT" or "Button"
   if n and n.prog then s.Ramp=fmt("%d%% / %.1f s",10*n.start,n.ramp/10) end
@@ -1268,7 +1318,7 @@ function M.toggle(v,quick)
  if active then M.cancel();return true end
  if not ctx.d or ctx.id~=v:getID() then return false end -- preserve legacy solo timer
  local r,b=state(ctx.d)
- if ctx.busy or not ctx.build then ui_message("Close shop and install a running build first.",4,"stgStrip");return true end
+ if ctx.busy or not ctx.build then require("stgSay193").say("Close shop and install a running build first.",4,"stgStrip");return true end
  if quick then
   -- A walk-up pass never changes the laptop selection or consumes its ticket.
   if r.b900 and r.b900.pending then return true end
@@ -1289,24 +1339,24 @@ function M.toggle(v,quick)
    for k,val in pairs(r) do nextState[k]=val end
    local n,note=shadetree_bracket900.forfeit(r.b900)
    nextState.b900=n
-   if not transaction({d=ctx.d,id=ctx.id,event={"Bracket"}},nextState,nil,0) then ui_message("Bracket record not saved.",4,"stgStrip");return true end
-   ui_message(note,5,"stgStrip")
+   if not transaction({d=ctx.d,id=ctx.id,event={"Bracket"}},nextState,nil,0) then require("stgSay193").say("Bracket record not saved.",4,"stgStrip");return true end
+   require("stgSay193").say(note,5,"stgStrip")
    r=state(ctx.d)
   end
   if r.b900.pick then
    local why
    plan,why=shadetree_bracket900.plan(r.b900,r.dial,r.runs,b.economy)
-   if not plan then ui_message(why,5,"stgStrip");return true end
-   if b.economy and b.cash<plan.fee then ui_message("Entry exceeds cash on hand. Pick Test & tune.",4,"stgStrip");return true end
+   if not plan then require("stgSay193").say(why,5,"stgStrip");return true end
+   if b.economy and b.cash<plan.fee then require("stgSay193").say("Entry exceeds cash on hand. Pick Test & tune.",4,"stgStrip");return true end
   end
  end
  if not plan then
-  if b.economy and b.cash<events[r.mode][2] then ui_message("Entry exceeds cash on hand. Pick Test & tune.",4,"stgStrip");return true end
+  if b.economy and b.cash<events[r.mode][2] then require("stgSay193").say("Entry exceeds cash on hand. Pick Test & tune.",4,"stgStrip");return true end
   if r.mode==16 and not friday(ctx.d) then
-   ui_message("Friday lights opens Fri 18:00. Pick Local bracket for anytime racing.",5,"stgStrip");return true
+   require("stgSay193").say("Friday lights opens Fri 18:00. Pick Local bracket for anytime racing.",5,"stgStrip");return true
   end
   local ok,rule=M.class(ctx.d,r.mode)
-  if not ok then ui_message(rule,6,"stgStrip");return true end
+  if not ok then require("stgSay193").say(rule,6,"stgStrip");return true end
  end
  -- Selecting a paid race at the laptop authorizes one entry only. A saved
  -- selection, repeat or reset must be confirmed before the timer can arm.
@@ -1317,12 +1367,12 @@ function M.toggle(v,quick)
   local fresh=intent and intent.d==ctx.d and (pick and intent.pick==pick or not pick and intent.mode==r.mode)
   if not fresh or intent.untilTime and os.time()>intent.untilTime then
    ctx.intent290={d=ctx.d,pick=pick,mode=not pick and r.mode or nil,untilTime=os.time()+8}
-   ui_message(fmt("%s  /  $%d at staging. Press Ctrl Shift J again within 8 s to enter, or choose Free pass at the line.",plan and plan.title or events[r.mode][1],fee),8,"stgStrip")
+   require("stgSay193").say(fmt("%s  /  $%d at staging. Press Ctrl Shift J again within 8 s to enter, or choose Free pass at the line.",plan and plan.title or events[r.mode][1],fee),8,"stgStrip")
    return true
   end
  end
  local a,msg=start(v,r,plan)
- if not a then ui_message(msg,4,"stgStrip");return true end
+ if not a then require("stgSay193").say(msg,4,"stgStrip");return true end
  active=a
  ctx.intent290=nil
  if a.gates then
@@ -1370,7 +1420,9 @@ local function finishDrag(a,p)
  local t={kind="drag",elapsed=p.quarter or p.elapsed or 0,mph=p.quarterSpeed or p.mph or 0,valid=p.state=="results",
   lane=p.lane,opponent=o and o.name,dial=a.us,otherDial=o and o.dial,otherRT=o and o.rt,otherET=o and o.et,
   entry=a.d.business.economy and a.paid and a.event[2] or 0,payout=0}
- for _,k in ipairs({"rt","feet60","feet60Speed","ft330","ft330Speed","eighth","eighthSpeed","ft1000","ft1000Speed","quarter","quarterSpeed"}) do t[k]=p[k] and round(p[k]) end
+ for _,k in ipairs({"rt","feet60","feet60Speed","ft330","ft330Speed","eighth","eighthSpeed","ft1000","ft1000Speed","quarter","quarterSpeed","lineMph","mph60"}) do t[k]=p[k] and round(p[k]) end
+ local last=a.samples and a.samples[#a.samples]
+ if t.valid and last and number(last.gear,1,8) then t.finishGear=last.gear end
  if not t.valid then t.result=(p.message or "Foul"):match("^(.-)%s*/") or "Foul"
  elseif not o then t.result="Time trial"
  elseif a.dnf then stopHeat(a);t.entry=a.paid and t.entry or 0;t.result=a.dnf;t.valid=false
@@ -1382,7 +1434,7 @@ local function finishDrag(a,p)
  end
  t.launch,t.shift,t.burnTime,t.rearTemp=a.launch,a.shift,round(a.burnTime or 0,1),a.startTemp
  t.launchHeat=a.startHeat
- if a.physical then t.physical=true;t.otherMPH=o.mph end
+ if a.physical then t.physical=true;t.otherMPH=o.mph;t.otherSplits=t.valid and o.splits183 or nil end
  if a.mode==16 and t.valid and t.quarter>=a.us and round(t.quarter-a.us)<=.05 and a.d.business.economy then
   t.sponsor="Westline Fuel";t.bonus=80;t.payout=t.payout+t.bonus
  elseif a.mode==19 and t.win and not state(a.d).exhibition and a.d.business.economy then
@@ -1437,12 +1489,10 @@ function M.drag(s,lanes,dt)
   a.rear=round((tires[3]+tires[4])*.5,1)
   if not p.rt then a.startTemp=a.rear end
   if not a.window then
-   local ranges={{25,70},{35,85},{50,95},{55,100},{75,115},{60,105}}
-   local left,right=ranges[compound(a.d,3)] or ranges[1],ranges[compound(a.d,4)] or ranges[1]
-   a.window={left,right}
+   a.window={tread150(3,compound(a.d,3)) or tread150(3,1),tread150(4,compound(a.d,4)) or tread150(4,1)}
   end
-  a.heat=(tires[3]<a.window[1][1] or tires[4]<a.window[2][1]) and "Cool" or "Ready"
-  if tires[3]>a.window[1][2] or tires[4]>a.window[2][2] then a.heat="Hot" end
+  a.heat=(tires[3]<a.window[1].lo or tires[4]<a.window[2].lo) and "Cool" or "Ready"
+  if tires[3]>a.window[1].hi or tires[4]>a.window[2].hi then a.heat="Hot" end
  end
  if not p.rt then a.startHeat=a.heat end
  if a.burn and a.live.slip>12 then a.burnTime=(a.burnTime or 0)+dt end
@@ -1685,8 +1735,15 @@ local function strip(a,v,dt)
   if not row and s.panel.state=="running" then
    p.sixty,p.eighth=s.panel.feet60,s.panel.eighth
   end
+  a.slow183=a.slow183 or v:getVelocity():length()<=6.7056
+  p.slow=a.slow183
+  if a.waiting then p.quarter,p.quarterSpeed=s.panel.quarter,s.panel.quarterSpeed end
   if row then
    p.result,p.payout,p.margin=row.result,row.payout,row.margin
+   p.valid,p.win,p.reason,p.lane,p.build=row.valid,row.win,row.reason,row.lane,row.build
+   for _,k in ipairs({"feet60","ft330","eighth","eighthSpeed","ft1000","quarterSpeed","mph60","otherMPH","otherSplits"}) do p[k]=row[k] end
+   p.best183=not row.personalBest and a.pb and number(a.pb.elapsed,.001,90) and a.pb.elapsed or nil
+   p.unsaved=type(s.panel.message)=="string" and s.panel.message:find("not saved",1,true) and true or nil
    p.otherET,p.otherRT=row.otherET,row.otherRT
    p.nextCar,p.rt,p.quarter=row.nextCar,row.rt,row.quarter
    p.bonus,p.sponsor=row.bonus,row.sponsor

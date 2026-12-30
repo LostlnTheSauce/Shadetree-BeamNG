@@ -1,15 +1,16 @@
 -- Barstow 353 workshop. The dimensions are geometric, the airflow and spark
 -- maps empirical. See docs/Tuning100.md. Never use a simulation to set a real car.
 local M={}
-local fuels={"Regular 87","Premium 93","Race 100","E85"}
-local rates={87,93,100,102}
+-- One kind of gas since 1.9.4. What an engine asks of it is up to boost,
+-- compression, timing, heat and mixture.
+local octane=93
 local cams={{244,252,114,110,.410},{254,264,112,108,.448},{270,276,110,106,.480},{284,290,108,104,.510},{300,308,106,102,.560}}
 local function clamp(x,l,h) return math.max(l,math.min(h,x)) end
 local function ramp(x) return clamp(x,0,1) end
 local function square(x) return x*x end
 -- key, label, default, range, step, format, tip
 local fields={
- {"fuel","Fuel",1,1,4,1,"","Octane adds knock margin. E85 needs much more fuel through both circuits."},
+ {"fuel","Fuel",1,1,4,1,"","The same gas at every pump. Boost, compression and timing decide whether it pings."},
  {"primary","Primary jets",68,54,104,1,"#%d","Bigger primary jets richen both the cruise and power mixtures."},
  {"secondary","Secondary jets",74,58,110,1,"#%d","The rear pair supplies fuel as the four-barrel opens. Inactive with a two-barrel."},
  {"valve","Power valve",6.5,2.5,10.5,1,"%.1f inHg","Higher numbers bring enrichment in earlier. Too low can leave a flat spot on tip-in."},
@@ -50,6 +51,17 @@ function M.valid(t)
  if sq~=nil and (type(sq)~="number" or not (sq>=25 and sq<=37) or (sq-25)%3~=0) then return false end
  return true
 end
+-- A carb jetted for E85 in an older save would flood on gas. Bring it back to
+-- where the same mixture lands on gas, once.
+function M.gas194(t)
+ if type(t)~="table" or t.fuel==1 or t.fuel==nil then return end
+ if t.fuel==4 then
+  t.primary=clamp(math.floor(t.primary/1.292+.5),54,104)
+  t.secondary=clamp(math.floor(t.secondary/1.292+.5),58,110)
+  t.mix,t.mixL,t.mixR=1.5,nil,nil
+ end
+ t.fuel=1
+end
 function M.needle(d,key,dir)
  if key~="mixL" and key~="mixR" or dir~=-1 and dir~=1 then return false,"Choose an idle screw" end
  if shadetree_efi120 and shadetree_efi120.installed(d) then return false,"Use the EFI controller" end
@@ -63,10 +75,10 @@ function M.needle(d,key,dir)
  return true
 end
 local function display(f,x)
- return f[1]=="fuel" and fuels[x] or string.format(f[7],x)
+ return f[1]=="fuel" and "Gas" or string.format(f[7],x)
 end
 function M.change(d,i,delta)
- if i==1 and d.business and d.business.fuel210 then return false,"Choose a pump or jug in Fuel" end
+ if i==1 then return false,"The same gas at every pump" end
  local f=fields[i]
  if shadetree_efi120 and shadetree_efi120.installed(d) and f and i>1 and i<13 and (i<=8 or shadetree_efi120.initial(d)) then
   return false,"Use the EFI controller"
@@ -77,8 +89,7 @@ function M.change(d,i,delta)
  local key=f[1]=="initial" and "timing" or f[1]
  local x=delta==0 and f[3] or target[key]+f[6]*delta
  if x<f[4] or x>f[5] then
-  if key~="fuel" then return false,"Adjustment limit" end
-  x=x<f[4] and f[5] or f[4]
+  return false,"Adjustment limit"
  end
  if key=="mix" and target.mixL then
   -- Sheet changes turn both screws equally. Reset restores a matched pair.
@@ -130,10 +141,6 @@ local function model(d)
  local dcr=1+(ci.cr-1)*effective/b.stroke
  local ve=clamp(.82+(port-180)*.00053+(cam[5]-.410)*.75-.03*math.abs(h.offset),.65,1.04)
  local cfm=ci.ci*5000/3456*ve
- local octane=rates[t.fuel]
- local ethanol=t.fuel==4
- local stoich=ethanol and 9.8 or 14.7
- local required=ethanol and 1.42 or 1
  local repair=shadetree_metering900 and shadetree_metering900.rebuild065
  local faults=repair and repair.symptoms and repair.symptoms(d) or {}
  local primary=(t.primary/68)^1.37
@@ -146,10 +153,10 @@ local function model(d)
  local function mix(rear)
   local main,level=primary,t.float
   if quad then main=main+(secondary-primary)*rear*.46;level=level+(rearFloat-t.float)*rear*.46 end
-  return .875*required/(coarse*main*(1+level*.018))
+  return .875/(coarse*main*(1+level*.018))
  end
  local lambda=mix(1)
- local idleLambda=.963*required/(1+(t.mix-1.5)*.26+t.float*.023)
+ local idleLambda=.963/(1+(t.mix-1.5)*.26+t.float*.023)
  if faults.valve then idleLambda=idleLambda*.76 end
  -- Pressure past the needle valve lifts the fuel level and floods the idle.
  local sys=d.systems
@@ -169,7 +176,7 @@ local function model(d)
  local knock=ramp((demand-octane)/9)
  local valid=carb~=nil and b.crank and h.cam~=0 and h.head[1]>0 and h.head[2]>0
  local out={ci=ci.ci,cr=ci.cr,dcr=dcr,ivc=ivc,effective=effective,overlap=overlap,
-  octane=octane,advance=total,knock=knock,afr=lambda*stoich,lambda=lambda,idleLambda=idleLambda,
+  octane=octane,advance=total,knock=knock,afr=lambda*14.7,lambda=lambda,idleLambda=idleLambda,
   performance=performance,induction=inlet,quad=quad,capacity=capacity,cfm=cfm,pistonSpeed=b.stroke*5000/6,rodRatio=b.rod/b.stroke,ve=ve,
   limit=clamp(t.limit+(ci.rpm or 0),3500,7000),machining=ci.power or 1,ready=valid,idle=t.idle,vacuum=t.vacuum,
   pump=(faults.pump and .09 or 1)*t.pump/30*(t.squirt or 31)/31,rearFloat=rearFloat,squirt=t.squirt or 31}
@@ -185,7 +192,7 @@ local function model(d)
  -- Separate idle feeds. The combined exhaust reads their mean fuel flow.
  -- A large split softens idle even when average lambda looks healthy.
  if not efi then
-  local function side(n) return .963*required/(1+(n-1.5)*.26+t.float*.023) end
+  local function side(n) return .963/(1+(n-1.5)*.26+t.float*.023) end
   local l,r=t.mixL or t.mix,t.mixR or t.mix
   out.idleLambdaL,out.idleLambdaR=side(l),side(r)
   if faults.valve then out.idleLambdaL,out.idleLambdaR=out.idleLambdaL*.76,out.idleLambdaR*.76 end
@@ -215,12 +222,13 @@ function M.baseline(d)
  local t=M.new()
  local id=shadetree_assembly.installed(d)
  if id then d.owned[id].jet=2 end
- t.fuel=d.business and d.business.fuel210 and d.business.fuel210.grade or (p.dcr>8.28 and 3 or p.dcr>7.5 and 2 or 1)
  d.spark.timing=p.overlap>=52 and 14 or p.overlap>=34 and 12 or 10
  t.mechanical=34-d.spark.timing
  if p.overlap>=52 then t.valve=4.5;t.idle=75;t.pump=35 end
  t.limit=d.bottom.forged and 6250 or 5500
  d.tune=t
+ -- High compression starts with less timing, as a builder would set it.
+ while M.report(d).knock>0 and t.mechanical>12 do t.mechanical=t.mechanical-1 end
  return true,"Starting calibration applied. Check the wideband and listen under load."
 end
 function M.rows(d)
@@ -239,10 +247,7 @@ function M.rows(d)
   else spec=string.format("Full load %.0f°   /   Light cruise up to %.0f°",p.advance,p.advance+t.vacuum) end
   rows[i]={name=f[2],value=value,action="Increase",spec=spec,tip=f[8],mesh=i==13 and "piston" or i>=9 and "camshaft" or "longblock"}
  end
- if d.business and d.business.fuel210 then
-  rows[1].tip="Change grade at the pump or use a fuel jug. E85 needs more fuel flow."
-  rows[1].action="Open Fuel"
- end
+ rows[1].action="Open Fuel"
  return rows
 end
 -- WOT inlet, standard atmosphere. A rating is a flow at a test depression,

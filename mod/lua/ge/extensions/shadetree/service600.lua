@@ -12,6 +12,8 @@ local freight=extensions and require("stgFreight090") or dofile("mod/lua/common/
 M.running090,M.engine090=running,engine
 local rotation=extensions and require("stgRotation060") or dofile("mod/lua/common/stgRotation060.lua")
 local customers=extensions and require("stgCustomer093") or dofile("mod/lua/common/stgCustomer093.lua")
+local visits190=extensions and require("stgVisitJobs190") or dofile("mod/lua/common/stgVisitJobs190.lua")
+M.visits190=visits190
 local instruments092=extensions and require("stgDiagnosis092") or dofile("mod/lua/common/stgDiagnosis092.lua")
 local floor,min,max,fmt=math.floor,math.min,math.max,string.format
 local LIMIT=2147483647
@@ -149,7 +151,7 @@ local JOBS={
   hint="Bounce each rear corner and look for oil on the shock bodies."},
  {fault="Clicks and won't crank on cold mornings.",need={"battery"},
   hint="Measure resting voltage, then watch it while cranking."},
- {fault="Pulls left under braking and the pedal shudders.",need={"brakeFL"},hidden="shockFL",
+ {fault="Pulls right under braking and the pedal shudders.",need={"brakeFL"},hidden="shockFL",
   hint="Compare both front brakes, and check the front shocks while the wheels are off."},
  {fault="Road trip next week. Wants a tune-up and the rear brakes done.",need={"plugs","belt","brakeRL","brakeRR"},hidden="radiator",
   hint="A tune-up is plugs and belt. Check the cooling system before a desert trip."},
@@ -234,7 +236,7 @@ for _,s in ipairs(SPONSORS) do SPONSOR[s.key]=s end
 
 -- Same reputation ladder and shop rate as the 0.5.0 career.
 local LEVELS={0,25,75,160,300,500}
-local RATE={45,52,60,68,78,90}
+local RATE={60,70,80,90,105,120}
 local function rep(b) return type(b)=="table" and int(b.rep500,0,LIMIT) and b.rep500 or 0 end
 local function level(b)
  local n=0
@@ -242,28 +244,33 @@ local function level(b)
  return n
 end
 local function cost(id,rate) local p=COMP[id];return round5(p.hours*rate+p.parts*1.3) end
-local function hours(T)
- local h=T.callback and 0 or .5
- for _,id in ipairs(T.need) do h=h+COMP[id].hours end
- return h
-end
 -- Half an hour of diagnosis, then book labour plus parts with a 30 percent markup.
 local function estimate(T,rate)
  local q=T.callback and 0 or round5(.5*rate)
  for _,id in ipairs(T.need) do q=q+cost(id,rate) end
- return min(99999,q),T.hidden and cost(T.hidden,rate) or 0
+ local m=shadetree_dev151 and shadetree_dev151.setting("payout") or 1
+ return min(99999,round5(q*m)),T.hidden and math.min(99999,round5(cost(T.hidden,rate)*m)) or 0
 end
 -- A diagnosis is pointless if the exact bill gives away the answer.
 -- For ambiguous complaints keep the estimate range until verification. The bill continues to use the actual approved work at intake.
 local otherCause={[4]=13,[13]=4,[6]=11,[11]=6,[10]=12,[12]=10}
 for i=first370,26 do otherCause[i]=JOBS[i].other end
-local function range(tpl,rate)
- local other=otherCause[tpl]
- if not other then return end
- local a,b=estimate(JOBS[tpl],rate),estimate(JOBS[other],rate)
- return fmt("$%d to $%d",min(a,b),max(a,b)),min(a,b)
-end
 local function tipOf(q,visits) return round5(q*min(.25,.05*visits)) end
+-- Quote the same verified repair as hand-back. Never identify a fault by
+-- giving different prices to two customers reporting the same symptoms.
+local function payout142(o,rate,visits)
+ local T=JOBS[o.tpl]
+ local function amount(t)
+  local q=estimate(t,rate)
+  if t.callback then return min(o.quote or q,o.price093 or q) end
+  return q+tipOf(q,visits)+(o.miss and 0 or 15)
+ end
+ local a=amount(T)
+ local other=JOBS[otherCause[o.tpl]]
+ local b=other and amount(other) or a
+ local lo,hi=min(a,b),max(a,b)
+ return lo,lo==hi and "$"..lo or fmt("$%d–$%d",lo,hi)
+end
 local function faulty(T,id)
  if T.hidden==id then return true end
  for _,x in ipairs(T.need) do if x==id then return true end end
@@ -328,9 +335,9 @@ local function changed(j)
   if s.read093 then s.prior093=true end
  end
 end
-local function customerRelease(d,j)
+local function customerRelease(d,j,completed)
  running.finish(d,j)
- freight.finish(d,j)
+ return freight.finish(d,j,nil,completed)
 end
 
 local function state(d)
@@ -411,7 +418,7 @@ local function roll(d,c)
  local names,seen,parts={},{},{}
  local eng=shadetree_career500
  if eng and eng.names060 then eng.names060(d,names) end
- local axle=false
+ local axle,called=false,0
  local function reserve(o)
   local v=JOBS[o.tpl]
   names[CUSTOMERS[o.cust][1]]=true
@@ -423,12 +430,19 @@ local function roll(d,c)
   local r=rng(c.seed,o.n)
   if not o.cust or names[CUSTOMERS[o.cust][1]] then
    local free,regular={},{}
-   for i,w in ipairs(CUSTOMERS) do if not names[w[1]] then
-    free[#free+1]=i
-    if c.customers[i]>0 then regular[#regular+1]=i end
-   end end
+   -- Skip everyone from the last board unless nobody else is free.
+   for _,gap in ipairs({3+called,0}) do
+    if #free==0 then
+     for i,w in ipairs(CUSTOMERS) do if not names[w[1]] and rotation.met(c,i)>gap then
+      free[#free+1]=i
+      if c.customers[i]>0 then regular[#regular+1]=i end
+     end end
+    end
+   end
    local choices=#regular>0 and r()<.45 and regular or free
    o.cust=choices[r(1,#choices)]
+   rotation.meet(c,o.cust)
+   called=called+1
   end
   local last,deferred=customers.last(c,o.cust)
   if deferred and not o.tpl and not seen[family[deferred]] then
@@ -473,10 +487,7 @@ local function reading(c,j,id,bad)
  if id:match("^brake") and physical(j) then
   local w,m=running.values(j,id)
   if not w then w=bad and 90 or 14;m=w end
-  local front=id:sub(-2,-2)=="F"
-  local mm=(front and 11 or 6)*(100-w)/100
-  return fmt("%s %.1f mm   /   %s %s",front and "Pad" or "Lining",mm,front and "rotor" or "drum",
-   m>=65 and "has a pronounced ridge" or m>=35 and "has shallow grooves" or "smooth")
+  return running.check141(j,id,w,m)
  end
  local r=rng(c.seed*5+j.n,INDEX[id])
  return bad and COMP[id].find(r) or COMP[id].ok(r)
@@ -585,15 +596,30 @@ if e and e.activateStarter then
    return d.start119(d,...)
   end
  end
+ -- Remove only our previous changes. A brake or cooling refresh must
+ -- never repair a damaged motor or revive one that ran out of fuel.
+ local old=e.bay119 or {}
+ local state={}
+ local function apply(k,stock,change)
+  local v=e[k] or stock
+  if old[k] and old[k].applied==v then v=old[k].base end
+  local n=change(v)
+  if n~=v then state[k]={base=v,applied=n} end
+  e[k]=n
+ end
  local stop=mode=="dead" or mode=="click"
  e.mode119=mode
- if stop then if not e.isDisabled then e:disable() end
- else
-  if e.isDisabled and not e.isBroken then e:enable() end
-  e.outputTorqueState=mode=="crank" and .0001 or lean==1 and .82 or 1
+ if old.stopped and e.isDisabled and not e.isBroken and e.hasFuel~=false then
+  if stop then state.stopped=old.stopped
+  else e:enable();e.outputTorqueState=old.stopped end
  end
- e.fastIgnitionErrorChance=miss
- e.slowIgnitionErrorChance=lean==1 and .25 or 0
+ if not e.isDisabled and not e.isBroken then
+  apply("outputTorqueState",1,function(v) return v*(mode=="crank" and .0001 or lean==1 and .82 or 1) end)
+  if stop then state.stopped=e.outputTorqueState;e:disable() end
+ end
+ apply("fastIgnitionErrorChance",0,function(v) return math.max(v,miss) end)
+ apply("slowIgnitionErrorChance",0,function(v) return math.max(v,lean==1 and .25 or 0) end)
+ e.bay119=state
  if mode=="dead" and electrics.values.ignitionLevel>0 then electrics.setIgnitionLevel(0);electrics.setLightsState(0) end
 end]]
 function M.click119()
@@ -642,6 +668,8 @@ function M.current(d)
  local T,w=profile(j),CUSTOMERS[j.cust]
  local r={name=w[1],vehicle=w[2],fault=complaint(j),aside=w[3],hint=T.hint,quote=j.quote,tip=j.tip,extra=j.extra,paid=j.paid,
   spent=j.spent,faults={},checked={}}
+ -- Derived, never saved: a returning owner's car looks the same next visit.
+ r.look142=shadetree_finish and shadetree_finish.customer142(w[1],c.seed) or nil
  for _,id in ipairs(j.live30 and liveOrder or ORDER) do
   local s=j.state[id]
   if faulty(T,id) then
@@ -680,7 +708,7 @@ for _,k in ipairs({"FL","FR","RL","RR"}) do
  local b,s="brake"..k,"shock"..k
  procedures[b]={{b,-1,"Release wheel at hub","3/4"},{b,0,"Fit pads and rotor"},{b,1,"Refit and tighten wheel","3/4"}}
  procedures[s]={{s,-1,"Undo upper mount","9/16"},{b,0,"Fit shock from wheel well"},{s,1,"Tighten upper mount","9/16"}}
- instruments[b]="Pad depth"
+ instruments[b]="Brake check"
  instruments[s]="Bounce test"
 end
 for _,side in ipairs({"FL","FR"}) do
@@ -702,7 +730,7 @@ end
 local function instruction(op,key)
  local dir=op[2]
  local tool=op[4]=="flat" and "screwdriver" or op[4]
- local cue=(dir==0 and (key or "E") or dir<0 and "Wheel down" or "Wheel up")
+ local cue=(dir==0 and (key or "E") or dir<0 and "Scroll down" or "Scroll up")
  return cue.."   "..op[3]..(tool and "   /   "..tool or "")
 end
 local function measure(j,id,before)
@@ -751,7 +779,7 @@ local function direction(T)
  if T.need[1]=="carb" or T.need[1]=="plugs" then return "carb","Compare intake vacuum on the cleaner and plug readings by the left header." end
  if T.need[1]=="radiator" or T.need[1]=="pumpBelt" then return "radiator","Compare pressure at the radiator with the inner drive behind the fan." end
  if T.need[1]=="belt" then return "belt","Compare both pulleys and voltage at the posts with the headlights off and on." end
- if T.need[1]:sub(1,5)=="brake" then return T.need[1],"E at the tire to measure lining depth. Compare both sides." end
+ if T.need[1]:sub(1,5)=="brake" then return T.need[1],"Compare both tires, then expose the brakes. The red tray has a lining gauge." end
  if T.need[1]:sub(1,5)=="shock" then return T.need[1],"E on the arch above each wheel. Compare the rebound on both sides." end
  return T.need[1],T.hint
 end
@@ -810,15 +838,15 @@ function live.guide(job,title,targets)
   point=targets[job.op[1]]
  elseif job.ready then
   card.objective=job.secondary and "Main repair passed. Another symptom remains." or "Tests passed. Return to the laptop."
-  card.tip=(job.secondary and job.secondary.." " or "").."Service bay   /   Hand back"
+  card.tip=(job.secondary and job.secondary.." " or "").."Work   /   Hand back"
   if job.approved093==false then
    card.objective="Authorized work passed. Extra work declined."
    card.tip="Leave the deferred repair for next time. Hand back on the laptop."
-  elseif job.request093 then card.tip="Call "..job.name.." from Service bay before doing extra work." end
+  elseif job.request093 then card.tip="Call "..job.name.." from Work on the laptop before doing extra work." end
   point=nil
  elseif job.recheck then
   card.objective="Verify "..location(job.recheck):lower().."."
-  card.tip=job.recheck:match("^brake") and "E at the tire to recheck lining depth." or "E at the wheel arch to check rebound."
+  card.tip=job.recheck:match("^brake") and "E at the tire to check brake bite after reassembly." or "E at the wheel arch to check rebound."
   if job.recheck=="radiator" then
    card.tip="E at the radiator to check pressure before starting."
   elseif job.axle370 then
@@ -839,11 +867,11 @@ function live.guide(job,title,targets)
  elseif job.last and job.report[job.last] and not job.report[job.last].done then
   card.objective=location(keyFor(job.last)).."   /   "..job.report[job.last].text
   card.tip=job.axle370 and "Compare the other side with the same test." or "Compare a second reading or inspect the part."
-  if job.request093 then card.tip="Call "..job.name.." from Service bay before doing extra work."
+  if job.request093 then card.tip="Call "..job.name.." from Work on the laptop before doing extra work."
   elseif job.approved093==false then card.tip="Extra work declined. Finish the original repair only." end
   point=nil
  elseif job.last then
-  card.tip=job.request093 and "Call "..job.name.." on the Service bay page." or "E at the driver's window to reproduce the complaint."
+  card.tip=job.request093 and "Call "..job.name.." from Work on the laptop." or "E at the driver's window to reproduce the complaint."
   point=targets.bayStart
  end
  return card,point
@@ -857,33 +885,30 @@ function M.panel119(job,k,S)
  elseif running.handles(k) then kind,id,n,key,more=running.bolt119(job,k,S) end
  local spec=kind and tools.spec(kind,id)
  if not spec then return end
- local fit,advice=tools.feedback111(S,kind,id,n)
- local turned,dir=0
- if tools.progress then turned,dir=tools.progress(S.data,kind,key) end
- S.contact111=fit
- return spec.label.."   "..n.."/3"..(turned>0 and (dir>0 and "   +" or "   -") or ""),
-  advice or more or (n==3 and "Scroll down   Loosen" or n==0 and "Scroll up   Tighten" or "Up tighten   /   Down loosen")
+ local name=running.handles(k) and running.caption142(S.hitRunning090)
+ return tools.panel194(S,kind,id,n,{name=name,key=key,tip=more})
 end
 function M.prompt30(job,k,S)
  local name=job.name.."   /   "..location370(job.task,job.phase,k)
  if k=="bayStart" and S and S.bayTest30 and S.bayTest30.diagnose then return name,"K   Stop engine" end
  if job.ready and job.onRig then return name,lowerMessage end
- if job.ready and job.request093 and k=="bayStart" then return name,"Work verified   /   Laptop > Service bay > Request approval" end
- if job.axle370 and job.ready then return name,"Passed   /   Laptop > Service bay > Hand back" end
+ if job.ready and job.request093 and k=="bayStart" then return name,"Work verified   /   Laptop > Work > Request approval" end
+ if job.axle370 and job.ready then return name,"Passed   /   Laptop > Work > Hand back" end
  if job.task then
   if job.op[1]==k then return name,instruction(job.op,"K") end
   return name,"Next   /   "..location370(job.task,job.phase,job.op[1]).."   /   "..instruction(job.op,"K")
  end
  if k=="bayStart" then
-  if job.ready then return name,"Passed   /   Laptop > Service bay > Hand back" end
+  if job.ready then return name,"Passed   /   Laptop > Work > Hand back" end
   if job.recheck then return name,"K   Retest at the "..location(job.recheck):lower() end
   return name,job.test and "K   Verify repairs" or "K   Reproduce complaint"
  end
  if job.physical090 then
   if engine.handles(k) then return job.name.."   /   "..engine.label(k),engine.prompt(job,k,S) end
   if running.handles(k) then
-   local prompt=running.prompt(job,k,S)
-   if prompt then return name,prompt end
+   local prompt,label=running.prompt(job,k,S)
+   if prompt then return label and job.name.."   /   "..label or name,prompt end
+   if k:match("^brake") then return name,running.testHint141(job,k) end
   end
  end
  local id=idFor(k)
@@ -944,12 +969,22 @@ local function recordTest(d,c,j,id)
  end
  if bounce(id) and onRig(d) then return false,"Put the weight on the wheels to test rebound." end
  local complete=assembled(j)
+ -- Nothing was seen or felt, so nothing goes on the ticket.
+ local blind=physical(j) and id:match("^brake") and report(c,j,id)
+ if blind and running.blind152(blind) then return true,p.label.."   /   "..blind end
  s=s or {step=0,seen=true}
  j.state[id],j.last=s,id
+ -- A legacy prepaid repair can finish without setting prior093. Keep the
+ -- actual reading from before the first retest, never a synthetic result.
+ local firstRetest=T.axle and complete and not s.after370
  if T.axle and complete then s.after370=true end
- if not T.axle then
-  s.read093,s.prior093=report(c,j,id),nil
- end
+ -- Store what was actually measured, including a partial repair. The
+ -- original complaint is only a fallback for old tickets without readings.
+ local sample=T.axle and measure(j,id)
+ if sample and s.read093 and (s.prior093 or firstRetest) then s.before130=s.read093 end
+ s.read093,s.prior093=sample and sample.text or report(c,j,id),nil
+ local call=T.hidden==id and j.budget093 and j.approved093==nil and not done(j,id)
+ local followup=call and "   /   Work > Call "..CUSTOMERS[j.cust][1] or ""
  if not j.proof and complete and checkCorner(j,id) then
   j.checks093=j.checks093 or {}
   j.checks093[id]=true
@@ -957,10 +992,14 @@ local function recordTest(d,c,j,id)
   local nextStep
   if nextPoint then nextStep="Verify "..COMP[nextPoint].label:lower()
   elseif idle then nextStep="E at the driver's window for a running check"
-  else j.proof=true; nextStep=onRig(d) and lowerMessage or "Laptop > Service bay > Hand back" end
-  return true,report(c,j,id).."   /   "..nextStep,testId(id) and measure(j,id) or nil
+  else j.proof=true; nextStep=onRig(d) and lowerMessage or "Laptop > Work > Hand back" end
+  return true,s.read093.."   /   "..nextStep,sample or nil
  end
- return true,instruments[id].."   /   "..report(c,j,id),testId(id) and measure(j,id) or nil
+ if physical(j) and id:match("^brake") then
+  if shadetree_systems and shadetree_systems.sound and s.read093:find("scrape") then shadetree_systems.sound("squeal",.12,.64) end
+  return true,p.label.."   /   "..s.read093..followup
+ end
+ return true,instruments[id].."   /   "..s.read093..followup,sample or nil
 end
 -- A handheld test leaves the same reading and proof as a walk-up
 -- check. Never synthesize an E press at an unbolted component.
@@ -1004,7 +1043,7 @@ function M.touch30(d,k,delta,tool,S)
  end
  if k=="bayStart" then
   if delta~=0 then return false,"E   Verify at the driver's window" end
-  if j.proof then return true,"Test passed. Laptop > Service bay > Hand back" end
+  if j.proof then return true,"Test passed. Laptop > Work > Hand back" end
   local together,open=whole(j)
   if not together then
    -- The key answers the way a real one does. Finding the reason is the job.
@@ -1012,6 +1051,9 @@ function M.touch30(d,k,delta,tool,S)
    if mode=="dead" then return true,"Nothing at the key. No lights." end
    if mode=="click" then return true,"One click. Starter won't turn.","stall" end
    if mode=="crank" then return true,"Cranking. Listen for it to catch.","start" end
+   -- A loose connection can still let the engine run. Listen to it
+   -- without treating an incomplete assembly as a successful retest.
+   if physical(j) and running.closed(j) then return true,"Idle test   /   Listen at the car","diagnose" end
    return false,open
   end
   local left=nextClue(j)
@@ -1050,7 +1092,7 @@ function M.verify30(d,ticket,rpm)
  local extra=profile(j).hidden
  local result="Running at "..rpm.." RPM. "..(findings and findings.." " or "")
  if extra and not done(j,extra) then return true,result..COMP[extra].left end
- return true,result.."Laptop > Service bay > Hand back"
+ return true,result.."Laptop > Work > Hand back"
 end
 
 -- The two cable operations straddle the existing paid repair steps. Old
@@ -1106,7 +1148,7 @@ function M.guide(job,targets,eye,S,forward)
   elseif not r.done and not r.hidden and not nextPart then nextPart=r end
  end
  if job.ready then
-  return {title=title,objective="Repair complete. Return to the laptop.",tip="Service bay   /   "..job.name.."   /   Hand back"}
+  return {title=title,objective="Repair complete. Return to the laptop.",tip="Work   /   "..job.name.."   /   Hand back"}
  end
  local tip=job.hint
  if nextPart and nextPart.id=="battery" then tip="Front passenger corner beside the radiator. E on the battery case to test voltage."
@@ -1129,7 +1171,7 @@ local function accept(d,c,b,o)
  end
  drop(c.offers,o)
  journal(b,"Service   /   "..w[1],stamp().."    /    Bay 2",
-  w[2].." in bay 2. "..(c.job.paid and ("Estimate "..(range(o.tpl,c.job.rate30) or "$"..q).." at hand-back.") or "Sandbox work order, no charge."))
+  w[2].." in bay 2. "..(c.job.paid and "Payment on hand-back." or "Sandbox work order, no charge."))
  return true,fmt("%s's %s is in bay 2. \"%s\" Walk over to the car marked BAY 2 and check it by hand.",w[1],w[2],complaint(o))
 end
 local function bonuses(d,b,j,T)
@@ -1174,13 +1216,26 @@ local function settlement(c,j,T,bonus,b)
  local recovery=min(c.advance090 or 0,max(0,gross-max(0,50-b.cash)))
  return gross-recovery,recovery,credit
 end
+-- Use the same capped allowance as billing. Existing stock, damaged
+-- takeoffs and reused customer parts can make actual margin different.
+local function receipt140(j,T,total)
+ local parts=0
+ local function line(id)
+  local price=COMP[id].parts
+  parts=parts+max(0,price-partsCredit(j,id)/1.3)
+ end
+ for _,id in ipairs(T.need) do line(id) end
+ if T.hidden and approved(j) and done(j,T.hidden) then line(T.hidden) end
+ parts=floor(parts+.5)
+ return fmt("Invoice $%d / parts basis $%d / estimated margin $%d before deductions.",total,parts,total-parts)
+end
 local function handback(d,c,b)
  local j=c.job
  local ok,why=ready(j)
  if not ok then return false,why end
  if onRig(d) then return false,lowerMessage end
  local T,w=profile(j),CUSTOMERS[j.cust]
- customerRelease(d,j)
+ local kept=customerRelease(d,j,true)
  local fixed=T.hidden~=nil and done(j,T.hidden)
  local found=fixed and approved(j)
  local missed=T.hidden~=nil and not fixed
@@ -1211,12 +1266,14 @@ local function handback(d,c,b)
   story=story..(declined and " Follow-up requested. " or " Called back. ")..COMP[T.hidden].left
  elseif missed then story=story.." A week later it came back with a "..COMP[T.hidden].bad..". Word gets around." end
  if paid>0 and j.tip>0 then story=story..fmt(" A regular, tipped $%d.",j.tip) end
+ if j.live30 and j.paid then story=story.." "..receipt140(j,T,paid+recovery+(j.assessment093 or 0)) end
  c.drawn093=nil
  customers.finish(c,j,T,paid+recovery+(j.assessment093 or 0),missed and callbacks[T.hidden] or nil,COMP)
  c.job=nil
  remember(c,w[1].."   /   "..w[2],fmt("Handed back   /   %s   /   rep %+d",paid>0 and "$"..paid or "no charge",gain),story)
  journal(b,"Service   /   "..w[1],stamp().."    /    "..money(b,paid),story)
  return true,fmt("%s handed back   /   %s   /   rep %+d",w[2],paid>0 and "+$"..paid or "no charge",gain)
+  ..(kept>0 and "   /   Kept "..kept.." worn part"..(kept==1 and "" or "s") or "")
 end
 local function decline(d,c,b,confirm)
  local j=c.job
@@ -1269,32 +1326,63 @@ local function unusedOrder(j,b)
  local cost=COMP[j.task].parts
  if b.economy and cost>0 and j.spent>=cost and b.cash<=LIMIT-cost then return cost end
 end
+local function goals(d,c,b,add,skip)
+ for _,g in ipairs(GOALS) do if not (skip and skip[g.stat]) then
+  local have=c[g.stat]
+  local progress=g.stat=="earned" and fmt("$%d of $%d",min(have,g.need),g.need) or fmt("%d of %d",min(have,g.need),g.need)
+  add({name=g.name,spec=progress.."   /   "..(b.economy and fmt("bonus $%d",g.bonus) or "Sandbox"),tip=g.goal,
+   action=c.goals[g.key] and "Claimed" or have>=g.need and "Claim bonus" or "In progress",
+   lines={g.goal,"Progress   /   "..progress,fmt("Bonus $%d and reputation +%d",g.bonus,g.rep)}},
+   function() return claimGoal(d,c,b,g) end)
+ end end
+ for _,v in ipairs(c.log) do add({name=v.name,spec=v.spec,tip=v.tip,action="Filed"},function() return true,"Filed work order" end) end
+end
+-- A job from an older save is finished the old way. New ones are whole cars.
+local function visiting(c) return not c.job and shadetree_visit184~=nil and shadetree_visit184.on() end
 local function bay(d,c,b,add)
  local rate=RATE[level(b)+1]
- add({name="Service bay 2   /   Barstow customers",spec=fmt("Shop rate $%d per hour   /   rep %d",rate,rep(b)),
+ if visiting(c) then
+  add({name="Customer cars",spec=fmt("Reputation %d",rep(b)),tip="",action="Refresh",lines={}})
+  visits190.rows(d,c,{rate=rate,economy=b.economy==true,award=function(n) award(d,b,n) end,pay=function(n) return pay(b,n) end,
+   arm=function(key) armed={key=key} end,
+   log=function(name,spec,tip) remember(c,name,spec,tip);journal(b,"Service   /   "..name,stamp().."    /    "..spec,tip) end},add)
+  return goals(d,c,b,add,{repeats=true,found=true})
+ end
+ add({name="Service bay 2   /   Barstow customers",spec=fmt("Reputation %d",rep(b)),
   tip="Inspect the car in Bay 2. Use your tools or press E to check a part. Retest repaired wheels at the car. For engine checks, use the driver's window. Collect here.",
   action="Refresh",lines={fmt("%d cars handed back   /   %d repeat visits",c.done,c.repeats),fmt("$%d collected from service",c.earned),
    fmt("%d problems found that customers never mentioned",c.found),"Use compatible parts on hand or collect an order. Readings are free."}})
  local j=c.job
  if j then
   local T,w=profile(j),CUSTOMERS[j.cust]
-  local lines={complaint(j),"\""..w[3].."\"",j.paid and fmt("Estimate $%d%s   /   See Deliveries for purchases",j.quote,j.tip>0 and fmt(" plus a $%d tip",j.tip) or "")
+  local lines={complaint(j),"\""..w[3].."\"",j.paid and fmt("Estimate $%d%s   /   See Coming to you for purchases",j.quote,j.tip>0 and fmt(" plus a $%d tip",j.tip) or "")
    or "Sandbox work order, no charge"}
   customers.describe(c,j.cust,lines)
   if j.budget093 and j.paid then
    lines[#lines+1]=fmt("Call before extras   /   up to $%d beyond the estimate",j.budget093)
   end
   local unchecked=0
-  local span=j.live30 and j.paid and not j.proof and range(j.tpl,j.rate30 or rate)
-  if span then lines[3]="Estimate "..span.." depending on the fault. See Deliveries for purchases." end
+  local known140=j.proof or ready(j)
   local bonus,lift,accuracy=bonuses(d,b,j,T)
-  if lift>0 then lines[#lines+1]="Priority turnaround with the two-post lift   /   +$"..lift end
+  if known140 and lift>0 then lines[#lines+1]="Priority turnaround with the two-post lift   /   +$"..lift end
   local net,recovery,credit=settlement(c,j,T,bonus,b)
+  local collect=j.paid and b.economy and min(net,LIMIT-b.cash) or nil
+  if known140 and collect then
+   lines[3]=fmt("Collect $%d at hand-back.",collect)
+  elseif j.live30 and collect then
+   local _,terms=payout142(j,j.rate30 or rate,c.customers[j.cust])
+   lines[3]="Estimated payout "..terms.." before adjustments."
+  end
+  if known140 and j.live30 and j.paid then
+   lines[#lines+1]=receipt140(j,T,net+recovery+(j.assessment093 or 0))
+  end
   if j.assessment093 then lines[#lines+1]="Diagnosis already paid   /   -$"..j.assessment093 end
   if j.live30 and j.paid then
-   lines[#lines+1]=T.callback and "Follow-up   /   no repeat diagnostic fee or bonus" or accuracy>0 and "Verification bonus +$15" or "Accuracy bonus lost"
-   if credit>0 then lines[#lines+1]=fmt("Parts below estimate   /   -$%d on invoice",credit) end
-   if (c.advance090 or 0)>0 then lines[#lines+1]=fmt("Shop advance $%d outstanding. $%d comes out of this invoice.",c.advance090,recovery) end
+   lines[#lines+1]=T.callback and "Follow-up   /   no repeat diagnostic fee or bonus" or accuracy>0 and "Includes $15 for verification." or "Accuracy bonus lost"
+   if credit>0 and known140 then lines[#lines+1]=fmt("Parts below estimate   /   -$%d on invoice",credit) end
+   if (c.advance090 or 0)>0 then
+    lines[#lines+1]=fmt("Shop advance $%d outstanding.",c.advance090)..(known140 and fmt(" $%d comes out of this invoice.",recovery) or "")
+   end
   end
   if j.rpm30 then lines[#lines+1]=j.rpm30>0 and ("Starter released   /   "..j.rpm30.." RPM") or "Backup test   /   simulated" end
   for _,id in ipairs(j.live30 and liveOrder or ORDER) do
@@ -1308,7 +1396,7 @@ local function bay(d,c,b,add)
      local installed=done(j,id)
      local label=installed and (j.proof and "Verified" or "Fitted") or instruments[id]
      if T.axle and installed and s.after370 then
-      lines[#lines+1]="Before   /   "..p.label.."   /   "..measure(j,id,true).text
+      if s.before130 then lines[#lines+1]="Before   /   "..p.label.."   /   "..s.before130 end
      elseif T.axle and assembled(j) and not s.after370 then label="Before" end
      if s.prior093 then label="Before work" end
      lines[#lines+1]=label.."   /   "..p.label.."   /   "..(s.read093 or report(c,j,id))
@@ -1331,6 +1419,8 @@ local function bay(d,c,b,add)
    end
    if T.hidden and done(j,T.hidden) then
     lines[#lines+1]=approved(j) and "Extra work approved   /   +$"..j.extra or "Extra work performed without approval   /   no charge"
+   elseif T.hidden and j.budget093 and j.state[T.hidden] and j.approved093==nil then
+    lines[#lines+1]="Select Call "..w[1].." under Work to request approval before doing extra work."
    elseif j.approved093==true then lines[#lines+1]="Approved   /   "..COMP[T.hidden].label.."   +$"..j.extra
    elseif j.approved093==false then lines[#lines+1]="Declined   /   "..COMP[T.hidden].label.."   /   Do not bill" end
   elseif unchecked>0 then lines[#lines+1]=fmt("%d of %d points not checked. A missed fault can cost 3 reputation.",unchecked,#ORDER) end
@@ -1340,14 +1430,14 @@ local function bay(d,c,b,add)
   if j.live30 and not ok and not j.task and not assembled(j) then
    local together,reason=whole(j)
    why=together and "Diagnosis and repair" or reason
-   lines[#lines+1]="Inspect or remove parts first. Use stock on hand or order in Parts store."
+   lines[#lines+1]="Inspect or remove parts first. Use stock on hand or order on the laptop."
   end
   local lower=ok and onRig(d)
-  add({work511={name=w[1],say=complaint(j),ready=ok and not lower},name=fmt("Bay 2   /   %s   /   %s",w[1],w[2]),spec=lower and "Repair verified   /   Lower car" or ok and "Ready to hand back" or "In the bay   /   "..why,
-   tip=lower and lowerMessage or ok and (j.paid and fmt("Hand back to collect $%d after any shop advance.",net) or "Hand back to finish this sandbox job.") or guided and clue or "Find it, fix it and check it at the car. Then hand it back.",action="Hand back",lines=lines},function() return handback(d,c,b) end)
+  add({work511={name=w[1],say=complaint(j),ready=ok and not lower,due=ok and collect or nil},name=fmt("Bay 2   /   %s   /   %s",w[1],w[2]),spec=lower and "Repair verified   /   Lower car" or ok and (collect and "Collect $"..collect or "Ready to hand back") or "In the bay   /   "..why,
+   tip=lower and lowerMessage or ok and (collect and fmt("Hand back to collect $%d after any shop advance.",collect) or "Hand back to finish this sandbox job.") or guided and clue or "Find it, fix it and check it at the car. Then hand it back.",action="Hand back",lines=lines},function() return handback(d,c,b) end)
   -- Ask only after a test exposed the concern. No retroactive
   -- authorization and no menu that highlights the fault on arrival.
-  if j.budget093 and T.hidden and j.state[T.hidden] and not done(j,T.hidden) and j.approved093==nil then
+  if j.budget093 and T.hidden and j.state[T.hidden] and not running.blind152(j.state[T.hidden].read093) and not done(j,T.hidden) and j.approved093==nil then
    local label=COMP[T.hidden].label
    add({name="Call "..w[1].." about "..label:lower(),spec=fmt("Extra work   /   $%d",j.extra),
     tip=(j.state[T.hidden].read093 or report(c,j,T.hidden)).." Get permission before replacing additional parts.",action="Request approval",
@@ -1365,7 +1455,7 @@ local function bay(d,c,b,add)
   local refund=unusedOrder(j,b)
   if refund then
    add({name="Release unused parts order",spec=COMP[j.task].label.."   /   Keep this job",
-    tip="This order came from an earlier version. Cancel the reservation to inspect the car freely. Choose your own parts or order through Parts store.",
+    tip="This order came from an earlier version. Cancel the reservation to inspect the car freely. Choose your own parts or order on the laptop.",
     action=refund>0 and fmt("Refund $%d",refund) or "Release order"},
     function()
      j.spent=j.spent-refund
@@ -1398,55 +1488,46 @@ local function bay(d,c,b,add)
   if not ok and funds>0 then
    add({name="Shop advance",action="Draw $"..funds,spec="For parts   /   $"..advanceLimit.." credit limit",
     tip="Optional. Repay from Bay 2 earnings, even if you send this customer home. No interest.",
-    lines={"Funds go into shop cash. Order only what you need through Parts store.","Refunds and unused parts stay with the shop."}},
+    lines={"Funds go into shop cash. Order only what you need.","Refunds and unused parts stay with the shop."}},
     function()
      if c.job~=j or advance(c,b,j)~=funds then return false,"Refresh the invoice" end
      local paid=pay(b,funds)
      c.advance090=(c.advance090 or 0)+paid
      journal(b,"Shop advance",money(b,paid),"Repaid from Bay 2 earnings. Outstanding $"..c.advance090)
-     return true,"Shop cash +$"..paid.."   /   Parts store"
+     return true,"Shop cash +$"..paid.."   /   Order under Parts"
     end)
   end
  end
  for _,o in ipairs(c.offers) do
   local T,w=JOBS[o.tpl],CUSTOMERS[o.cust]
-  local q=estimate(T,rate)
-  if o.price093 then q=min(q,o.price093) end
-  local span,low=range(o.tpl,rate)
   local visits=c.customers[o.cust]
-  local budget
-  if T.axle and b.economy then
-   local a,h=COMP[T.need[1]].parts,COMP[JOBS[T.other].need[1]].parts
-   budget=fmt("Set aside $%d to $%d for parts. Paid on return.",min(a,h),max(a,h))
-  end
-  add({work511=not j and {name=w[1],pay=low or q,range=span} or nil,
+  local amount,terms=payout142(o,rate,visits)
+  if not b.economy then terms="Sandbox" end
+  add({work511=not j and {name=w[1],pay=amount,range=terms} or nil,
    name=(T.callback and "Return visit   /   " or "")..w[1].."   /   "..w[2],
-   spec=(span and span.."   /   diagnose first" or fmt("$%d   /   %.1f h book",q,hours(T)))..(visits>0 and "   /   regular" or ""),
+   spec=terms.."   /   "..(visits>0 and "Regular customer" or "First visit"),
    tip=complaint(o),action=j and "Bay busy" or "Accept job",
-   lines=customers.describe(c,o.cust,{complaint(o),"\""..w[3].."\"",T.callback and "Repair labor only, plus fitted parts." or span and fmt("Diagnosis included. Billed at $%d per hour plus approved parts.",rate) or fmt("Book %.1f h at $%d per hour, diagnosis included, plus parts",hours(T),rate),
-    T.callback and "Follow-up to the previous repair. The earlier estimate is the limit." or visits>0 and fmt("Visit %d. Regulars tip on a clean job.",visits+1) or "First visit. Do it right and they come back.",
-    b.economy and (T.callback and "Previous diagnosis covered. Parts and repair labor only." or
-     (budget or "Paid on return.").." +$15 for a verified repair. Shop advance available if cash is low.") or "Sandbox. No charge for parts."})},
+   lines=customers.describe(c,o.cust,{complaint(o),'"'..w[3]..'"',b.economy and "Estimated payout at hand-back   /   "..terms or "Sandbox. No charge for parts.",
+    b.economy and (T.callback and "Previous estimate is the limit." or visits>0 and "Includes the regular’s tip and $15 for verification." or "Includes $15 for verification.") or nil,
+    b.economy and "Final payment depends on parts fitted, approved extras and any shop advance." or nil})},
    function() return accept(d,c,b,o) end)
  end
- add({name="Pass on these customers",spec=#c.offers.." waiting",tip="Let new callers go to another shop. Follow-ups stay on the board.",action="Pass on these"},
+ -- Same wait as the engine board, or cash shops could shop for the best ticket.
+ local waiting=b.economy and c.calls150 and now()>=c.calls150 and now()<c.calls150+120
+ add({name=waiting and "Calls pending" or "Pass on these customers",spec=#c.offers.." waiting",
+  tip=waiting and "New calls arrive after two minutes. You can still take a job here." or "Let new callers go to another shop. Follow-ups stay on the board.",
+  action=waiting and "Check calls" or "Pass on these"},
   function()
+   if waiting then return false,"No new calls yet. Current customers are still waiting." end
    for i=#c.offers,1,-1 do
     if not JOBS[c.offers[i].tpl].callback then table.remove(c.offers,i) end
    end
    if #c.offers==3 then return false,"These are follow-ups. Accept one to free a slot." end
+   if b.economy then c.calls150=now() end
    roll(d,c)
    return true,"New customers on the board"
   end)
- for _,g in ipairs(GOALS) do
-  local have=c[g.stat]
-  local progress=g.stat=="earned" and fmt("$%d of $%d",min(have,g.need),g.need) or fmt("%d of %d",min(have,g.need),g.need)
-  add({name=g.name,spec=progress.."   /   "..(b.economy and fmt("bonus $%d",g.bonus) or "Sandbox"),tip=g.goal,
-   action=c.goals[g.key] and "Claimed" or have>=g.need and "Claim bonus" or "In progress",
-   lines={g.goal,"Progress   /   "..progress,fmt("Bonus $%d and reputation +%d",g.bonus,g.rep)}},
-   function() return claimGoal(d,c,b,g) end)
- end
- for _,v in ipairs(c.log) do add({name=v.name,spec=v.spec,tip=v.tip,action="Filed"},function() return true,"Filed work order" end) end
+ goals(d,c,b,add)
 end
 
 -- Sponsors judge only racing500 runs saved after signing.
@@ -1514,7 +1595,7 @@ end
 function M.rows(d,app)
  if type(d)~="table" or (app~=1 and app~=2) then return {} end
  local c,b=state(d)
- roll(d,c)
+ if not (app==1 and visiting(c)) then roll(d,c) end
  return (build(d,c,b,app))
 end
 -- Rows never reroll here, so the index matches what the player last saw.
@@ -1571,6 +1652,7 @@ local function validJob(j)
   local p=COMP[id]
   if not p or type(s)~="table" or type(s.seen)~="boolean" or not int(s.step,0,#p.steps) then return false end
   if s.read093~=nil and (not j.live30 or not words(s.read093)) or s.prior093~=nil and (s.prior093~=true or not s.read093) then return false end
+  if s.before130~=nil and (not testId(id) or not s.read093 or not words(s.before130)) then return false end
   if s.step>0 and (not s.seen or not faulty(profile(j),id)) then return false end
   if s.clip~=nil and (id~="battery" or s.clip~=true or s.step~=1 and s.step~=2) then return false end
   if (testId(id)~=nil)~=(profile(j).axle==true) then return false end
@@ -1609,14 +1691,27 @@ function M.valid(d)
  if type(c)~="table" or c.v~=1 or not int(c.seed,1,9999999) or not int(c.next,1,LIMIT) then return false end
  for _,k in ipairs({"done","earned","repeats","found"}) do if not int(c[k],0,LIMIT) then return false end end
  if c.drawn093~=nil and c.drawn093~=true then return false end
+ if c.calls150~=nil and not stampOk(c.calls150) then return false end
  if c.advance090~=nil and not int(c.advance090,0,advanceLimit) then return false end
  if not rotation.valid(c) or not list(c.offers,3,function(o) return type(o)=="table" and rotation.voice(o.voice060) and int(o.n,1,LIMIT) and stampOk(o.t) and (o.minute093==nil or int(o.minute093,0,1e10)) and int(o.cust,1,#CUSTOMERS) and int(o.tpl,1,#JOBS) and (o.price093==nil or JOBS[o.tpl].callback and int(o.price093,0,99999)) end)
    or not list(c.customers,#CUSTOMERS,function(v) return int(v,0,LIMIT) end)
    or not list(c.log,8,function(v) return type(v)=="table" and words(v.name) and words(v.spec) and words(v.tip) end)
    or type(c.goals)~="table" or type(c.sponsors)~="table" or (c.job~=nil and not validJob(c.job)) then return false end
- if not M.validSeats093(c) then return false end
+ if not M.validSeats093(c) or not visits190.valid(c) then return false end
  for k,v in pairs(c.goals) do if not GOAL[k] or v~=true then return false end end
  for k,v in pairs(c.sponsors) do if not SPONSOR[k] or type(v)~="table" or not int(v.s,1,2) or not stampOk(v.t) then return false end end
  return true
+end
+function M.lab151(d,k)
+ local c,b=state(d)
+ if k=="finish" or k=="cancel" then
+  if not c.job then return false,"Bay 2 is empty" end
+  if k=="finish" then return handback(d,c,b) end
+  return decline(d,c,b,(not whole(c.job) and physical(c.job) and "tow/" or "send/")..c.job.n)
+ end
+ for i=#c.offers,1,-1 do if not JOBS[c.offers[i].tpl].callback then table.remove(c.offers,i) end end
+ c.calls150=nil
+ roll(d,c)
+ return true,"Bay 2 refreshed, follow-ups preserved"
 end
 return M

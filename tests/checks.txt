@@ -289,3 +289,12 @@ map119.py
 shock119.py
 cable120.py
 customer120.py
+twin196.py
+twinRun196.py
+nitrous186.py
+nitrousAim186.py
+blower186.py
+plate195.py
+power195.py
+stroker195.py
+messages193.py

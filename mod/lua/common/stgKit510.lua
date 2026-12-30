@@ -235,6 +235,6 @@ function K.fit(S,o,h)
  health.rev=health.rev%2147483646+1
  d.bay1000.items[S.grip10]=nil
  S.grip10=nil;S.dirtyBench1000=true;S.visualChange=true
- return true,r.sku==1 and "Rings fitted   /   Refit this piston" or "Main bearings seated   /   Refit the crank"
+ return true,r.sku==1 and "Rings fitted   /   Fit this piston" or "Main bearings seated   /   Fit the crank"
 end
 return K

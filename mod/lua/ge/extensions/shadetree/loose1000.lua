@@ -449,12 +449,17 @@ function M.place(items,surfaces,id,x,y,z,yaw,opts)
  local ok,kind,px,py,top
  ok,kind,px,py,top,yaw=M.probe(items,surfaces,it,x,y,z,yaw,opts)
  if not ok then return false,kind end
+ M.rest130(it,px,py,top,yaw)
+ return true,kind
+end
+-- Commit a successful probe. A cargo token need only leave stock once
+-- the controller has found a place for the complete assembly.
+function M.rest130(it,px,py,top,yaw)
  it.guard=nil
  inFlight[it]=nil
  it.x,it.y,it.z,it.yaw=px,py,top,yaw
  it.vx,it.vy,it.vz,it.sleep,it.still=0,0,0,true,0
  it.rx,it.ry,it.rz=px,py,top
- return true,kind
 end
 
 return M

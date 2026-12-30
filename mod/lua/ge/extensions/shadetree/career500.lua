@@ -33,9 +33,8 @@ local function rng(seed,n)
 end
 
 local LEVELS={{0,"Driveway mechanic"},{25,"Shadetree regular"},{75,"Known around town"},{160,"Trusted shop"},{300,"Regional name"},{500,"Barstow legend"}}
-local RATE={45,52,60,68,78,90}
+local RATE={60,70,80,90,105,120}
 local REP={5,8,12,18}
-local TIERS={"Quick job","Top end","Bottom end","Machine work"}
 local DISP={[3]="353 long block",[4]="353 V8",[5]="383 stroker"}
 local LOW="Insufficient cash. Sell a project or switch to sandbox."
 local function levelOf(r)
@@ -220,7 +219,7 @@ local MAIL={
  {key="fleet",level=2,from="County Road Department",subject="Bid invitation: fleet engine service",verb="Sign vendor sheet",done="County fleet work added to your board",lines={
   "The county is short a mechanic and the dealer quotes are out of hand.",
   "We would send one engine at a time from the road crew trucks. Stock 353s, worked hard.",
-  "We pay 20 percent over your shop rate. Every engine goes back with a stand sweep on file.",
+  "We pay a premium. Every engine goes back with a stand sweep on file.",
   "Sign below to join the vendor list. R. Delgado, Fleet Supervisor"}},
  {key="estate",level=2,from="Pruett family",subject="Estate sale: a machinist's 383",verb="Accept invitation",done="The Pruett 383 is in your classifieds",lines={
   "Our father, Harlan Pruett, ran a machine shop in Daggett for forty years.",
@@ -325,6 +324,12 @@ local function job(c,n,k,cap,wear530,call)
    local index=r(1,#CUSTOMERS)
    local w=CUSTOMERS[call and call.cust or index]
    j.who,j.vehicle,j.aside=w[1],w[2],ASIDES[r(1,#ASIDES)]
+   -- No extra RNG draws. An old work order must always roll the same seats.
+   if n%6==2 then
+    j.aside=({"My neighbor swears the carb needs rebuilding. I'd like a second opinion.",
+     "Dad thinks it jumped time. He hasn't seen it in a year.",
+     "I'd put money on the distributor. Check it before you order one."})[1+floor(n/6)%3]
+   end
   end
   j.style=(k==1 and tier>=2 and r()<.3) and 5 or 4
   j.condition=r(84,94)
@@ -364,9 +369,10 @@ local function job(c,n,k,cap,wear530,call)
 end
 local function quote(j,level)
  local rate=RATE[level+1]*(j.k==2 and 1.2 or 1)
- local q=round5(j.hours*rate+j.parts*1.25+(j.k==3 and 450 or 0))
+ local q=round5((j.hours+(j.k==4 and 0 or .4))*rate+j.parts*1.25+(j.k==3 and 450 or 0))
  local x=j.extraKey and round5(FAULTS[j.extraKey].hours*rate+book(j.extraKey,j.style)*1.25) or 0
- return min(99999,q),min(99999,x)
+ local m=shadetree_dev151 and shadetree_dev151.setting("payout") or 1
+ return min(99999,round5(q*m)),min(99999,round5(x*m))
 end
 local function merit(j,level)
  if j.k==3 then return 40 end
@@ -438,6 +444,8 @@ end
 local function setupFault(e)
  if not e.bottom.frontSeal or not e.bottom.rearSeal then return "Check the crank seals at both ends of the block." end
  if not e.top.seal then return "Refit the timing cover gasket." end
+ local empty=e.parts and e.parts.empty510
+ if empty and (empty["bench:cover1"] or empty["bench:cover2"]) then return "Check both valve cover seams for oil leaks." end
  if not ignitionReady(e) then return "Seat each plug and reconnect its own lead." end
  if e.top.offset~=0 then return "Check the cam and crank timing marks." end
  local skew=e.top.skew230
@@ -477,8 +485,8 @@ local function inspect(d,b,jr)
  r.ready=at>0 and r.same and not r.why and r.fixed and r.intact and r.oilReady and r.proof
  return r
 end
-local function releaseCustomer(d,e)
- if shadetree_parts and shadetree_parts.releaseCustomer then return shadetree_parts.releaseCustomer(d,e) end
+local function releaseCustomer(d,e,completed)
+ if shadetree_parts and shadetree_parts.releaseCustomer then return shadetree_parts.releaseCustomer(d,e,nil,completed) end
  return true
 end
 local function drop(set,o)
@@ -538,6 +546,13 @@ local function expired(c,o,isOffer,t,minute)
  return t>o.t+(life+extra)*60
 end
 local added060={"pushrod","lidseal","frontseal","timingseal","panseal","waterpump","conrod"}
+-- What the owner notices, never what is wrong. Faults that sound alike on
+-- the phone share a group so one board doesn't read as the same call twice.
+local symptom141={plug="gas",pvsplit="gas",lifter="tick",pushrod="tick",bearing="knock",pump="knock",mains="knock",
+ gasket="coolant",waterpump="coolant",lidseal="oil",frontseal="oil",timingseal="oil",panseal="oil",
+ invalve="uneven",exvalve="uneven",rings="smoke",bore="smoke",cam="weak",conrod="weak",chain="rattle"}
+local noise141={tick=true,knock=true,rattle=true}
+local function group141(key) return symptom141[key] or key end
 local function selectCalls(d,c)
  if shadetree_metering900 and shadetree_metering900.rebuild065 and #added060==7 then
   for _,name in ipairs({"jetclog","pumptear","pvsplit","wetbowl"}) do added060[#added060+1]=name end
@@ -554,6 +569,14 @@ local function selectCalls(d,c)
  end
  if #c.jobs==0 and M.visit290 and M.visit290(d) then seen.plug=true end
  local physical=stand530.ready()
+ local shown,recent,placed={},{},{}
+ for i=1,3 do
+  local key=c.queue060 and c.queue060.last[i]
+  if key then recent[group141(key)]=true end
+ end
+ -- A machine shop referral should offer a choice of depths. Give one
+ -- unposted engine call a bias only when the other cards are light.
+ local lead,heavy
  local function assign(o)
   local j=preview(o)
   local key=j.keys[1]
@@ -564,43 +587,79 @@ local function selectCalls(d,c)
    local options={}
    for _,id in ipairs(ORDER) do if FAULTS[id].tier<=o.cap then options[#options+1]=id end end
    if physical then for _,id in ipairs(added060) do if FAULTS[id].tier<=o.cap then options[#options+1]=id end end end
-   local start,score=r(1,#options),-100
+   local start,score=r(1,#options),-200
    local pick
    for i=0,#options-1 do
     local id=options[(start+i-1)%#options+1]
-    local value=rotation.age(c,id)-(active[id] and 40 or 0)
+    -- Penalties, not bans. A new shop only has four faults to draw from.
+    local group=group141(id)
+    local value=rotation.age(c,id)-(active[id] and 40 or 0)-(shown[group] and 60 or 0)-(recent[group] and 12 or 0)
+    if o==lead and not heavy and FAULTS[id].tier>=2 then value=value+18 end
     if not seen[id] and value>score then pick,score=id,value end
    end
    if o.fresh060 or pick or names[j.who] and o.k==1 then
-    local cust=r(1,#CUSTOMERS)
-    for _=1,#CUSTOMERS do
-     if not names[CUSTOMERS[cust][1]] then break end
-     cust=cust%#CUSTOMERS+1
+    local first,oldest=r(1,#CUSTOMERS),0
+    local cust=first
+    for i=0,#CUSTOMERS-1 do
+     local id=(first+i-1)%#CUSTOMERS+1
+     local age=rotation.met(c,id)
+     if not names[CUSTOMERS[id][1]] and age>oldest then cust,oldest=id,age end
     end
+    if o.k==1 then rotation.meet(c,cust) end
     key=pick or key
     o.call060={n=o.n,key=key,cust=cust,voice=rotation.next(c,key)}
     o.wear530=stand530.id(key,1,o.n) and true or nil
+    placed[#placed+1]={o=o,fresh=o.fresh060}
     o.fresh060=nil
     j=preview(o)
-    local words=DETAILS093[j.extraKey]
-    if words then
-     for i=0,#words-1 do
-      local k=(o.n+cust+o.call060.voice+i)%#words+1
-      if not details[words[k]] then
-       o.call060.detail093=k
-       j.secondary=words[k]
-       break
-      end
-     end
+    j.extraKey,j.secondary=nil,nil -- settled once every main complaint is known
+   end
+  end
+  if j.secondary then details[j.secondary]=true end
+  if j.extraKey then shown[group141(j.extraKey)]=true end
+  shown[group141(key)]=true
+  if o.k==1 and FAULTS[key].tier>=2 then heavy=true end
+  seen[key],names[j.who]=true,true
+ end
+ -- The second symptom is rolled from the ticket number and always real.
+ -- If it repeats a noise already on the board, draw another ticket rather
+ -- than hide it. Those numbers sit far above c.next, so ads keep their rolls.
+ local function settle(p)
+  local o=p.o
+  local call,n=o.call060,o.n
+  local j=preview(o)
+  for i=1,p.fresh and 24 or 0 do
+   local group=j.extraKey and group141(j.extraKey)
+   if not (noise141[group] and shown[group]) then break end
+   o.n=(n+i*(i+7)*10007)%(LIMIT-1)+1
+   call.n=o.n
+   j=preview(o)
+  end
+  local words=DETAILS093[j.extraKey]
+  if words then
+   for i=0,#words-1 do
+    local k=(o.n+call.cust+call.voice+i)%#words+1
+    if not details[words[k]] then
+     call.detail093=k
+     j.secondary=words[k]
+     break
     end
    end
   end
   if j.secondary then details[j.secondary]=true end
-  seen[key],names[j.who]=true,true
+  if j.extraKey then shown[group141(j.extraKey)]=true end
  end
  for _,o in ipairs(c.offers) do if o.k==3 then seen.rings=true end end
  for _,o in ipairs(c.offers) do if o.k~=3 and not o.fresh060 then assign(o) end end
+ if not heavy and c.mail.machine==2 then
+  local fresh={}
+  for _,o in ipairs(c.offers) do
+   if o.k==1 and o.fresh060 and o.cap>=2 then fresh[#fresh+1]=o end
+  end
+  if #fresh>0 then lead=fresh[rng(c.seed*43,c.next)(1,#fresh)] end
+ end
  for _,o in ipairs(c.offers) do if o.fresh060 then assign(o) end end
+ for _,p in ipairs(placed) do settle(p) end
 end
 local function roll(d,c)
  local level,t=M.level(d),now()
@@ -661,6 +720,9 @@ local function accept(d,c,b,o)
  if not ok then return false,msg end
  local e=d.rack[#d.rack]
  e.projectName=(j.who.." / "..j.vehicle):sub(1,48)
+ -- The owner's dress-up is saved on this engine and leaves with it. Fleet,
+ -- restoration and first jobs stay in factory colors.
+ if shadetree_finish then e.finish=shadetree_finish.customer142(j.who,c.seed,o.k~=1) end
  local h=shadetree_health.new(e,c.seed*13+o.n*5+o.k,j.condition)
  for i,s in ipairs(j.fix) do stand530.seed(e,s,j.sev[i]) end
  if j.extra>0 then stand530.seed(e,j.extra,j.extraSev) end
@@ -669,14 +731,20 @@ local function accept(d,c,b,o)
  for i=1,(o.wear530 and (j.fix[1]>=117 and 120 or 116) or 79) do base[i]=stand530.read(e,i) end
  for i,s in ipairs(j.fix) do fix[i]=s end
  local q,x=quote(j,level)
- c.jobs[#c.jobs+1]={n=o.n,k=o.k,cap=o.cap,serial=e.serial,style=j.style,quote=q,bonus=x,paid=b.economy==true,
+ c.jobs[#c.jobs+1]={n=o.n,k=o.k,cap=o.cap,serial=e.serial,style=j.style,rate140=RATE[level+1],quote=q,bonus=x,paid=b.economy==true,
   t=now(),fix=fix,extra=j.extra,base=base,cfg=config(e),wear530=o.wear530,call060=o.call060}
  drop(c.offers,o)
  if o.k==3 then c.mail.resto=3 end
  journal(b,"Work order #"..e.serial,stamp().."    /    "..j.who,
-  j.vehicle.." engine on the rack. "..(b.economy and fmt("Quoted $%d at pickup.",q) or "Sandbox work order, no charge."))
+  j.vehicle.." engine on the rack. "..(b.economy and (o.k==4 and fmt("Quoted $%d at pickup.",q) or "Diagnosis and repair authorized. Paid at pickup.") or "Sandbox work order, no charge."))
  if freeStand(d) then return onStand(d,#d.rack) end
  return true,fmt("#%d   /   %s dropped off on the rack",e.serial,j.who)
+end
+-- Previous orders keep their signed quote. Parts here are catalog values,
+-- since a part from existing inventory may have cost the shop less.
+local function invoice140(j,extra,total)
+ local stock=j.parts+(extra and j.extraKey and book(j.extraKey,j.style) or 0)
+ return fmt("Invoice $%d / parts at retail $%d / estimated margin $%d before deductions.",total,stock,total-stock)
 end
 local function deliver(d,c,b,jr)
  local j=job(c,jr.n,jr.k,jr.cap,jr.wear530,jr.call060)
@@ -690,7 +758,7 @@ local function deliver(d,c,b,jr)
  if not r.oilReady then return false,"Fill engine oil to at least 4.5 qt before pickup" end
  if r.setup then return false,r.setup end
  if not r.proof then return false,"Save a stand sweep of #"..jr.serial.." as it is now" end
- local ok,msg=releaseCustomer(d,r.e)
+ local ok,msg,kept=releaseCustomer(d,r.e,true)
  if ok==false then return false,msg end
  local level=M.level(d)
  local amount=jr.quote+(r.extra and jr.bonus or 0)
@@ -701,6 +769,7 @@ local function deliver(d,c,b,jr)
  local gain=merit(j,level)+(r.extra and 3 or 0)-(missed and 4 or 0)
  award(b,gain)
  local story=fmt("%s picked it up%s.",j.who,paid>0 and " and paid" or "")
+ if jr.paid and jr.k~=4 then story=story.." "..invoice140(j,r.extra,amount) end
  if withheld>0 then story=story..fmt(" $%d to replacement, $%d left.",withheld,c.claim080) end
  if r.extra then story=story.." Approved the extra work on the "..FAULTS[keyOf(jr.extra)].name.."." end
  if missed then story=story.." Two weeks later it came back with a "..FAULTS[keyOf(jr.extra)].name..". Word gets around." end
@@ -711,6 +780,7 @@ local function deliver(d,c,b,jr)
  remember(c,fmt("#%d   /   %s",jr.serial,j.who),fmt("Delivered   /   %s   /   rep %+d",paid>0 and "$"..paid or "no charge",gain),story)
  journal(b,"Work order #"..jr.serial,stamp().."    /    "..money(b,paid),story)
  return true,fmt("Delivered #%d   /   %s   /   rep %+d",jr.serial,paid>0 and "+$"..paid or "no charge",gain)
+  ..(kept and kept>0 and "   /   Kept "..kept.." worn part"..(kept==1 and "" or "s") or "")
 end
 -- A Work shortcut identifies the original engine, never a mutable board row.
 -- Use exactly the same inspection, release and payment as a normal pickup.
@@ -817,7 +887,7 @@ local function travelTip(d,S,push)
    elseif not s.rockers[i] then arm=true end
   end
  end
- if cup then return "Hold Alt I on the removed lifter. Compare the cup with another lifter. Order parts in the Parts store." end
+ if cup then return "Hold Alt I on the removed lifter. Compare the cup with another lifter. Order parts on the laptop." end
  if rod then
   if push then return "Set the rod on a flat bench. Aim at it and scroll. Compare the ends with a second rod." end
   if open then return "Follow the pushrod bore into the valley. E lifts the small silver cup. Hold Alt I to press it." end
@@ -835,7 +905,7 @@ local function repairCard(d,jr,S)
  local function card(a,b) return {title=j.who.."   /   #"..jr.serial,objective=a,tip=b} end
  -- Unlike Rae's tutorial, never mark the failed cylinder or part for the
  -- player. Keep the owner's report visible during diagnosis and teardown.
- local desk="Search Parts store. Check Deliveries for ETA or pickup."
+ local desk="Look under Parts on the laptop. Coming to you shows when it lands."
  -- With the motor open, the observable state of the job must not
  -- change as the player removes a suspect part or tries a spare.
  if not repaired(d,jr) or shadetree_assembly.testFault(d) or not ignitionReady(d) then
@@ -877,7 +947,7 @@ function M.guide290(d,S)
  local held=o and o.repair510
  local complaint="It shakes at every light and smells like raw fuel."
  if (bad or not seat) and (d.business.mode or 1)~=1 then
-  return card(complaint,"Use the Parts store and Deliveries for replacements.")
+  return card(complaint,"Order replacements under Parts on the laptop.")
  end
  -- Any takeoff can be compared, even one without wear.
  if (held and held.sku==6 and (held.index or held.w>12) or o and o.minor and o.minor.id and o.minor.id:match("^plug%d$")) then
@@ -899,16 +969,16 @@ function M.guide290(d,S)
     if p and p.sku==6 and p.w<=12 then
      if order.hold510 then return card("Collect the plug at Alder Auto Parts.","Bring the pickup to the blue counter, or resume delivery on the laptop.") end
      local box=order.box and items[order.box]
-     if not box then return card("Spark plug on order.","Open Deliveries on the laptop to check the ETA or skip to arrival.") end
+     if not box then return card("Spark plug on order.","Open Parts on the laptop to see when it lands or wait for it.") end
      if box.haul390 then return card("Unload the spark plug at the garage.","Press E on the box in the pickup bed.") end
-     local g=card("Collect the new spark plug.","Wheel down opens the box. Press E to take the plug.")
+     local g=card("Collect the new spark plug.","Scroll down opens the box. Press E to take the plug.")
      g.looseKey=order.box
      return g
     end
    end
   end
-  return card("Search Parts store for Spark plug.",
-    M.sponsor510(d) and "Rae covers one plug. Order here, then check Deliveries for pickup options." or "Order a new plug, then check Deliveries for pickup options.")
+  return card("Look for a spark plug under Parts on the laptop.",
+    M.sponsor510(d) and "Rae covers one plug. Order here, then wait for it or pick it up at Alder." or "Order a new plug, then wait for it or pick it up at Alder.")
  end
  if bad then
   -- Teach the stroke only after the player chooses a lead to pull.
@@ -931,7 +1001,6 @@ end
 
 local function work(d,c,b,add)
  local level,title,r,nxt=M.level(d)
- local rate=RATE[level+1]
  local full=#c.jobs>=bays(level)
  local pickup=false
  local v=M.visit290(d)
@@ -962,7 +1031,7 @@ local function work(d,c,b,add)
  end
  add({name="Shop   /   "..title,spec=fmt("Reputation %d%s",r,nxt and "   /   next level at "..nxt or "   /   top of the trade"),
   tip="Repair the engine on the blue stand. Use Deliver in Work to collect payment and free the bay. Only county jobs require a stand sweep.",
-  action="Refresh",lines={fmt("Labor $%d/h + parts   /   %d of %d engine jobs open",rate,#c.jobs,bays(level)),
+  action="Refresh",lines={fmt("%d of %d engine jobs open",#c.jobs,bays(level)),
    fmt("%d work orders delivered   /   %d private engine sales",c.done,c.sold),fmt("$%d collected from customers",c.earned),
    nxt and fmt("%d more reputation to the next level",nxt-r) or "Every door in town is open."}})
  for _,jr in ipairs(c.jobs) do
@@ -972,6 +1041,7 @@ local function work(d,c,b,add)
   local closed=not x.why and x.e and ignitionReady(x.e)
   local extraDone=closed and x.extra
   local due=jr.quote+(extraDone and jr.bonus or 0)
+  local collect=jr.paid and b.economy and min(due-retained(c,b,due),LIMIT-b.cash) or nil
   local lines={j.say,"\""..j.aside.."\"",
    mark(x.slot>0,x.slot>0 and "On the rack for pickup" or "On your stand. Store it on the rack for pickup."),
    mark(x.same,"Same cam, heads, crank, rods, pistons, bore and carb as drop-off"),
@@ -980,18 +1050,23 @@ local function work(d,c,b,add)
    mark(x.intact,x.intact and "Customer's own parts, no added wear" or "More wear on the "..x.group.." than at drop-off"),
    mark(x.oilReady,"Engine oil at least 4.5 qt"),
    mark(x.proof,x.setup or (jr.k==2 and "County stand sweep on file for this build" or "Plugs, leads and timing checked"))}
+  if closed and x.fixed and jr.paid then
+   lines[#lines+1]=invoice140(j,extraDone,due)
+   if collect then lines[#lines+1]=fmt("Collect $%d at pickup.",collect) end
+   lines[#lines+1]=netNote(c,b,due)
+  end
   if extraDone then lines[#lines+1]=fmt("+   Extra repair approved: %s   /   +$%d",FAULTS[keyOf(jr.extra)].name,jr.bonus) end
   local resume=freeStand(d) and not x.ready
-  if resume then lines[#lines+1]="Order from Parts store. Check Deliveries for arrival or pickup at Alder Auto Parts." end
+  if resume then lines[#lines+1]="Order under Parts. Coming to you shows when it lands, or pick it up at Alder Auto Parts." end
   local extra=j.secondary and not extraDone
-  local offer=extra and ("Also reported "..j.secondary..". "..(jr.paid and fmt("+$%d if fixed.",jr.bonus) or "Optional repair."))
+  local offer=extra and ("Also reported "..j.secondary..". "..(jr.paid and "Extra work authorized." or "Optional repair."))
   if extra then
    if jr.base[jr.extra]>=55 then offer=offer.." Unresolved at pickup costs 4 rep." end
    lines[#lines+1]=offer
   end
   pickup=pickup or x.ready
-  add({work511={name=j.who,say=j.say..(j.secondary and " Also reported "..j.secondary.."." or ""),serial=jr.serial,ready=x.ready,due=jr.paid and due or nil,optional=x.ready and offer or nil},name=fmt("#%d   /   %s   /   %s",jr.serial,j.who,j.vehicle),
-   spec=x.ready and fmt("Ready for pickup   /   %s",jr.paid and "$"..due or "sandbox") or fmt("In the shop   /   %s",jr.paid and "quoted $"..jr.quote or "sandbox"),
+  add({work511={name=j.who,say=j.say..(j.secondary and " Also reported "..j.secondary.."." or ""),serial=jr.serial,ready=x.ready,due=closed and x.fixed and collect or nil,optional=x.ready and offer or nil},name=fmt("#%d   /   %s   /   %s",jr.serial,j.who,j.vehicle),
+   spec=x.ready and fmt("Ready for pickup   /   %s",collect and "$"..collect or "sandbox") or fmt("In the shop   /   %s",collect and "$"..collect or "sandbox"),
    tip=(extra and closed and x.fixed and offer or j.say..(b.mode==1 and "   "..j.hint or "")).."   Shelf stock leaves with the engine.",
    action=resume and "Work on engine" or "Deliver",lines=lines},
    function()
@@ -1012,12 +1087,22 @@ local function work(d,c,b,add)
  if full and pickup then return end
  for _,o in ipairs(c.offers) do
   local j=job(c,o.n,o.k,o.cap,o.wear530,o.call060)
-  local q=quote(j,level)
-  add({work511=not full and {name=j.who,pay=q} or nil,name=j.who.."   /   "..j.vehicle,spec=fmt("$%d   /   %.1f h book   /   %s",q,j.hours,o.k==3 and "Restoration" or o.k==2 and "County fleet" or TIERS[j.tier+1]),
+  local amount=quote(j,level)
+  local payout=amount-retained(c,b,amount)
+  local previous
+  for _,entry in ipairs(c.log or {}) do
+   if entry.name:match(" /   (.+)$")==j.who and entry.spec:find("Delivered",1,true) then
+    previous="Returning customer   /   "..entry.name.."   /   "..entry.spec
+    break
+   end
+  end
+  local terms=b.economy and "$"..payout or "Sandbox"
+  add({work511=not full and {name=j.who,pay=payout,range=terms} or nil,name=j.who.."   /   "..j.vehicle,spec=terms.."   /   "..(o.k==3 and "Restoration" or o.k==2 and "County fleet" or "Diagnosis and repair"),
    tip=j.say,action=full and "Bays full" or "Accept job",
-   lines={j.say,"\""..j.aside.."\"",fmt("Labor %.1f h at $%d/h + $%d parts allowance. Rounded to $5.",j.hours,floor(rate*(o.k==2 and 1.2 or 1)),floor(j.parts*1.25+.5)),fmt("Parts cost about $%d. You keep the difference.",j.parts),
-    fmt("Drops a %s on your %s. %s",DISP[j.style],freeStand(d) and "stand" or "rack",b.economy and "Paid at pickup." or "Sandbox: no payment."),
-    o.k==3 and "Restoration premium of $450 included." or o.k==2 and "The county pays 20 percent extra for a matching stand sweep." or "Extra problems you find and fix are paid once approved.",netNote(c,b,q)}},
+   lines={j.say,"\"" ..j.aside.."\"",b.economy and "Main repair pays "..terms.." at pickup." or "Sandbox work order.",
+    fmt("Drops a %s on your %s. %s",DISP[j.style],freeStand(d) and "stand" or "rack",b.economy and "Paid at pickup." or ""),
+    o.k==3 and "Restoration premium included." or o.k==2 and "County premium includes a required stand sweep." or "Reported secondary symptoms are authorized for extra pay.",
+    amount>payout and fmt("Payout shown after $%d toward your engine replacement balance.",amount-payout) or previous}},
    function() return accept(d,c,b,o) end)
  end
  local waiting=b.economy and c.calls080 and now()>=c.calls080 and now()<c.calls080+120
@@ -1247,15 +1332,15 @@ function M.coreGuide320(e)
   local residual=e.yardCondition and shadetree_health.condition(e)>e.yardCondition
   if residual then return {title=title,objective="Check the rest of the engine before selling.",tip="Check plug color and filter debris. A second fault can hold the offer down."} end
   local prefix=t and t.evidence~="" and t.evidence~="Unchecked" and (t.evidence.." ") or ""
-  return {title=title,objective=t and t.clue or "Inspect the used engine.",tip=prefix..(e.business.mode==1 and (t and t.hint or "Compare plugs and compression.").." " or "").."Search Parts store. Check Deliveries for ETA or pickup."}
+  return {title=title,objective=t and t.clue or "Inspect the used engine.",tip=prefix..(e.business.mode==1 and (t and t.hint or "Compare plugs and compression.").." " or "").."Look under Parts on the laptop. Coming to you shows when it lands."}
  end
  if not ignitionReady(e) then return {title=title,objective="Refit the plugs and leads.",tip="Seat each plug to the third stop before reconnecting."} end
  if e.service.index~=0 then return {title=title,objective="Turn the stand upright.",tip="Rotate the block with the silver handle before testing."} end
  if currentSheet(e) then
-  return {title=title,objective="Tab   Work on car   /   Return to car",tip=e.paid and "Open Swap meet to review the buyer's offer and your margin." or "Sandbox project. Keep the engine or strip it for parts in Swap meet."}
+  return {title=title,objective="Tab   Work on car   /   Return to car",tip=e.paid and "Open Used engines to review the buyer's offer and your margin." or "Sandbox project. Keep the engine or strip it for parts in Used engines."}
  end
  return {title=title,objective="Reassemble and save a stand sweep.",
-  tip="Tab for the stand sweep. Return to car, then open Swap meet for a private offer."}
+  tip="Tab for the stand sweep. Return to car, then open Used engines for a private offer."}
 end
 local function purchase(d,c,b,o,a,price)
  if b.economy and b.cash<price then return false,LOW end
@@ -1382,7 +1467,7 @@ local function donorRows(d,c,b,add,e,index)
  local costs=t and fmt("$%d paid + $%d checks + $%d parts + $%d machining",e.yardPrice,t.checks,t.parts,t.machine) or "Older project. Only the purchase price is known."
  local label=fmt("#%d   /   %s",serial,e.projectName)
  add({name=label,spec=freeStand(d) and "Used engine   /   stand free" or "Stand occupied",
-  tip=freeStand(d) and "Check it with your tools. Search Parts store. Check Deliveries for ETA or pickup. Save a stand sweep before selling." or "Install your engine in the car first to free the stand.",
+  tip=freeStand(d) and "Check it with your tools. Look under Parts on the laptop. Coming to you shows when it lands. Save a stand sweep before selling." or "Install your engine in the car first to free the stand.",
   lines={t and t.clue or "Used project",t and t.evidence~="" and t.evidence or "No yard test on file",costs},
   action="Work on engine"},function() return onStand(d,index) end)
  if e.paid and b.economy then
@@ -1537,7 +1622,10 @@ function M.status(d)
  local level,title,r,nxt=M.level(d)
  local b=type(d)=="table" and type(d.business)=="table" and d.business
  local c=b and type(b.career500)=="table" and b.career500
- if not c or type(c.mail)~="table" or type(c.jobs)~="table" then return fmt("%s   /   rep %d   /   no work orders yet",title,r) end
+ if not c or type(c.mail)~="table" or type(c.jobs)~="table" then
+  local bay=b and b.service600
+  return fmt("%s   /   rep %d   /   %s",title,r,bay and bay.job and "Bay 2 busy" or "No active jobs")
+ end
  local unread=0
  for _,m in ipairs(MAIL) do if m.level<=level and c.mail[m.key]==nil then unread=unread+1 end end
  -- The service bay holds a car of its own beside the engine jobs.
@@ -1596,5 +1684,28 @@ function M.valid(d)
   seen[j.serial]=true
  end
  return true
+end
+function M.lab151(d,key,id)
+ local c,b=state(d)
+ if key=="finish" or key=="cancel" then
+  for _,jr in ipairs(c.jobs) do
+   if jr.serial==id then
+    if key=="finish" then return deliver(d,c,b,jr) end
+    return giveBack(d,c,b,jr,"return/"..jr.serial)
+   end
+  end
+  return false,"No matching work order"
+ end
+ if key~="roll" and not FAULTS[key] then return false,"Unknown complaint" end
+ for i=#c.offers,1,-1 do if c.offers[i].k==1 then table.remove(c.offers,i) end end
+ if key~="roll" then
+  local o=issue530(c,now(),1,3)
+  o.call060={n=o.n,key=key,cust=1,voice=rotation.next(c,key)}
+  o.fresh060=nil
+  table.insert(c.offers,1,o)
+ end
+ c.calls150=nil
+ roll(d,c)
+ return true,"Engine board refreshed"
 end
 return M

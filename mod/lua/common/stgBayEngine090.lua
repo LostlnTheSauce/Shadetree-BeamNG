@@ -48,9 +48,10 @@ local function empty()
 end
 local function loose(e,k) return e.turns[k]==0 end
 local function ready(e,k) return not e.turns[k] or e.turns[k]==3 end
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local function worn(v)
  local p=v.part090
- return F.wear(v)>=70 or (p and p.charge~=nil and p.charge<25) or false
+ return F.wear(v)>=70 or p and cond180.dent(p.hurt180)==4 or (p and p.charge~=nil and p.charge<25) or false
 end
 local function plug(k) return k:match("^bayPlug([1-8])$") end
 local function boot(k) return k:match("^bayBoot([1-8])$") end
@@ -63,17 +64,22 @@ local function badPlug(j,e,i,faulty)
  return i==1+(j.n*5+3)%8 and state(j,"plugs",faulty)
 end
 local D=extensions and require("stgDrives091") or dofile("mod/lua/common/stgDrives091.lua")
+local function circuitOpen(e)
+ return e.off.battery or e.off.bayGround or loose(e,"bayMinus") or loose(e,"bayPlus") or loose(e,"bayEarth")
+end
 function E.drive(j,rpm,load,t)
  local e=j.engine090 or empty()
  local w=e.worn090 or {}
  local wear=e.driveWear091 or {}
- local a,p,s=D.ratios(e.off.belt and 100 or wear.belt or (w.belt and 91 or 0),
+ local outer=e.off.belt and 100 or wear.belt or (w.belt and 91 or 0)
+ local a,p,s=D.ratios(D.outer(outer,e.turns.bayAlt,e.turns.bayAltLock),
   e.off.pumpBelt and 100 or wear.pumpBelt or (w.pumpBelt and 92 or 0),rpm,load or 0,t or 0)
  if e.off.belt then a=0 end
  if e.off.pumpBelt then p=0 end
- local open=e.off.battery or e.off.bayGround or loose(e,"bayMinus") or loose(e,"bayPlus")
+ local open=circuitOpen(e)
  local volts=e.off.battery and 0 or w.battery and 11.8 or 12.65
- if not open and rpm*a>575 then volts=w.bayGround and 13.1 or 14.2 end
+ local loss=w.bayGround or not ready(e,"bayMinus") or not ready(e,"bayEarth")
+ if not open and rpm*a>575 then volts=loss and 13.1 or 14.2 end
  if rpm==0 then a,p=0,0 end
  return {volts=volts,alt=a,pump=p,fan=e.off.pumpFan and 0 or p,squeal=s}
 end
@@ -87,11 +93,17 @@ function E.proof091(j,rpm)
 end
 function E.view(j,faulty)
  local e=j.engine090 or empty()
- local r={turns=e.turns,off=e.off,replaced=e.replaced,coolant=e.coolant,worn090={},driveWear091={}}
+ local r={turns=e.turns,off=e.off,replaced=e.replaced,coolant=e.coolant,worn090={},driveWear091={},cond180={}}
+ r.cleaner142=e.installed.bayCleaner and e.installed.bayCleaner.model
  for _,k in ipairs({"battery","bayGround","radiator","belt","pumpBelt"}) do
   local v=e.installed[k]
   if v and (k=="belt" or k=="pumpBelt") then r.driveWear091[k]=F.wear(v) end
   if not e.off[k] and (v and worn(v) or not v and state(j,parts[k].id,faulty)) then r.worn090[k]=true end
+ end
+ for k in pairs(parts) do
+  local v=e.installed[k]
+  local n=v and cond180.item(nil,v) or r.worn090[k] and 3 or 1
+  if not e.off[k] and n>1 then r.cond180[k]=n end
  end
  for i=1,8 do if not e.off["bayPlug"..i] and badPlug(j,e,i,faulty) then r.fouled=i;break end end
  return r
@@ -145,7 +157,7 @@ end
 -- without firing. run: starts, with a share of cylinders missing.
 function E.key119(j,faulty)
  local e=j.engine090 or empty()
- if e.off.battery or e.off.bayGround or loose(e,"bayMinus") or loose(e,"bayPlus") or loose(e,"bayEarth") then return "dead",0,0 end
+ if circuitOpen(e) then return "dead",0,0 end
  local weak=false
  for _,k in ipairs({"battery","bayGround"}) do
   local v=e.installed[k]
@@ -156,16 +168,23 @@ function E.key119(j,faulty)
  local out=0
  for i=1,8 do
   local k="bayPlug"..i
-  if e.off[k] or e.off["bayBoot"..i] or loose(e,k) or badPlug(j,e,i,faulty) then out=out+1 end
+  if e.off[k] or e.off["bayBoot"..i] or not ready(e,k) or badPlug(j,e,i,faulty) then out=out+1 end
  end
- if out>=5 then return "crank",0,0 end
- return "run",out/8,E.fixed(j,"carb",faulty)==false and 1 or E.fixed(j,"carb",faulty)==nil and state(j,"carb",faulty) and 1 or 0
+ -- Match the project engine's four-cylinder no-fire threshold. Count
+ -- each cylinder once even if both its boot and its plug are off.
+ if out>=4 then return "crank",0,0 end
+ local carb=E.fixed(j,"carb",faulty)
+ local lean=carb==false or carb==nil and state(j,"carb",faulty) or not ready(e,"bayUnion")
+ for i=1,4 do if not ready(e,"bayCarbNut"..i) then lean=true end end
+ return "run",out/8,lean and 1 or 0
 end
 -- 2: nothing is moving coolant. 1: it copes on the road and boils in traffic.
 function E.heat120(j,faulty)
  local e=j.engine090 or empty()
- if e.off.pumpBelt or e.off.radiator or (e.coolant or 100)<30 then return 2 end
- if e.off.pumpFan or (e.coolant or 100)<75 then return 1 end
+ -- A belt with no grip leaves the fan and pump stopped, even at speed.
+ if e.off.pumpBelt or e.off.radiator or (e.coolant or 100)<30 or F.wear(e.installed.pumpBelt)>=100 then return 2 end
+ if e.off.pumpFan or (e.coolant or 100)<75 or not ready(e,"bayFill") or not ready(e,"bayDrain")
+  or not ready(e,"bayHose") or not ready(e,"bayLower") then return 1 end
  for _,k in ipairs({"radiator","pumpBelt"}) do
   local v=e.installed[k]
   if v and worn(v) or not v and state(j,parts[k].id,faulty) then return 1 end

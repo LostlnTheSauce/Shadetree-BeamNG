@@ -30,7 +30,7 @@ function M.history()
 end
 local function save(p)
  local t={date=os.date("%Y-%m-%d %H:%M:%S")}
- for _,k in ipairs({"lane","build","rt","feet60","feet60Speed","ft330","ft330Speed","eighth","eighthSpeed","ft1000","ft1000Speed","quarter","quarterSpeed"}) do t[k]=p[k] end
+ for _,k in ipairs({"lane","build","rt","feet60","feet60Speed","ft330","ft330Speed","eighth","eighthSpeed","ft1000","ft1000Speed","quarter","quarterSpeed","lineMph","mph60"}) do t[k]=p[k] end
  if not valid(t) then return false end
  M.history()
  local runs={t}
@@ -61,6 +61,10 @@ local function track()
  if #found==2 then lanes=found end
  return lanes
 end
+function M.stage151(n)
+ local a=track()
+ return a and a[n]
+end
 local function pose(v,chosen)
  local f=v:getDirectionVector()
  local n1,n2,y1,y2=nil,nil,-math.huge,-math.huge
@@ -79,6 +83,9 @@ local function pose(v,chosen)
  return lane,r:dot(lane.right),r:dot(lane.f),math.deg(math.atan2(f:dot(lane.right),f:dot(lane.f))),v:getVelocity():length(),r.z
 end
 function M.axle(v,lane) if v:getWheelCount()==4 then return pose(v,lane) end end
+-- Trap opens 66 ft before the finish. Preserve line speed for gearing.
+-- The 60 mph split shares the ET beam and rollout.
+local trap=20.1168
 local marks={{18.288,"feet60"},{100.584,"ft330"},{201.168,"eighth"},{304.8,"ft1000"},{402.336,"quarter"}}
 local function foul(p,msg)
  p.quiet,p.creep=nil,nil
@@ -131,6 +138,12 @@ function M.step(s,dt,lane,x,y,a,speed,z)
  if not p.rt then p.message="Green   /   Launch";return end
  p.state,p.message="running","Stay in your lane"
  p.elapsed,p.distance=s.clock-p.rt,y-s.beam
+ local entry=s.beam+402.336-trap
+ if not s.trapTime and before<entry and y>=entry then s.trapTime=t0+dt*crossing(entry)-p.rt end
+ if not p.mph60 and lastSpeed<26.8224 and speed>=26.8224 then
+  local at=t0+dt*(26.8224-lastSpeed)/(speed-lastSpeed)-p.rt
+  if at>=0 then p.mph60=at end
+ end
  for _,m in ipairs(marks) do
   local at,k=s.beam+m[1],m[2]
   if before<at and y>=at and not p[k] then
@@ -140,6 +153,11 @@ function M.step(s,dt,lane,x,y,a,speed,z)
   end
  end
  if p.quarter then
+  if p.mph60 and p.mph60>p.quarter then p.mph60=nil end
+  if s.trapTime and p.quarter>s.trapTime then
+   p.lineMph=p.quarterSpeed
+   p.quarterSpeed=trap/(p.quarter-s.trapTime)/.44704
+  end
   p.state,p.message,p.elapsed,p.distance="results","Finish   /   Ctrl Shift J to clear",p.quarter,402.336
   p.delta=p.best and p.quarter-p.best or nil
   p.best=math.min(p.best or math.huge,p.quarter)
@@ -188,9 +206,9 @@ local function toggle(quick)
  end
  local v=be:getPlayerVehicle(0)
  if not M.isAlder() or blocked or not v or v:getJBeamFilename()~="barstow" or v:getWheelCount()~=4 then
-  ui_message("Close the workshop and enter your Barstow on West Coast USA.",4,"stgStrip");return false
+  require("stgSay193").say("Close the workshop and enter your Barstow on West Coast USA.",4,"stgStrip");return false
  end
- if not track() then ui_message("Alder lane data unavailable.",4,"stgStrip");return false end
+ if not track() then require("stgSay193").say("Alder lane data unavailable.",4,"stgStrip");return false end
  if shadetree_racing and shadetree_racing.toggle(v,quick) then return not quick end
  M.history()
  session={id=v:getID(),panel={state="approach",build=label or "Barstow",best=pb and pb.quarter,light=0,elapsed=0,distance=0}}
@@ -210,6 +228,11 @@ local function offer(lane)
   last230=key
   guihooks.trigger("ShadetreeStage230",lane or false)
  end
+end
+-- The strip keeps the last run on its books, red light and all, until a car comes
+-- up to the beams again. A new pass must not inherit it.
+local function spent(r)
+ return r.isDisqualified or r.isDesqualified or r.reactionTimeInvalid or r.timersStarted or r.treeStarted or (r.currentPhase or 1)~=1
 end
 -- No race is armed by proximity. Props come into view first. Stop under
 -- the service canopy or face the tree with room to creep into the beams.
@@ -276,6 +299,11 @@ function M.onUpdate(_,dt)
  -- only steps in when the strip has not armed one, and then for the whole pass.
  local racer,lamp,count,timers
  if not session.own then racer,lamp,count,timers=native(v) end
+ -- Judged once, on the first look. Without a fresh tree ours runs the pass.
+ if session.old183==nil then session.old183=racer and y<-.4 and spent(racer) and true or false end
+ if session.old183 then
+  if racer and spent(racer) then racer=nil else session.old183=false end
+ end
  if racer and not session.go and racer.currentPhase==1 and p.staged and speed<.12 then
   session.idle=(session.idle or 0)+dt
   if session.idle>8 then session.own,racer=true,nil end

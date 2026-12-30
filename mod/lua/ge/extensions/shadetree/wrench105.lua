@@ -38,7 +38,10 @@ local function detach()
 end
 function M.release(s)
  detach()
- if s then s.lean105=nil;s.inspect105=nil;s.driver105=nil end
+ if s then
+  if s.inspect105 then s.visualChange=true end
+  s.lean105=nil;s.inspect105=nil;s.driver105=nil;s.view140=nil;s.turn510=nil;s.edge097=nil
+ end
 end
 M.onExtensionUnloaded=detach
 M.onClientEndMission=detach
@@ -60,7 +63,11 @@ local function canLean(s)
 end
 function M.press(s,key,down)
  if key=="inspect" then
-  if s then s.inspect105=down and (valid(s) or s.coach~=nil or s.under~=nil) or nil end
+  if s then
+   s.inspect105=down and (valid(s) or s.coach~=nil or s.under~=nil) or nil
+   if not s.inspect105 then s.view140=nil;s.turn510=nil;s.edge097=nil end
+   s.visualChange=true
+  end
   return true
  end
  detach()
@@ -274,6 +281,12 @@ function M.held106(s,panel,spawn,dt)
  sightline(s,panel)
  local tool=handTool(s,panel)
  local parked=tool and s.crank060 and shadetree_phase260 and shadetree_phase260.engaged(s,core_camera.getPosition())
+ local socketHeight=({ratchet=.119,torque=.157,impact=.077,cordless=.132})[tool]
+ if not socketHeight and s.drive140 then
+  local o=scenetree.findObjectById(s.drive140)
+  if o then o:setPosRot(s.centre.x,s.centre.y,s.centre.z-500,0,0,0,1) end
+  s.drive140,s.radius140=nil,nil
+ end
  local key=tool and (parked and "park060" or "held106")..tool
  if key~=s.held106 then
   if s.held106 and s.objects[s.held106] then
@@ -292,7 +305,8 @@ function M.held106(s,panel,spawn,dt)
  local t=s.stroke106
  if t then
   t.age=t.age+dt
-  if t.age>=.19 then s.stroke106=nil else stroke=.21*t.delta*math.sin(t.age*math.pi/.19) end
+  if t.age>=.19 then s.stroke106=nil else local powered=tool=="impact" or tool=="cordless"
+   stroke=t.delta*math.sin(t.age*math.pi/.19)*(powered and (.043+.022*math.sin(t.age*160)) or .21) end
  end
  local cam=core_camera.getQuat()
  local scale=math.tan(math.rad(math.max(20,math.min(100,core_camera.getFovDeg())))*.5)/.52057
@@ -313,5 +327,22 @@ function M.held106(s,panel,spawn,dt)
   s.scale106=scale
  end
  obj:setPosRot(p.x,p.y,p.z,q.x,q.y,q.z,q.w)
+ if socketHeight then
+  local id="driveSocket140"
+  if not s.objects[id] then spawn(id,id,true) end
+  local socket=s.objects[id] and scenetree.findObjectById(s.objects[id])
+  if socket then
+   local size=shadetree_tools1000.current(s.data).size
+   local a,b=string.match(size or "","^(%d+)/(%d+)")
+   local radius=scale*(.32+1.22*(a and tonumber(a)/tonumber(b) or 1))
+   local depth=scale*(size=="5/8 spark" and 1.52 or 1)
+   if s.drive140~=s.objects[id] or s.radius140~=radius or s.depth140~=depth then
+    socket:setScale(vec3(radius,depth,radius))
+    s.drive140,s.radius140,s.depth140=s.objects[id],radius,depth
+   end
+   local at=p+q*vec3(0,(tool=="impact" and .089 or .012)*scale,socketHeight*scale)
+   socket:setPosRot(at.x,at.y,at.z,q.x,q.y,q.z,q.w)
+  end
+ end
 end
 return M

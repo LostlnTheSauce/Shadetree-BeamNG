@@ -11,11 +11,12 @@ end
 function M.visual(model) return allowed[model] end
 local function slot(d,i) return d.health and d.health.damage and d.health.damage[i] or 0 end
 local used=require("stgCondition080").used
-local function spring(w) return (w or 0)>40 and "springWorn513" or used("spring",w,40) end
-local function chain(w) return (w or 0)>43 and "chainWorn513" or used("chain",w) end
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
+local function spring(w) return cond180.pick("spring",w,(w or 0)>40 and "springWorn513" or used("spring",w,40)) end
+local function chain(w) return cond180.pick("chain",w,(w or 0)>43 and "chainWorn513" or used("chain",w)) end
 local function cam(w,sku)
  local model=cams[sku] or cams[1]
- return (w or 0)>43 and model.."Worn513" or used(model,w)
+ return cond180.pick(model,w,(w or 0)>43 and model.."Worn513" or used(model,w))
 end
 function M.spring(d,i)
  local r=shadetree_parts and shadetree_parts.repair510

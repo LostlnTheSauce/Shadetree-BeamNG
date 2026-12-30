@@ -11,7 +11,7 @@ import sys
 import zipfile
 import zlib
 
-common = Path(sys.argv[1] if len(sys.argv)>1 else 'beamng/content/vehicles/common.zip')
+common = Path(sys.argv[1] if len(sys.argv)>1 else 'C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive/content/vehicles/common.zip')
 z = zipfile.ZipFile(common)
 
 def parts(path):

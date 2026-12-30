@@ -41,6 +41,9 @@ add("box",.086,.177,.145,part("steeringbox"))
 add("gearbox",.416,.716,.424,{mesh="barstow_transmission",path="/vehicles/barstow/barstow_engine.dae"})
 add("shaft",1.705,.065,.065,part("driveshaft",nil,true))
 function M.key(k,n,i)
+ -- The workshop has its own of these two since 1.8.6. The native ones have a
+ -- bellhousing cast on and other axes. They stay known for older saves.
+ if k=="gearbox" or k=="shaft" then return end
  if k=="leaf" and n==3 then k="link"
  elseif k=="rearShock" and n>=7 then return
  elseif k=="rearShock" and n>=3 then k="coil"
@@ -50,6 +53,13 @@ function M.key(k,n,i)
  if M.assemblies[key] then return key end
  key=key..(i and i%2==0 and "R" or "L")
  if M.assemblies[key] then return key end
+end
+-- An older save's loose gearbox or shaft becomes the one drawn in the car.
+function M.renew186(v,mesh,bounds)
+ if v.model~="r50_gearbox" and v.model~="r50_shaft" then return end
+ local b=bounds and bounds[mesh]
+ if not b then return end
+ v.model,v.w,v.l,v.h,v.across240=mesh,b.h,b.l,b.w,true
 end
 function M.register(bounds)
  if bounds then for key,b in pairs(M.bounds) do bounds[key]=b end end

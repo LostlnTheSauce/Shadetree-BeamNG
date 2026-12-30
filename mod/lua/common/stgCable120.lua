@@ -60,15 +60,18 @@ function M.age(s,dt)
  end
  return moved,step
 end
+local function done(k,floor)
+ return (k=="ground" and "Black (-)" or "Red (+)").." battery clamp is clean"..(floor>0 and "   /   Copper strands are eaten away under it" or "")
+end
 -- One notch of the brush on a clamp that is off its post.
 function M.scrub(s,k)
  local n=amount(s,k)
  if s.links[k] then return false,"Take the clamp off its post first" end
  local floor=s.eaten120 and s.eaten120[k] and LEFT or 0
- if n<=floor then return false,floor>0 and "Bright metal   /   Copper strands are eaten away under the clamp" or "Bright metal" end
+ if n<=floor then return false,done(k,floor) end
  M.set(s,k,math.max(floor,n-9))
  if amount(s,k)<=4 and floor==0 then M.set(s,k,0) end
- return true,amount(s,k)<=floor and (floor>0 and "Bright metal   /   Copper strands are eaten away under the clamp" or "Bright metal") or "Scrubbing"
+ return true,amount(s,k)<=floor and done(k,floor) or "Scrubbing"
 end
 -- A new cable goes on. Returns the old one's wear.
 function M.renew(s,k,wear)

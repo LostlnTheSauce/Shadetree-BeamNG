@@ -27,8 +27,8 @@ local STORIES={
   tip="Measure before you torque. A clean bore and the right clearance beat a fat cam every time."},
  {title="Rough Runner",subtitle="Street",spot="door",car="the Barstow",
   intro="It starts, but it doesn't run worth a damn. Something in there is wrong, %s, maybe more than one thing. Find it, fix it, then take it to the strip and race it.",
-  objective="Start it up and take it for a drive. See how bad it is, then find out why.",
-  tip="Tap Alt J to lean. Hold Alt I to inspect. A tired engine gains more from being fixed than from new parts."},
+  objective="Open Tab > Work on car > Test start. Listen at idle, then try Blip throttle. Does it smooth out or stumble?",
+  tip="Choose Stop V8 before working. The manual beside the laptop has a page called It runs badly. Try one change and listen again."},
  {title="Sandbox",subtitle="Open workshop",spot="office",car="the car",
   intro="No bills, no landlord, no seller lying about the mileage. Just a running car and an open parts book.",
   objective="Walk to the laptop on the right wall bench, press E and open MotorMart.",
@@ -39,7 +39,7 @@ local STORIES={
   tip="Brakes and tyres are loose too. Nothing leaves the bay on bare hubs."},
  {title="Uncle Vic's Barstow",subtitle="Revival",spot="nose",car="Uncle Vic's Barstow",
   intro="Nine years behind the shop. Vic always said it would outlast him, and it did. The town still asks about it, %s.",
-  objective="Open the hood of %c. Press E at the black battery clip, then the red one. Press E on the yellow dipstick ring to check the oil.",
+  objective="Open the hood of %c. Loosen the black clamp first, then red, with a 1/2 in wrench. Press E on the yellow dipstick ring to check the oil.",
   tip="Nine years is a long time for oil, coolant, gas and a battery. Look before you turn the key."},
  {title="Shop Truck",subtitle="Buy a project",spot="truck",car="the shop truck",
   intro="Three thousand two hundred dollars, a tired shop truck and an empty bay. Somewhere out there is the right car, %s.",
@@ -48,7 +48,7 @@ local STORIES={
  {title="From Scratch",subtitle="Build your own 353",spot="stand",car="the Barstow",
   intro="The last owner stripped the V8 and ran out of weekends. Every stock part is here, %s. You get to hear it fire for the first time.",
   objective="Find the silver crossbar on the blue stand in front of you. Press E on it to flip the bare block upside down.",
-  tip="The rear shelves hold the hardware. The center workbench has the head cradles and numbered piston rack. Esc shows the next step."},
+  tip="Start at the center workbench under the torque chart. Read Shop Notes or press Esc for your next step."},
 }
 M.stories=STORIES
 
@@ -65,6 +65,10 @@ end
 
 -- Guide ---------------------------------------------------------------------
 local function say(title,objective,tip,focus) return {title=title,objective=objective,tip=tip,focus=focus} end
+local function bellTip(i)
+ local row=({"upper","middle","lower"})[(i-1)%3+1]
+ return "9/16 in spanner. Look up from the transmission toward the engine. "..(i<=3 and "Driver" or "Passenger").." side, "..row.." bolt."
+end
 -- 0.99: the notebook never reads a hidden fault. It lists unfinished work the
 -- player can see and, from start155, what they noticed themselves.
 local LINK={coolant="the coolant hoses",harness="the engine harness",gearbox="the bellhousing"}
@@ -194,6 +198,7 @@ local function revived(d)
   if s.element then return say("New element","Press E on the empty filter mount with free hands.","Pick up the filter again after changing its element.") end
   return say("Fuel filter","Bring the filter back to the mount and press E.","Connect the inlet last.")
  end
+ if shadetree_systems.twist183(d)<3 then return say("Fuel filter","Scroll up on the filter to screw it on by hand.","Connect the inlet last.") end
  if not s.links.feed then return say("Fuel inlet","Reconnect the line to the filter with E.","Check for a secure connection.") end
  if not d.links.vacuum then return say("Carb hoses","Look over each hose around the carb. Press E at any open end.","Lift the cleaner to expose the carb. Use empty hands and scroll down on the wing nut.") end
 end
@@ -212,13 +217,24 @@ local function scratch(d,w)
    return say("Blue engine stand",(full and "Set down what you are holding. Then press E" or "Press E").." on the silver crossbar to flip the block "..to..".",
     full and "The stand will not turn with full hands." or "The crossbar grip sticks out behind the upright post. Each press turns the block 180°.")
   end
-  local right="E   Take from the right rear shelf, beside the blue engine stand. E   Seat it on the block."
-  local left="E   Take from the left rear shelf. E   Seat it on the engine."
+  local right="E   Take from the right rear shelf, beside the blue engine stand. E   Fit it on the block."
+  local left="E   Take from the left rear shelf. E   Fit it on the engine."
+  local main=d.bay1000 and d.bay1000.buildBench142
   if not b.crank or missed(b.main,true) or missed(b.mainBolt,3) then
    if s.index==0 then return flip("upside down") end
-   if not b.crank then return say("Crankshaft","Take the crank from the parts bench with E. Press E between the five main saddles.","Look for the long black mat beside the orange charger on the left bench.") end
+   if not b.crank then return say("Crankshaft","Lift the crank with E. Press E between the five main saddles.",main and "Center workbench, just in front of the numbered pistons." or "Look for the long black mat beside the orange charger on the left bench.") end
    local i=missed(b.main,true)
-   if i then return say("Main caps",fmt("Fit main cap %d of 5 over the crank journals.",i),right) end
+   if i then
+    -- Main caps are numbered. The player can start with any open seat.
+    local held=w and w.grip10 and d.bay1000 and d.bay1000.items[w.grip10]
+    local m=held and held.minor
+    local cap=m and m.kind=="shortblock" and tonumber(m.id:match("^main([1-5])$"))
+    if cap and not b.main[cap] then
+     return say("Main caps",fmt("Fit main cap %d of 5 over the crank journals.",cap),
+      "In hand   /   Press E at the matching seat on the crank.",m.id)
+    end
+    return say("Main caps",fmt("Fit main cap %d of 5 over the crank journals.",i),right)
+   end
    return tighten("Main bolts",b.mainBolt,"5/8",90)
   end
   for i=1,8 do
@@ -234,8 +250,8 @@ local function scratch(d,w)
    if i then return say("Rod caps",fmt("Fit rod cap %d of 8. Any cap fits any rod on the crank.",i),right) end
    issue=tighten("Rod bolts",b.rodBolt,"1/2",45)
    if issue then return issue end
-   for _,q in ipairs({{"rearSeal","rear crank seal"},{"flywheel","flywheel"},{"frontSeal","front crank seal"},{"pump","oil pump"},{"pickup","oil pickup"},{"panSeal","oil pan gasket"},{"pan","oil pan"}}) do
-    if not b[q[1]] then return say("Lower end","Fit the "..q[2]..".",right) end
+   for _,q in ipairs({{"rearSeal","rear crank seal"},{"flywheel","flywheel"},{"frontSeal","front crank seal"},{"pump","oil pump"," under the rear main cap. Two 9/16 in bolts hold it"},{"pickup","oil pickup"," to the pump. One 1/2 in bolt holds its bracket"},{"panSeal","oil pan gasket"},{"pan","oil pan"}}) do
+    if not b[q[1]] then return say("Lower end","Fit the "..q[2]..(q[3] or "")..".",main and q[1]:find("Seal") and q[1]~="panSeal" and "Look beside the crankshaft on the right end of the center workbench." or right) end
    end
    return tighten("Oil pan",b.panBolt,"3/8")
   end
@@ -254,7 +270,7 @@ local function scratch(d,w)
    return issue
   end
   if s.index~=0 then return flip("upright") end
-  if t.cam==0 then return say("Camshaft","E   Take the long lobed shaft from the parts bench.","Slide it into the bore above the crank at the front of the block with E.") end
+  if t.cam==0 then return say("Camshaft",main and "Lift the lobed shaft at the front of the center workbench." or "E   Take the long lobed shaft from the parts bench.","Slide it into the bore above the crank at the front of the block with E.") end
   for _,q in ipairs({{"crankgear","crank gear"},{"camgear","cam gear"},{"chain","timing chain"},{"seal","timing cover gasket"},{"cover","timing cover"},{"balancer","balancer"},{"pump","water pump"},{"belt","inner water pump belt"}}) do
    if q[1]=="chain" and shadetree_phase260 then
     if not t.chain and d.bottom.angle%360~=shadetree_phase260.profile.dots then
@@ -267,9 +283,9 @@ local function scratch(d,w)
    end
    if q[1]=="seal" and not t.cover and not t.seal then
     return say("Front drive","Fit the timing cover gasket at the front of the block.",
-     "Pick up the thin gasket from the right shelf. Press E over the chain. The black cover goes on next.")
+     "Three 1/2 in bolts hold the cam gear under it. Pick up the thin gasket from the right shelf. Press E over the chain.")
    end
-   if not t[q[1]] and q[1]~="seal" then return say("Front drive","Fit the "..q[2].." at the front of the block.",right) end
+   if not t[q[1]] and q[1]~="seal" then return say("Front drive","Fit the "..q[2].." at the front of the block."..(q[1]=="balancer" and " One 3/4 in bolt in the middle holds it." or ""),right) end
    if q[1]=="cover" then issue=front(d,"Timing cover","frontTiming",8,"7/16")
    elseif q[1]=="pump" then issue=front(d,"Water pump","frontPump",4,"9/16") end
    if issue then return issue end
@@ -284,10 +300,10 @@ local function scratch(d,w)
         "E on an empty position under HEADS. Seat the valves first, then fit the springs.")
       end
       return say("Head bench",fmt("Bank %d   /   Fit %s %d of 8.",i,H.has(d,i,j,"valve") and "spring" or "valve",j),
-       "E at each valve seat, then E for its spring. For whole rows, use Head bench → Quick assembly on the laptop.")
+       "E at each valve seat, then E for its spring. For whole rows, use Parts, Head bench, Quick assembly on the laptop.")
      end
     end
-    if not t.gasket[i] then return say("Head gasket","Lay the head gasket on bank "..i..".",left) end
+    if not t.gasket[i] then return say("Head gasket","Lay the head gasket on bank "..i..".",main and "The two thin sheets lie between the heads and the numbered piston rack." or left) end
     return say("Head "..i,"E   Lift the assembled head from the center workbench.","E at the gasket to lower the casting onto the block.")
    end
    local j=shadetree_top.nextBolt(t,i)
@@ -299,10 +315,11 @@ local function scratch(d,w)
   for i=1,16 do
    local name=not s.lifters[i] and "lifter" or not s.rods[i] and "pushrod" or not s.rockers[i] and "rocker"
    if name then
-    local tip=name=="lifter" and "Look between the heads for two rows of silver rings. Press E on an empty hole. Either bank works."
+    local tip=name=="lifter" and "Look between the heads for two rows of silver rings."
      or name=="pushrod" and "Aim at the small guide inside the head, just above the lifter."
      or "Set the rocker over the stud beside the pushrod."
-    return say("Valvetrain",fmt("E   Fit %s %d of %d.",name,i,#s.lifters),seat220(i,#s.lifters/2).." "..tip,(name=="pushrod" and "rod" or name)..i)
+    local goal=w and w.grip10 and "E   Fit the %s at position %d of %d." or "Pick up a %s for position %d of %d."
+    return say("Valvetrain",fmt(goal,name,i,#s.lifters),seat220(i,#s.lifters/2).." "..tip,(name=="pushrod" and "rod" or name)..i)
    end
   end
   issue=tighten("Rocker nuts",s.torque,"5/8")
@@ -320,10 +337,15 @@ local function scratch(d,w)
    end
   end
   local j=missed(s.covers,true)
-  if j then return say("Valve covers","Fit the red cover on bank "..j..".",left) end
+  if j then
+   if d.parts and d.parts.empty510 and d.parts.empty510["bench:cover"..j] then
+    return say("Cover gasket","Seat a gasket on the loose cover for bank "..j..".","Look beside the covers on the left shelf. With the cover resting lip up, press E with the strip in hand.")
+   end
+   return say("Valve covers","Fit the cover on bank "..j..".",left)
+  end
   issue=tighten("Valve covers",s.bolts,"3/8")
   if issue then return issue end
-  for _,q in ipairs({{"pump","fuel pump beside the timing cover","fixauxpump",2,"1/2"},{"alt","alternator at the front bracket","frontAlt",2,"1/2"},{"pulley","crank pulley"},{"fan","fan on the water pump","fixauxfan",4,"7/16"}}) do
+  for _,q in ipairs({{"pump","fuel pump beside the timing cover","fixauxpump",2,"1/2"},{"alt","alternator at the front bracket","frontAlt",2,"1/2"},{"pulley","crank pulley. Three 9/16 in bolts hold it to the balancer"},{"fan","fan on the water pump","fixauxfan",4,"7/16"}}) do
    if a and a.fitted[q[1]]==0 then return say("Accessories","Fit the "..q[2]..".",right) end
    if q[3] and (q[1]~="alt" or shadetree_accessories.belted230(d)) then issue=front(d,({pump="Fuel pump bolts",alt="Alternator bolts",fan="Fan bolts"})[q[1]],q[3],q[4],q[5]);if issue then return issue end end
   end
@@ -334,10 +356,10 @@ local function scratch(d,w)
   issue=tighten("Intake rails",d.rail,"9/16")
   if issue then return issue end
   local k=d.spark
-  for _,q in ipairs({{"coil","coil beside the distributor"},{"dist","distributor at the back of the block"},{"rotor","rotor on the distributor"},{"cap","distributor cap"}}) do
+  for _,q in ipairs({{"coil","coil beside the distributor"},{"dist","distributor at the back of the block. A clamp with one 9/16 in bolt holds it"},{"rotor","rotor on the distributor"},{"cap","distributor cap"}}) do
    if q[1]=="cap" and not k.cap and shadetree_phase260 then
     if d.phase260 and d.phase260.index~=0 then return say("Distributor","Scroll the rotor to zero.","At #1 compression the brass tip points to the gold tower.","rotor") end
-    return say("Ignition","Fit the distributor cap.",left.." At #1 compression the rotor points to the gold tower.")
+    return say("Ignition","Fit the distributor cap. Two spring clips hold it.",left.." At #1 compression the rotor points to the gold tower.")
    end
    if not k[q[1]] then return say("Ignition","Fit the "..q[2]..".",left) end
   end
@@ -361,7 +383,10 @@ local function scratch(d,w)
   issue=tighten("Carb nuts",d.bolts,"1/2")
   if issue then return issue end
   if not d.links.throttle then return say("Throttle","E   Connect the throttle clip at the carb.","Follow the linkage to the lever on the side of the carb.") end
-  if not d.links.vacuum then return say("Vacuum","E   Seat the vacuum hose behind the carb.","Follow the small rubber hose from the distributor.") end
+  if not d.links.vacuum then return say("Vacuum","E   Fit the vacuum hose behind the carb.","Follow the small rubber hose from the distributor.") end
+  if d.systems and d.systems.fitted.thermostat==0 then
+   return say("Ready for the crane","E on the red hoist control, or fit the thermostat here.","Use the round opening at the front of the intake. Leave the air cleaner off for the fuel line.")
+  end
   return say("Ready for the crane","Press E on the red hoist control beside the stand.","Leave the air cleaner off until you have connected the fuel line.")
  end
  if not b.crank or not b.pan or missed(b.piston,true) or t.cam==0 then
@@ -372,23 +397,23 @@ local function scratch(d,w)
  issue=tighten("Engine mounts",s.mounts,"5/8")
  if issue then issue.focus="mount"..missed(s.mounts,3);issue.tip="Look down each fender beside the middle exhaust ports. Scroll up on the silver bolt on each rubber mount." end
  if issue then return issue end
- for _,q in ipairs({{"gearbox","bellhousing bolt between the distributor and driver-side head","9/16 in spanner"},{"harness","harness plug by the rear of the driver-side head","screwdriver"}}) do
-  if q[1]=="gearbox" and not s.links.gearbox then
-   local i=shadetree_assembly.nextBell230(s,true)
-   return say("Bellhousing","Tighten bolt "..i.." of 6 behind the V8.","9/16 in spanner. Lean over the "..(i<=3 and "driver" or "passenger").." fender and look down the rear flange.","bell"..i)
-  end
-  if not s.links[q[1]] then return say("Engine connections",(q[1]=="gearbox" and "E   Secure the " or "E   Connect the ")..q[2]..".","Tab   Select the "..q[3]..".",q[1]) end
+ if not s.links.gearbox then
+  local i=shadetree_assembly.nextBell230(s,true)
+  return say("Bellhousing","Tighten bolt "..i.." of 6 behind the V8.",bellTip(i),"bell"..i)
+ end
+ if not s.links.harness then
+  return say("Engine connections","E   Connect the harness plug by the rear of the driver-side head.","Tab   Select the screwdriver.","harness")
  end
  if a and a.fitted.alt>0 and a.fitted.pulley>0 and t.belt and a.belt230==false then return loose230(d,w) end
  -- The intake can be changed in the car after the first build. Only
  -- offer removal when the player has actually freed all four corners.
  if not shadetree_assembly.manifold(d) then
-  return say("Intake","Choose a compatible intake.","E   Seat it between the heads, then tighten the rails.")
+  return say("Intake","Choose a compatible intake.","E   Fit it between the heads, then tighten the rails.")
  end
  if not shadetree_assembly.installed(d) then
   issue=tighten("Intake rails",d.rail,"9/16")
   if issue then return issue end
-  return say("Carburetor",d.loc.iron==0 and "Fit the matching 2V." or "Fit the matching 4V.","E   Seat it on the pad at the center of the intake.")
+  return say("Carburetor",d.loc.iron==0 and "Fit the matching 2V." or "Fit the matching 4V.","E   Fit it on the pad at the center of the intake.")
  end
  if not missed(d.bolts,0) and not d.links.fuel then
   if d.links.throttle then return say("Carburetor","E   Unclip the throttle linkage.","Follow the spring to the lever on the carb.") end
@@ -401,9 +426,24 @@ local function scratch(d,w)
  if not d.links.vacuum then return say("Vacuum","E   Connect the vacuum hose.","Look behind the carb, toward the distributor.") end
  if not d.links.pump then return say("Fuel pump","Fit the fuel pump beside the timing cover.","The fuel line comes with it. Use 1/2 in on both bolts.") end
  if not d.links.fuel then return say("Fuel union","E   Connect the fuel line to the carb.","Tab   Select the 5/8 in spanner. Lift off the air cleaner first if you fitted it early.","fuel") end
- for _,q in ipairs({{"radiator","radiator behind the grille"},{"thermostat","thermostat at the upper hose outlet"},{"regulator","regulator beside the fuel filter"},{"fuelFilter","fuel filter by the battery tray"}}) do
+ if sy.fitted.thermostat>0 and d.bay1000 and d.bay1000.stops120 then
+  for i=1,2 do
+   if (d.bay1000.stops120["fixthermostat"..i] or 3)<3 then
+    return say("Thermostat","Tighten the two housing bolts.","1/2 in. Look on either side of the water neck at the front of the intake.","fixthermostat"..i)
+   end
+  end
+ end
+ for _,q in ipairs({{"radiator","radiator behind the grille"},{"thermostat","thermostat on the round intake outlet"},{"regulator","regulator beside the fuel filter"},{"fuelFilter","fuel filter by the battery tray"}}) do
   if sy.fitted[q[1]]==0 then return say("Engine bay","Install the "..q[2]..".","Collect it with E at the left rear shelf. Press E on its mount in the car.") end
  end
+ if sy.fitted.radiator>0 and d.bay1000 and d.bay1000.stops120 then
+  for i=1,2 do
+   if (d.bay1000.stops120["fixradiator"..i] or 3)<3 then
+    return say("Radiator","Tighten the two radiator bolts.","1/2 in. One at each top corner of the radiator.","fixradiator"..i)
+   end
+  end
+ end
+ if sy.fitted.fuelFilter>0 and shadetree_systems.twist183(d)<3 then return say("Fuel filter","Scroll up on the filter to screw it on by hand.","It hangs by the battery tray.") end
  for _,q in ipairs({
   {"upperHose","upper radiator hose","Screwdriver. Find the silver clamp on the loose hose beside the blue radiator cap."},
   {"lowerHose","lower radiator hose","Screwdriver. Look between the radiator and engine, below the alternator. Aim at the loose silver clamp."},
@@ -422,8 +462,8 @@ local function scratch(d,w)
   local g=shadetree_battery130.guide(d)
   if g then return g end
  end
- if sy.fitted.battery==0 then return say("Battery","Fit the battery from the left rear shelf.","E   Seat on the tray. Connect red first, then black.") end
- if not sy.links.positive or not sy.links.ground then return say("Battery","Connect red first, black last.","Press E at each clip.") end
+ if sy.fitted.battery==0 then return say("Battery","Fit the battery from the left rear shelf.","E   Fit on the tray. Two hold-down nuts, then both clamps.") end
+ if not sy.links.positive or not sy.links.ground then return say("Battery","Tighten both battery clamps.","1/2 in wrench. Scroll up at each post.") end
  issue=fluid130(d)
  if issue then return issue end
  for _,q in ipairs({{"base","air cleaner base"},{"filter","round air filter"},{"lid","air cleaner lid"}}) do
@@ -451,7 +491,6 @@ end
 -- loose bolt during ordinary assembly, or save a stale step number.
 local fittings={
  fuel={"carb fuel union","5/8 in spanner. Follow the fuel line to the carb."},
- gearbox={"bellhousing bolt","9/16 in spanner. Look between the distributor and the driver-side head."},
  harness={"harness plug","Screwdriver. Look behind the driver-side head."}
 }
 function M.transferGuide(w)
@@ -466,7 +505,7 @@ function M.transferGuide(w)
  local title=(install and "Refitting engine" or "Removing engine").."   /   "..left.." left"
  if k=="gearbox" then
   local i=shadetree_assembly.nextBell230(d.service,install)
-  return say(title,(install and "Tighten" or "Loosen").." bellhousing bolt "..i.." of 6.","9/16 in spanner. Rear flange, "..(i<=3 and "driver" or "passenger").." side.","bell"..i)
+  return say(title,(install and "Tighten" or "Loosen").." bellhousing bolt "..i.." of 6.",bellTip(i),"bell"..i)
  end
  local fit=fittings[k]
  if not fit then
@@ -482,7 +521,7 @@ function M.transferGuide(w)
    return say(title,"Expose the carb fuel union.","Remove the air cleaner first. Use empty hands on the wing nut.")
   end
  end
- local verb=install and (k=="gearbox" and "Secure" or "Connect") or (k=="gearbox" and "Release" or "Disconnect")
+ local verb=install and "Connect" or "Disconnect"
  return say(title,"E   "..verb.." the "..fit[1]..".",fit[2],k)
 end
 local function job(d,w)
@@ -589,6 +628,10 @@ local function show(g)
  end
  guihooks.trigger("ShadetreeJob130",g or false)
 end
+function M.notes142(s)
+ if s.notes142 then s.notes142=nil else s.notes142=12 end
+ nextCheck=0
+end
 function M.onUpdate(dt)
  -- The lower hoist prompt owns the controls until the load settles. Clear
  -- the old card and its marker even between the slower notebook updates.
@@ -606,6 +649,13 @@ function M.onUpdate(dt)
  local d=s.data
  local id=d and d.business and d.business.careerSlot
  local guide=M.transferGuide(s)
+ if s.notes142 then
+  s.notes142=s.notes142-.165
+  if s.notes142<=0 then s.notes142=nil end
+  mark=nil
+  local step=M.guide(d,s) or {title="Garage",objective="No active job.",tip="See Work on the laptop."}
+  return show({notes142=true,title="Shop Notes   /   "..step.title,objective=step.objective,tip=(step.tip or "").."   Esc for next step."})
+ end
  if guide then guide.transfer170=true end
  if s.liftGuide=="install" and not guide and not s.primary1000 then s.liftGuide=nil end
  -- The pause notebook remains available at every level. Only the
@@ -617,6 +667,10 @@ function M.onUpdate(dt)
  end
  if level~=1 then
   mark=nil
+  if level==2 and id==10 and d.bottom and not d.bottom.crank and not s.primary1000 and not s.carry and not s.grip10 and not s.hand and not guide then
+   s.first142=(s.first142 or 0)+.165
+   if s.first142<=8 then return show({intro142=true,title="From Scratch",objective="Press Esc to see your next step.",tip="Shop Notes shows it here. The 353 manual has specs and diagrams."}) end
+  end
   return show(level==2 and guide or nil)
  end
  -- The part in hand leads the card, even across the shop from Bay 2.
@@ -650,8 +704,9 @@ function M.onUpdate(dt)
  local ok,g=true,guide
  if not g then ok,g=pcall(job,d,s) end
  if ok and not g and id==10 and shadetree_learning210 then
-  local handoff=shadetree_learning210.handoff(d)
-  if handoff then g=weak(d) or fluids(d) or handoff end
+  -- The build card covers the initial fill. Later symptoms belong to the
+  -- player's notebook, not a second diagnosis at the first start.
+  g=shadetree_learning210.handoff(d)
  end
  if not ok or not g then return show(nil) end
  mark=g.focus and ((s.serviceTargets or {})[g.focus] or (s.maintenanceTargets or {})[g.focus] or (s.pos or {})[g.focus])

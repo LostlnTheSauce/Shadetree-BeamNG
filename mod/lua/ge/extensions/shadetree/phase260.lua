@@ -108,7 +108,7 @@ function M.pointer(S) return M.mark(S,0) end
 function M.turnSeat(d)
  if not d.top.balancer then return .3806,true end
  if not d.aux or d.aux.fitted and (d.aux.fitted.pulley or 0)>0 then return .454,false end
- return .410,false
+ return .418,false
 end
 function M.crankLabel(d)
  local angle=d.bottom.angle
@@ -119,6 +119,11 @@ function M.crankLabel(d)
   stroke=angle%360==spec.dots and "Crank dot up" or "Chain off"
  end
  return string.format("Crank %d° / %s / %s in / E keep engaged",phase,stroke,spec.crankSize)
+end
+-- With the pulley off, the wrench is on the balancer's own bolt.
+function M.turnLabel(d)
+ local F=shadetree_front1100
+ return M.crankLabel(d)..(F and F.centre186 and F.centre186(d) and " / Down loosens the bolt" or "")
 end
 function M.camLabel(d)
  local t=d.top
@@ -168,12 +173,12 @@ function M.engaged(S,eye)
  if not t then return end
  local w=shadetree_tools1000 and shadetree_tools1000.current(S.data)
  if t.engine~=S.data or not S.mount or not S.data.bottom.crank or S.data.service.stage~=t.stage
-  or S.bare10 or S.grip10 or S.hand or S.carry or (S.transfer and S.transfer.stage~='stand') or S.hoist140 or S.under or S.coach
+  or S.bare10 or S.grip10 or S.hand or S.carry or (S.transfer and S.transfer.stage~='stand') or S.hoist140 or S.under and shadetree_direct1000.tied192(S) or S.coach
   or S.diagnosis or S.tools or S.computer or S.measure or S.maintenance or S.bench900
   or not stopped(S) or not w or w.tool~=t.tool or w.size~=spec.crankSize
   or eye and (eye-S.mount):length()>2.45 then
    S.crank060=nil
-   S.notice="Crank wrench released";S.noticeTime=1.2
+   S.notice170="Crank wrench released"
    return
  end
  return t
@@ -189,9 +194,9 @@ function M.look(S,eye,f)
  if not t then return end
  local d=S.data
  local title=M.crankLabel(d):gsub(" / [%d/]+ in / E keep engaged$","")
- local text="Wheel   Turn crank   /   E   Release wrench"
+ local text="Scroll   Turn crank   /   E   Release wrench"
  if t.progress then
-  text="Wheel   Turn   /   "..(t.progress:find("Alt I",1,true) and "Full cycle   /   Alt I measure" or t.progress).."   /   E release"
+  text="Scroll   Turn   /   "..(t.progress:find("Alt I",1,true) and "Full cycle   /   Alt I measure" or t.progress).."   /   E release"
  end
  if S.inspect105 and S.serviceTargets and shadetree_service and shadetree_service.travel513 then
   local best=.052
@@ -218,6 +223,17 @@ function M.action(S,h,delta)
  if delta~=0 and delta~=1 and delta~=-1 then return false,"Scroll to turn" end
  local w=shadetree_tools1000 and shadetree_tools1000.current(d)
  if h.id=="turn" or h.id=="turn260" then
+  -- Tightening a tight balancer bolt turns the crank. The other way it
+  -- comes loose. A wrench parked on it turns the engine both ways.
+  local F=shadetree_front1100
+  local seat=delta<0 and not S.crank060 and F and F.centre186 and F.centre186(d)
+  if seat==3 and w and not S.bare10 and w.size==spec.crankSize then
+   local ok,msg,step=shadetree_tools1000.check(d,"service","frontDamper1",delta,seat)
+   if not ok then return false,msg end
+   for _=1,-step do ok,msg=F.turn(d,"frontDamper1",-1);if not ok then return false,msg end end
+   S.stroke106={age=0,delta=delta,kind="service",id="frontDamper1"}
+   return true,msg
+  end
   if S.bare10 or not w or w.size~=spec.crankSize or (w.tool~="combo" and w.tool~="ratchet") then
    return false,"Select "..spec.crankSize.." in spanner / Scroll on the crank bolt"
   end

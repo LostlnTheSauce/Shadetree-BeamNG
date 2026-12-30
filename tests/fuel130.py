@@ -44,8 +44,13 @@ for _,absent in ipairs({false,true}) do
  B.prepare(d)
  assert(d.systems.clog==92)
  if absent then
-  use("ground");use("positive")
-  assert(S.bare10) -- tray released by disconnecting both leads
+  S.bare10=nil
+  assert(shadetree_tools1000.select(d,"combo","1/2"))
+  for _,id in ipairs({"ground","positive"}) do
+   for i=1,6 do focus(id);assert(B.act(S,"scroll",-1,aim)) end
+  end
+  for i=1,2 do for n=1,6 do focus("fixbayhold"..i);assert(B.act(S,"scroll",-1,aim)) end end
+  S.bare10=true -- lift the loose battery by hand
   use("battery")
   park(-1.97,1.6)
   assert(d.systems.fitted.battery==0)
@@ -56,9 +61,17 @@ for _,absent in ipairs({false,true}) do
  assert(d.systems.element)
  focus("fuelFilter")
  assert(not B.act(S,"use",0,aim)) -- inlet still clipped
- use("feed")
- assert(not d.systems.links.feed)
+ S.bare10=nil
+ assert(shadetree_tools1000.select(d,"combo","5/8"))
+ focus("fixbayfeed1");assert(not B.act(S,"use",0,aim))
+ for n=1,6 do focus("fixbayfeed1");assert(B.act(S,"scroll",-1,aim)) end
+ S.bare10=true
+ use("fixbayfeed1") -- off the threads, E pulls the line
+ assert(not d.systems.links.feed and S.maintenanceTargets.feed and not S.serviceTargets.fixbayfeed1)
  assert((p.maintenance_feedFree130-S.mount):length()<.001)
+ focus("fuelFilter")
+ assert(not B.act(S,"use",0,aim)) -- threads still hold it
+ for i=1,3 do focus("fuelFilter");assert(B.act(S,"scroll",-1,aim)) end
  use("fuelFilter")
  assert(d.systems.fitted.fuelFilter==0 and S.grip10)
  local k=park(-1.97,.56)
@@ -72,12 +85,19 @@ for _,absent in ipairs({false,true}) do
  assert(not d.systems.element and d.systems.clog==0)
  get(k)
  use("fuelFilter")
+ assert(d.systems.twist183==0)
+ for i=1,3 do focus("fuelFilter");assert(B.act(S,"scroll",1,aim)) end
+ assert(shadetree_systems.twist183(d)==3)
  if absent then
   local tip=assert(S.feedTip130)
   point(tip,.68,.07,.57)
   assert(D.pick(S,eye,f).id=="feed" and B.act(S,"use",0,aim))
   draw()
  else use("feed") end
+ assert(shadetree_parts120.level(d,"fixbayfeed1")==0 and not S.maintenanceTargets.feed)
+ S.bare10=nil
+ for n=1,6 do focus("fixbayfeed1");assert(B.act(S,"scroll",1,aim)) end
+ assert(shadetree_parts120.level(d,"fixbayfeed1")==3)
  assert(d.systems.clog==0 and d.systems.fitted.fuelFilter==1 and d.systems.links.feed)
  assert(d.systems.fitted.battery==(absent and 0 or 1) and d.systems.links.ground==not absent)
  assert(A.valid(d) and not S.inspect105)

@@ -1,6 +1,7 @@
 -- Projection only. Corner wear follows the slot *and* kit, even on a loose
 -- part. No independent condition data or mesh names are added to saves.
 local M={}
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local detail,replace,models={},{},{}
 local function add(mesh,kind,full)
  local art="wear513"..kind
@@ -62,6 +63,8 @@ for i=1,2 do
  damaged["r6disc"..i]="r80Score"..i
  aged["r6caliper"..i]="r80stain1"
  damaged["r6caliper"..i]="r80stain2"
+ aged["r80caliperL"..i]="r80stain1"
+ damaged["r80caliperL"..i]="r80stain2"
 end
 for _,k in ipairs({"lower","upper","tie"}) do
  for _,side in ipairs({"L","R"}) do aged["r50_"..k..side]="r80aged"..k..side end
@@ -76,8 +79,18 @@ end
 for i=1,3 do
  aged["r6drum"..i]="r80bell1";damaged["r6drum"..i]="r80bell2"
 end
+for _,side in ipairs({"L","R"}) do
+ for axle,prefix in pairs({F="r50_shock",R="r50_rearShock"}) do
+  aged[prefix..side]="gear1500"..axle..side.."Dust"
+  damaged[prefix..side]="gear1500"..axle..side.."Oil"
+ end
+end
 for _,t in ipairs({aged,damaged}) do for _,tag in pairs(t) do models[tag]=true end end
+function M.level1(model) return cond180.mesh(model,1) end
 function M.variant(model,wear)
+ -- A listed shape carries its own dirt and damage, no overlay on top.
+ local worse=cond180.pick(model,wear)
+ if worse~=model then return worse end
  if wear<65 then return model,wear>=25 and aged[model] or nil end
  if damaged[model] then return model,damaged[model] end
  return replace[model] or model,detail[model]
@@ -125,11 +138,14 @@ end
 function M.service(d,s,t,q,place)
  if s.fitted.fuelFilter>0 then
   local model=M.filter(s.clog)
-  if model then place(model,t.fuelFilter,q,model) end
+  if model then
+   local turns=3-(s.twist183 or 3) -- hangs with the loosened canister
+   if turns>0 then place(model,t.fuelFilter-q*vec3(0,0,.003*turns),quatFromEuler(0,0,turns*1.8)*q,model)
+   else place(model,t.fuelFilter,q,model) end
+  end
  end
- local impact=d.vehicle600 and d.vehicle600.impact410
  local n=s.fitted.radiator
- if n>0 and impact and impact.cooling==n then place("wetTank",t.radiator,q,"wear513Tank") end
+ if n>0 and cond180.broken(d,"cooling") and cond180.mesh("m4radiator"..n,4)=="m4radiator"..n and not (shadetree_systems and shadetree_systems.cool550 and shadetree_systems.cool550.fault(d,"radiator")) then place("wetTank",t.radiator,q,"wear513Tank") end
 end
 
 -- Bay 2 is a separate vehicle. A ticket carries the faults even before
@@ -157,7 +173,7 @@ function M.customer(S,spawn,move,pose,origin)
    -- on a corner the customer did not originally complain about.
    for k in pairs(e.worn090) do
     local a=evidence[k]
-    if k=="radiator" then a={"Tank",0,1.85,.437} end
+    if k=="radiator" then a=cond180.mesh("bayRad090",2)=="bayRad090" and {"Tank",0,1.85,.437} or nil end
     if k=="bayGround" then a=e.turns.bayMinus==0 and {"crud",.433,1.710,.776} or evidence.ground end
     if a and not e.off[k] then show("090"..k,a) end
    end

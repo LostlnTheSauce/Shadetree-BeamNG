@@ -59,7 +59,7 @@ function castRayStatic(p,f,dist)
 end
 local n=0
 for k,o in pairs(S.data.bay1000.items) do
- if math.abs(o.y-6.97)<.33 then
+ if math.abs(o.y-6.97)<.33 or o.z==.934 then
   local p=at(o.x,o.y,o.z+o.h*.5)
   local eye=p+S.rot*vec3(.008,-.95,.43)
   core_camera.getPosition=function()return eye end

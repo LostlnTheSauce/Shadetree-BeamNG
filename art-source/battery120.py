@@ -1,7 +1,7 @@
 """Battery posts, cast lead clamps and corrosion, modelled in Blender. Millimetres in, metres out.
     ../render143/runtime/python.exe battery120.py [preview folder]
 Production cables keep their routes. Only the ends are replaced, starting from
-the art tagged v1.1.9, so running this again gives the same result.
+the art tagged v1.1.9-candidate, so running this again gives the same result.
 Reference: tapered lead posts, split clamp with a cross bolt, white sulfate on
 the lead and blue-green copper salts where the cable enters."""
 from pathlib import Path
@@ -26,7 +26,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 soup=[]
 def add(k,xyz,nrm):soup.append((k,np.asarray(xyz,float),np.asarray(nrm,float)))
 def old(name):
- text=subprocess.run(['git','show','v1.1.9:'+str((out/f'stg_{name}.dae').as_posix())],capture_output=True,check=True).stdout
+ text=subprocess.run(['git','show','v1.1.9-candidate:'+str((out/f'stg_{name}.dae').as_posix())],capture_output=True,check=True).stdout
  doc=ET.fromstring(text)
  v,n=[np.array(a.text.split(),float).reshape(-1,3) for a in doc.findall('.//{*}float_array')]
  r=[]

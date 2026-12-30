@@ -1,4 +1,5 @@
 -- Pure assembly rules. IDs double as stable scene keys and save keys.
+local engine186=extensions and require("stgEngine186") or dofile("mod/lua/common/stgEngine186.lua")
 local M={}
 M.parts={"carb","sport","base","filter","lid","nut","ratchet","quad","iron","dual","oldL","oldR","newL","newR"}
 M.stack={"carb","base","filter","lid","nut"}
@@ -28,6 +29,18 @@ function M.new()
    wing=3,bolts={3,3,3,3},socket=1,distance=.62,floor={},yaw={carb=0,base=0,filter=0,lid=0,nut=0,ratchet=0}}
  return M.migrate(d)
 end
+-- 1.8.2: a new engine comes with one 2V set, one 4V set and one pair of intake
+-- gaskets. The keys stay in the record, marked as parts nobody owns.
+function M.trim182(d)
+ local out={}
+ if d.loc.sport~=0 then out[1]="sport" end
+ for _,s in ipairs({"L","R"}) do out[#out+1]=(d.loc["old"..s]==0 and "new" or "old")..s end
+ d.absent182=d.absent182 or {}
+ for _,k in ipairs(out) do
+  if d.loc[k]~=0 then d.loc[k]=-2;d.floor[k]={0,0,-.9};d.absent182[k]=true end
+ end
+ return d
+end
 local function integer(x,lo,hi)
  return type(x)=="number" and x%1==0 and x>=lo and x<=hi
 end
@@ -56,6 +69,13 @@ local function sparkValid(s)
    if type(s[key])~="boolean" then return false end
  end
  if s.loose180~=nil and (s.loose180~=true or not s.dist) then return false end
+ -- 1.8.6: the hold-down backed right off, and the two clips on the cap.
+ if s.free186~=nil and (s.free186~=true or not s.loose180) then return false end
+ if s.clips186~=nil then
+   if type(s.clips186)~="table" or not s.dist then return false end
+   for i in pairs(s.clips186) do if not integer(i,1,2) then return false end end
+   for i=1,2 do if not integer(s.clips186[i],0,1) then return false end end
+ end
  if (s.rotor or s.cap) and not s.dist then return false end
  for _,list in ipairs({"plugs","wires"}) do
    if type(s[list])~="table" then return false end
@@ -100,7 +120,17 @@ function M.sparkAction(d,k,delta)
  local s=d.spark
  local wire=tonumber(k:match("^wire([1-8])$"))
  local plug=tonumber(k:match("^plug([1-8])$"))
- if k=="timing" then
+ local clip=tonumber(k:match("^clip([12])$"))
+ if clip then
+   -- A spring clip flicks over by hand, one press each way.
+   if not s.dist or not s.cap then return false,"Nothing under the clip to hold" end
+   local c=s.clips186 or {1,1}
+   local n=1-c[clip]
+   if delta~=0 and (delta>0 and 1 or 0)==c[clip] then return false,delta>0 and "Clip is over the cap" or "Clip hangs open" end
+   c[clip]=n
+   s.clips186=(c[1]==0 or c[2]==0) and c or nil
+   return true,n==1 and "Clip snaps over the cap" or "Clip flicked off the cap"
+ elseif k=="timing" then
    if not s.dist then return false,"Fit the distributor first" end
    if not integer(s.timing+delta,-10,30) then return false,"Distributor at travel limit" end
    s.timing=s.timing+delta
@@ -111,7 +141,7 @@ function M.sparkAction(d,k,delta)
    if delta==0 then
      if from>0 then s.wires[wire]=0;return true,"Lead "..wire.." disconnected" end
      if not s.plugs[wire] then return false,"Fit plug "..wire.." first" end
-     if occupied(s,wire) then return false,"Plug already connected / U or O to reroute" end
+     if occupied(s,wire) then return false,"Plug already connected / Scroll to reroute" end
      s.wires[wire]=wire
    else
      for step=1,8 do
@@ -140,10 +170,17 @@ function M.sparkAction(d,k,delta)
    s.plugs[plug]=not s.plugs[plug]
    return true,"Plug "..plug..(s.plugs[plug] and " hand-started   /   Scroll to tighten" or " removed")
  elseif k=="rotor" and delta~=0 and shadetree_phase260 then return shadetree_phase260.index(d,delta)
- elseif delta~=0 then return false,"Use K to remove or fit"
+ elseif delta~=0 then return false,"E to remove or fit"
  elseif k=="dist" then
    if s.cap or s.rotor then return false,"Remove cap and rotor first" end
-   if s.dist then s.loose180=nil;if shadetree_phase260 then shadetree_phase260.reset(d) end end
+   if s.dist and d.bay1000 and not s.free186 then return false,"The hold-down clamp still grips the base" end
+   s.clips186=nil
+   -- It drops in loose. The clamp goes over the foot and pins the timing.
+   if d.bay1000 then
+     s.loose180=not s.dist and d.top.cam~=0 or nil
+     s.free186=s.loose180
+   end
+   if s.dist then if not d.bay1000 then s.loose180=nil end;if shadetree_phase260 then shadetree_phase260.reset(d) end end
    if not s.dist and d.top.cam==0 then return false,"Fit the camshaft first" end
  elseif k=="rotor" then
    if not s.dist then return false,"Fit the distributor first" end
@@ -151,9 +188,18 @@ function M.sparkAction(d,k,delta)
  elseif k=="cap" then
    if not s.dist then return false,"Fit the distributor first" end
    for i=1,8 do if s.wires[i]>0 then return false,"Disconnect the plug leads first" end end
+   if d.bay1000 then
+     local c=s.clips186
+     if s.cap and not (c and c[1]==0 and c[2]==0) then return false,"The spring clips hold it down" end
+     s.clips186={0,0}
+   end
  elseif k=="coil" then
    if not s.coil and shadetree_street120 and shadetree_street120.coil(d) then return false,"Remove the performance coil first" end
    if not s.coil and d.top.head[1]==0 and d.top.head[2]==0 then return false,"Fit a cylinder head first" end
+   local B=shadetree_parts120 and shadetree_parts120.bay186
+   local why=s.coil and B and B.block(d,"coil")
+   if why then return false,why end
+   if B then B.fitted(d,"coil",not s.coil) end
  else return false,"Unknown ignition part" end
  s[k]=not s[k]
  return true,({dist="Distributor",cap="Cap",rotor="Rotor",coil="Coil"})[k]..(s[k] and " fitted" or " removed")
@@ -182,13 +228,15 @@ function M.looseSpark(d)
  if shadetree_phase260 then shadetree_phase260.reset(d) end
  local s=d.spark
  s.coil,s.dist,s.cap,s.rotor=false,false,false,false
+ s.loose180,s.free186,s.clips186=nil,nil,nil
  for i=1,8 do s.plugs[i],s.wires[i]=false,0 end
  if s.seat then for i=1,8 do s.seat[i]=0 end end
 end
 -- Gameplay calibration. Factory 10 degrees is unity, 14 is the best setting.
+-- Later than 10 costs power in tune.lua only. Until 1.9.5 it was charged here too.
 local function sparkScale(d)
  local t=shadetree_efi120 and shadetree_efi120.initial(d) or d.spark.timing
- local timing=t<=14 and 1+(t-10)*.00625 or 1.025-(t-14)*.0175
+ local timing=t<=14 and 1+math.max(0,t-10)*.00625 or 1.025-(t-14)*.0175
  if shadetree_phase260 and d.phase260 then
    local st=shadetree_phase260.state(d)
    timing=timing*.99^st.ticks*.96^(st.tight-st.severe)
@@ -221,6 +269,11 @@ local installation={"mount1","mount2","gearbox","harness","fuel"}
 function M.bell230(s,i)
  return s.bell230 and s.bell230[i] or (s.links.gearbox and 3 or 0)
 end
+-- No housing in the car, nothing for its bolts to hold.
+function M.belled186(d)
+ local c=d.business and d.business.car500
+ return not (type(c)=="table" and c.bell==0)
+end
 function M.nextBell230(s,install)
  for i=1,6 do if M.bell230(s,i)~=(install and 3 or 0) then return i end end
 end
@@ -230,7 +283,7 @@ function M.transferStep(d,install)
  for _,key in ipairs(install and installation or removal) do
   local i=key=="mount1" and 1 or key=="mount2" and 2
   local done
-  if key=="gearbox" then done=not M.nextBell230(s,install)
+  if key=="gearbox" then done=install and not M.belled186(d) or not M.nextBell230(s,install)
   elseif i then done=s.mounts[i]==(install and 3 or 0)
   else
    local links=key=="fuel" and d.links or s.links
@@ -258,6 +311,8 @@ local function validService(d)
    if not integer(i,1,16) or key~="r"..i or type(row)~="table" or type(row.tag)~="string" or #row.tag<1 or #row.tag>40 or type(row.w)~="number" or not (row.w>=0 and row.w<=100) then return false end
   end
  end
+ local cool=shadetree_systems and shadetree_systems.cool550
+ if cool and not cool.validLay183(s) then return false end
  if s.stage~="vehicle" and s.stage~="hoist" and s.stage~="stand" then return false end
  if s.stage~="stand" and s.index~=0 then return false end
  for _,k in ipairs({"coolant","harness","gearbox"}) do if type(s.links[k])~="boolean" then return false end end
@@ -285,7 +340,7 @@ local function validService(d)
  return s.stage=="vehicle" or M.canLift(d)
 end
 local function torqueAction(kind,list,i,delta)
- if delta==0 then return false,"Turn the fastener with U / O" end
+ if delta==0 then return false,"Scroll to turn it" end
  local n=math.min(3,math.max(0,list[i]+delta))
  list[i]=n
  return true,kind.." "..i.."   "..n.."/3"
@@ -301,8 +356,12 @@ function M.serviceAction(d,key,delta)
  if bell or key=="gearbox" and d.bay1000 then
   if s.stage~="vehicle" then return false,"Lower the engine into the bay first" end
   if not bell or delta==0 then return false,"Turn the six bellhousing bolts with a 9/16 in spanner" end
+  if not M.belled186(d) then return false,"The bellhousing is off" end
   local n=M.bell230(s,bell)+delta
   if n<0 or n>3 then return false,"Bellhousing bolt at limit" end
+  if delta>0 and n>1 and shadetree_undercar and shadetree_undercar.trans186 and shadetree_undercar.trans186.gap(d) then
+   return false,"It won't pull up   /   The housing stands off the block"
+  end
   if not s.bell230 then
    local a=M.bell230(s,1)
    s.bell230={a,a,a,a,a,a}
@@ -314,7 +373,7 @@ function M.serviceAction(d,key,delta)
  end
  if connection[key] or key=="fuel" then
    if s.stage~="vehicle" then return false,"Reinstall engine first" end
-   if delta~=0 then return false,"Use K on this connection" end
+   if delta~=0 then return false,"E on this connection" end
    if key=="fuel" then
      local ok,msg=M.connect(d,key)
      if not ok then return false,msg end
@@ -328,24 +387,36 @@ function M.serviceAction(d,key,delta)
  if not i or i>16 then return false,"Unknown service point" end
  if kind=="mount" and i<=2 then
    if s.stage~="vehicle" then return false,"Reinstall engine first" end
+   local off=d.vehicle600 and d.vehicle600.mountOff180
+   if off and off[i==1 and "mountL" or "mountR"] then return false,"Fit the engine mount first" end
    return torqueAction(kind,s.mounts,i,delta)
  elseif kind=="bolt" and i<=8 then
    if not s.covers[i<=4 and 1 or 2] then return false,"Fit cover first" end
    return torqueAction(kind,s.bolts,i,delta)
  elseif kind=="cover" and i<=2 then
-   if delta~=0 then return false,"Use K on the cover" end
+   if delta~=0 then return false,"E on the cover" end
    for j=4*i-3,4*i do
      if s.bolts[j]~=0 then return false,"Loosen all four cover bolts" end
    end
-   if d.top.head[i]==0 then return false,"Install head first" end
+   if d.top.head[i]==0 then return false,"Fit head first" end
+   local cool=shadetree_systems and shadetree_systems.cool550
+   if not s.covers[i] and cool then
+     local ok,why=cool.close183(d,i)
+     if not ok then return false,why end
+   end
    s.covers[i]=not s.covers[i]
+   if s.covers[i] and d.parts and d.parts.empty510 and d.parts.empty510["bench:"..key] then
+     -- A bare lip stays dry until oil pressure builds.
+     d.top.wiped140=d.top.wiped140 or {}
+     d.top.wiped140["Cover"..i]=true
+   end
    return true,"Cover "..i..(s.covers[i] and " fitted" or " stored")
  end
  if s.covers[i<=8 and 1 or 2] then return false,"Remove valve cover first" end
- if (kind=="rocker" or kind=="rod") and d.top.head[i<=8 and 1 or 2]==0 then return false,"Install head first" end
+ if (kind=="rocker" or kind=="rod") and d.top.head[i<=8 and 1 or 2]==0 then return false,"Fit head first" end
  if kind=="rocker" then
-   if not d.top.spring[i] then return false,"Install valve spring first" end
-   if not s.rods[i] then return false,"Install pushrod first" end
+   if not d.top.spring[i] then return false,"Fit valve spring first" end
+   if not s.rods[i] then return false,"Fit pushrod first" end
    if delta~=0 then
      if not s.rockers[i] then return false,"Fit rocker first" end
      return torqueAction(kind,s.torque,i,delta)
@@ -355,10 +426,10 @@ function M.serviceAction(d,key,delta)
    if shadetree_phase260 then shadetree_phase260.reset(d,i) end
    return true,"Rocker "..i..(s.rockers[i] and " seated" or " stored")
  end
- if delta~=0 then return false,"Use K to fit or remove" end
+ if delta~=0 then return false,"E to fit or remove" end
  if kind=="rod" then
    if s.rockers[i] then return false,"Remove rocker first" end
-   if not s.lifters[i] then return false,"Install lifter first" end
+   if not s.lifters[i] then return false,"Fit lifter first" end
    s.rods[i]=not s.rods[i]
    return true,"Pushrod "..i..(s.rods[i] and " fitted" or " stored")
  elseif kind=="lifter" then
@@ -407,6 +478,9 @@ function M.holds118(d)
   if level<hold then hold,inside=level,share end
   run(flow,at)
  end
+ for b=1,2 do
+  if t.gasket and t.gasket[b]==false then open(45,.5,2,b==1 and "deckL" or "deckR") end
+ end
  for _,side in ipairs({-1,1}) do if not seal(d,side) then open(60,.6,1.5,"intake") end end
  local slack,free=0,0
  for i=1,8 do
@@ -421,6 +495,13 @@ function M.holds118(d)
   for i=1,4 do
    local n=shadetree_front1100.level(d,"frontPump"..i)
    if n==0 then open(40,0,.5,"pump") elseif n and n<3 then run(.15,"pump") end
+  end
+ end
+ local stops=d.bay1000 and d.bay1000.stops120
+ if stops and d.systems and d.systems.fitted.thermostat>0 then
+  for i=1,2 do
+   local n=stops["fixthermostat"..i]
+   if n==0 then open(90,0,.6,"thermostat") elseif n and n<3 then run(.16,"thermostat") end
   end
  end
  return hold,inside,rate,where
@@ -439,7 +520,7 @@ local function settle(d)
  end
  if s.dist and t.cam==0 then
    for i=1,8 do s.wires[i]=0 end
-   s.cap,s.rotor,s.dist,s.loose180=false,false,false,nil
+   s.cap,s.rotor,s.dist,s.loose180,s.free186,s.clips186=false,false,false,nil,nil,nil
    if shadetree_phase260 then shadetree_phase260.reset(d) end
  end
  if s.coil and t.head[1]==0 and t.head[2]==0 then s.coil=false end
@@ -495,7 +576,7 @@ function M.valid(d,stored)
   if not stored and shadetree_business and not shadetree_business.valid(d) then return false end
  end
  if type(d)~="table" or d.schema~=9 or not shadetree_bottom.valid(d.bottom) or not shadetree_top.valid(d.top) or not integer(d.delivery,0,11) or not sparkValid(d.spark) or not integer(d.socket,1,3) or
-    (shadetree_front1100 and not shadetree_front1100.valid(d)) or not integer(d.wing,0,3) or not bounded(d.distance,1.1) or d.distance<.4 then return false end
+    d.top.crankgear and not d.bottom.crank or (shadetree_front1100 and not shadetree_front1100.valid(d)) or not integer(d.wing,0,3) or not bounded(d.distance,1.1) or d.distance<.4 then return false end
  for _,key in ipairs({"loc","yaw","floor","owned","bolts"}) do
    if type(d[key])~="table" then return false end
  end
@@ -636,15 +717,20 @@ function M.stray118(d)
  return moved
 end
 function M.fit(d,id,mount,variant)
- if id=="base" and shadetree_turbo130 and shadetree_turbo130.has(d,"turboCool130") then return false,"Remove charge cooler first" end
+ if id=="base" and shadetree_turbo130 and shadetree_turbo130.has(d,"turboCool130") then return false,"The throttle hat covers the air horn" end
  if id=="quad" and shadetree_efi120 and (variant or d.catalog900 and d.catalog900.carb)==11 then
   local ok,msg=shadetree_efi120.canMount(d)
   if not ok then return false,msg end
  end
  local b=d.performance and d.performance.roots
  if b and b.base then
-  if id=="base" then return false,"Use the speed shop scoop on twin carbs" end
-  if M.defs[id] and not b.adapter then return false,"Fit Roots case and adapter first" end
+  if id=="base" then return false,"The blower's carburetors breathe through its scoop" end
+  if M.defs[id] and not b.adapter then return false,b.size==0 and "The manifold has no carb flange   /   The blower goes on first" or "Fit the carb plate first" end
+ end
+ local wet186=shadetree_performance and shadetree_performance.wet186
+ if M.defs[id] and wet186 then
+  local why=wet186.seatCarb(d)
+  if why then return false,why end
  end
  if M.intakes[id] and (d.top.head[1]==0 or d.top.head[2]==0) then return false,"Fit both heads first" end
  if d.loc[id]~=-1 then return false,"Pick up a part first" end
@@ -661,20 +747,29 @@ function M.fit(d,id,mount,variant)
  d.loc[id]=0
  return true
 end
+-- The thermostat housing comes off with the intake. Only its hose is in the way.
+function M.neck142(d)
+ local s=d.bay1000 and d.service and d.service.stage=="vehicle" and shadetree_systems and (d.systems or shadetree_systems.new())
+ if s and s.fitted.thermostat>0 and s.links.upperHose then return "Release the upper radiator hose first" end
+end
 function M.lift(d,id)
  if M.defs[id] and shadetree_metering900 and shadetree_metering900.rebuild065 and shadetree_metering900.rebuild065.fault(d) then return false,'Secure the fuel bowls before lifting the carb' end
- if id=="quad" and shadetree_turbo130 and shadetree_turbo130.has(d,"turboCool130") then return false,"Remove charge cooler first" end
+ if id=="quad" and shadetree_turbo130 and shadetree_turbo130.has(d,"turboCool130") then return false,"The throttle hat is still bolted on top" end
  if id=="dual" and shadetree_street120 and shadetree_street120.rise(d)>0 then return false,"Remove the spacer first" end
+ local wet186=shadetree_performance and shadetree_performance.wet186
+ if id=="dual" and wet186 and wet186.stacked(d) then return false,wet186.stacked(d) end
  if id=="quad" and shadetree_efi120 and shadetree_efi120.replaces(d,"efiHarness") then return false,"Unplug EFI harness first" end
  local b=d.performance and d.performance.roots
  if b and b.base then
   if id=="quad" and b.scoop then return false,"Remove the scoop first" end
-  if id=="dual" then return false,"Remove the blower manifold first" end
-  if id=="quad" and b.second then return false,"Remove the front carb first" end
+  if id=="quad" and b.rail then return false,"The fuel line is still on it" end
+  if id=="dual" and b.size>0 then return false,"The blower is still on it" end
  end
  local _,top=M.top(d)
  if not id or d.loc[id]~=0 then return false,"Part not fitted" end
  if not top and M.intakes[id] then
+   local why=M.neck142(d)
+   if why then return false,why end
    local left=8-railCount(d,0)
    if left>0 then return false,left..(left==1 and " intake bolt still tight" or " intake bolts still tight") end
  elseif not top and M.seals[id] then
@@ -693,6 +788,7 @@ function M.lift(d,id)
  end
  for _,n in pairs(d.loc) do if n==-1 then return false,"Free your hands first" end end
  d.loc[id]=-1
+ if id=="dual" and shadetree_performance and shadetree_performance.blower186 then shadetree_performance.blower186.sync(d) end
  return true
 end
 function M.turn(d,i,delta,size)
@@ -736,16 +832,23 @@ local function coreFault(d,bench,inspect806)
  return shadetree_bottom.fault(d.bottom) or serviceFault(d.service,bench,inspect806) or shadetree_top.fault(d.top,not bench)
    or (shadetree_front1100 and shadetree_front1100.fault(d,not bench))
    or (shadetree_efi120 and shadetree_efi120.fault(d))
-   or (shadetree_turbo130 and shadetree_turbo130.fault(d))
    or (shadetree_parts120 and shadetree_parts120.fault(d,not bench))
    or (shadetree_accessories and shadetree_accessories.fault(d,not bench))
    or (shadetree_performance and shadetree_performance.fault(d))
    or (shadetree_engineering and shadetree_engineering.report(d).issue)
 end
+-- The starter can still spin a complete engine with an open deck.
+function M.lowCompression142(d)
+ local t=d.top
+ for b=1,2 do
+  if t.head[b]>0 and not t.gasket[b] then return "Uneven compression   /   No fire" end
+ end
+end
 function M.testFault(d,allowOpenCovers)
  local why=shadetree_metering900 and shadetree_metering900.fault(d) or coreFault(d,true,allowOpenCovers)
  if why then return why end
  if not M.manifold(d) then return "Fit intake manifold" end
+ if d.bay1000 and d.systems and d.systems.fitted.thermostat==0 then return "Fit the thermostat housing" end
  if not M.installed(d) then return "Fit carburetor first" end
  local dead,reason=M.sparkStatus(d)
  if dead>=4 then return "Turns over   /   No fire" end
@@ -755,6 +858,7 @@ function M.testFault(d,allowOpenCovers)
   if M.effect(d)>0 or railCount(d,3)<8 then return "Tighten carb and manifold before sweep" end
   if not seal(d,-1) or not seal(d,1) then return "Fit both intake gaskets before sweep" end
  end
+ return M.lowCompression142(d)
 end
 function M.fault(d,inspect806)
  local fault=(shadetree_catalog900 and shadetree_catalog900.fault(d)) or (shadetree_metering900 and shadetree_metering900.fault(d)) or coreFault(d,false,inspect806) or (shadetree_systems and shadetree_systems.fault(d))
@@ -763,6 +867,8 @@ function M.fault(d,inspect806)
  if not M.installed(d) then return -1,false,"Carb missing" end
  local l=d.links
  if not l.fuel then return -1,not l.throttle,"No fuel supply" end
+ local compression=M.lowCompression142(d)
+ if compression then return -1,not l.throttle,compression end
  local dead,why=M.sparkStatus(d)
  if dead>0 then return dead>=4 and -1 or 10+dead,not l.throttle,why end
  local loose=M.effect(d)
@@ -779,6 +885,9 @@ function M.fault(d,inspect806)
  if bolts>0 then return math.min(5,leaks),not l.throttle,"Loose intake bolts: "..bolts end
  if not l.vacuum then return leaks,not l.throttle,"Vacuum leak" end
  if not l.throttle then return loose,true,"Linkage off / idle only" end
+ local blower=shadetree_performance and shadetree_performance.blower186 and shadetree_performance.blower186.rough(d) or 0
+ if shadetree_performance and shadetree_performance.wet186 then blower=blower+shadetree_performance.wet186.rough(d) end
+ if blower>0 then return math.min(5,loose+blower),false,"Vacuum leak" end
  if loose>0 then return loose,false,"Loose nuts: "..loose end
  return 0,false
 end
@@ -789,7 +898,7 @@ function M.effect(d)
  for _,t in ipairs(d.bolts) do if t<3 then loose=loose+1 end end
  local item=d.owned[id]
  local factor=(shadetree_efi120 and shadetree_efi120.installed(d) and 1 or ({.87,1,.93})[item.jet])*(.70+.003*item.condition)
- return loose,M.defs[id].profile,factor*sparkScale(d)
+ return loose,M.defs[id].profile,factor*sparkScale(d)*engine186.power(d)
 end
 function M.describe(d,id)
  local item=d.owned[id]

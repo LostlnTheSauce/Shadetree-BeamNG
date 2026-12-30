@@ -2,6 +2,7 @@
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 l=LuaRuntime()
+l.execute('package.path="mod/lua/common/?.lua;"..package.path')
 l.execute("""
 saved={}
 nodes={}
@@ -119,6 +120,7 @@ for k=1,10 do
  G.onUpdate(.2,.2);assert(not G.status())
 end
 assert(written==10 and #G.history()==8 and G.history()[8].peakHP==103)
+assert(G.history()[1].gear150==1 and not G.history()[1].final150)
 assert(G.toggle())
 G.reading(17,11,0)
 assert(G.status().message:find("No drum speed") and written==10)
@@ -152,6 +154,26 @@ assert(G.status().message:find("Low oil"))
 stock.bottom.oil=5;stock.bottom.coolant=100
 G.reading(17,16,1,2010,50,165,33,1,2,1)
 assert(not G.status().message:find("Low"))
+shadetree_chassis={driveline=function(d)assert(d==stock);return {final=4.1} end}
+G.gears(17,16,2.67,1.84,1.33,1)
+for i=1,20 do G.reading(17,16,1,2000+i*100,130,240,50+i,1,2,1) end
+G.reading(17,16,1,1000,0,0,8,0,0,0)
+G.reading(17,16,0)
+assert(G.history()[1].gear150==2 and G.history()[1].final150==4.1)
+assert(G.toggle() and G.toggle())
+for gear=1,2 do
+ for i=1,20 do G.reading(17,17,1,2000+i*100,130,240,50+i,1,gear,1) end
+end
+G.reading(17,17,0)
+assert(G.history()[1].gear150==0)
 print("PASS pose gating, cross-vehicle filtering, clutch transient rejection, lift, history rotation")
+""")
+l.globals().lab=l.execute(Path('mod/lua/ge/extensions/shadetree/lab130.lua').read_text())
+l.execute("""
+shadetree_dyno.pull=function() end
+shadetree_rollers=G
+local a=lab.view({}).wheel
+assert(a[2].gear150==2 and a[2].ratio150==1.84 and a[2].final150==4.1 and a[1].gear150==0)
+print("PASS pull gear, native final drive, neutral release and multi-gear overlay")
 """)
 

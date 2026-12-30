@@ -2,7 +2,8 @@
 -- of each SKU and at most one sealed exchange unit. Condition follows the
 -- original case between mount, rack and bench, exactly like autoWear160.
 local A={}
-local names={joint="U-joint pair",pan="Automatic pan",filter="ATF filter",pump="Front pump",clutch="Clutch drum",valve="Valve body",fluid="ATF refill"}
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
+local names={joint="U-joint pair",pan="Automatic pan",filter="ATF filter",pump="Front pump",clutch="Clutch drum",valve="Valve body",fluid="ATF refill",gear="Gear oil",gasket="Differential cover gasket"}
 local sale={
  {"filter",26,"Automatic transmission filter","Pull the pickup filter off its seal under the pan. All Barstow automatics."},
  {"fluid",34,"ATF service refill","One complete pan refill. Aim at the red fill cap after closing the drain and securing the pan."},
@@ -10,31 +11,42 @@ local sale={
  {"pan",54,"Automatic transmission pan","Includes the gasket, drain plug and captive hardware. Aim at the sump rail."},
  {"valve",155,"Automatic valve body","The hydraulic control assembly sits behind the ATF filter. Retains the transmission's original calibration."},
  {"pump",138,"Automatic front pump","On the bench. Remove the valve body first, then work from the round converter end."},
- {"joint",48,"Driveshaft U-joint pair","Remove the driveshaft. Set it on a clear surface and aim the kit at each yoke. Remove the retaining rings, wind the press in and release it, then seat the rings. A snapped tube needs a whole shaft."}
+ {"joint",48,"Driveshaft U-joint pair","Remove the driveshaft. Set it on a clear surface and aim the kit at each yoke. Remove the retaining rings, wind the press in and release it, then seat the rings. A snapped tube needs a whole shaft."},
+ {"gear",14,"Gear oil, 90 weight","One rear axle fill. Take the plug out of the side of the housing and pour until the oil stands at the hole."},
+ {"gasket",9,"Differential cover gasket","One paper gasket for the rear cover. The old one tears when the cover comes off. Goes on the bare housing before the cover."}
 }
 local function mesh(k,w)
  if k=="joint" then return "u5jointKit068" end
+ if k=="gear" or k=="gasket" then
+  return k=="gear" and "gearOil186" or "coverGasket186"
+ end
  local dirty=(w or 0)>=60
  return "at060"..({pan=dirty and "Sludge" or "Pan",valve="Valve",pump="Pump",filter=dirty and "Clog" or "Filter",
     clutch=dirty and "Burnt" or "Pack",fluid="ATF"})[k]
 end
+-- Only the look. The saved model name stays one of the above.
+local function look180(k,w)
+ local base=k=="clutch" and "at060Pack" or k=="filter" and "at060Filter"
+ return base and cond180.pick(base,w,mesh(k,w)) or mesh(k,w)
+end
+function A.look180(o) return look180(o.at060,o.wear060) end
 function A.catalog(items)
  for i,r in ipairs(sale) do
-  items[#items+1]={k=r[1]=="joint" and "shaft" or "autoService",id=i,sku="autoService"..i,name=r[3],price=r[2],tip=r[4],mesh=mesh(r[1])}
+  items[#items+1]={k=(r[1]=="joint" or r[1]=="gear" or r[1]=="gasket") and "shaft" or "autoService",id=i,sku="autoService"..i,name=r[3],price=r[2],tip=r[4],mesh=mesh(r[1])}
  end
 end
 function A.row(p)
- return {name=p.name,slot501=p.k,spec=p.k=="shaft" and "Driveshaft service   /   All three shafts" or "Automatic service   /   3 or 4 speed",action="Order",price=p.price,tip=p.tip,mesh=p.mesh}
+ return {name=p.name,slot501=p.k,spec=p.id>7 and "Rear axle service" or p.k=="shaft" and "Driveshaft service   /   All three shafts" or "Automatic service   /   3 or 4 speed",action="Order",price=p.price,tip=p.tip,mesh=p.mesh}
 end
 local function item(k,w)
  local v=shadetree_bay1000.item120(mesh(k,w),names[k])
  v.at060,v.wear060=k,w or 0
- if k=="fluid" then v.material="plastic" end
+ if k=="fluid" or k=="gear" then v.material="plastic" end
  return v
 end
 local function percent(v) return type(v)=="number" and v>=0 and v<=100 end
 function A.validItem(v)
- return v.at060==nil or names[v.at060]~=nil and percent(v.wear060) and v.model==mesh(v.at060,v.wear060)
+ return v.at060==nil or names[v.at060]~=nil and percent(v.wear060) and (v.at060=="gear" or v.at060=="gasket" or v.model==mesh(v.at060,v.wear060))
 end
 function A.order(d,p)
  if not d.bay1000 or not shadetree_delivery170 or not shadetree_bay1000 then return false,"Open the workshop first" end
@@ -42,9 +54,9 @@ function A.order(d,p)
  if b.economy and b.cash<p.price then return false,"Not enough cash" end
  local o=shadetree_delivery170.ship(d,item(sale[p.id][1]))
  if b.economy then b.cash=b.cash-p.price end
- table.insert(b.journal,1,{name=p.name,spec=b.economy and "-"..p.price.." USD" or "Sandbox",tip="ST-"..o.id.."   /   "..(p.k=="shaft" and "Driveshaft" or "Automatic").." service"})
+ table.insert(b.journal,1,{name=p.name,spec=b.economy and "-"..p.price.." USD" or "Sandbox",tip="ST-"..o.id.."   /   "..(p.id>7 and "Rear axle" or p.k=="shaft" and "Driveshaft" or "Automatic").." service"})
  if #b.journal>40 then table.remove(b.journal) end
- return true,"ST-"..o.id.."   /   Check Deliveries for arrival or switch to pickup"
+ return true,"ST-"..o.id.."   /   See Coming to you on the laptop"
 end
 local function code(n) return "gearbox"..n end
 local function fitted(c,n) return c.gearbox==n end
@@ -169,6 +181,11 @@ function A.spec(key)
  local n,k,j=decode(key)
  if j then return {size=sizes[k],torque=torque[k],label=k=="drain" and "ATF drain plug" or names[k].." bolt "..j} end
 end
+function A.title(key)
+ local _,k,j=decode(key)
+ local name=k and (j and A.spec(key).label or names[k] or "ATF drain plug")
+ return name and name:sub(1,1):upper()..name:sub(2)
+end
 local function progress(h,k,j) return tonumber(h[k]:sub(j,j)) end
 local function count(h,k)
  local _,n=h[k]:gsub("3","")
@@ -227,6 +244,12 @@ local function accessible(S,c,n,k)
  if S.lifting then return "Wait for the lift" end
  if not fitted(c,n) then
   if not c.core090 and not atBench(S,n) then return "Lay the transmission down" end
+  if (k=="pump" or k=="clutch") and c.core090 and c.core090.conv186 then return "The converter sits in front of the pump" end
+  if (k=="pump" or k=="clutch") and not c.core090 then
+   for _,o in pairs(S.data.bay1000.items) do
+    if o.drive240==code(n) and o.conv186 then return "The converter sits in front of the pump" end
+   end
+  end
  elseif not S.under or not shadetree_undercar.supported060(S.under) then return "Raise the car to reach the automatic" 
  elseif S.under.transJack then return "Roll the transmission jack clear of the pan"
  elseif k=="pump" or k=="clutch" or k=="valve" then return "Set the transmission down to work on the internals" end
@@ -315,7 +338,7 @@ local function draw(c,n,h,origin,rot,put,t,bench)
   aim(k..j,pos+a*.013)
  end
  place("case","at060Case"..n,origin)
- if h.clutch then place("clutch",mesh("clutch",wear(c,n)),at(0,.157,0),nose) end
+ if h.clutch then place("clutch",look180("clutch",wear(c,n)),at(0,.157,0),nose) end
  if h.pump then
   place("pump",mesh("pump"),at(0,.302,0),nose)
   if bench then
@@ -338,7 +361,7 @@ local function draw(c,n,h,origin,rot,put,t,bench)
   end
  elseif tight(h,"pump") then aim("valve",at(0,.077,-.123)) end
  if h.filter then
-  place("filter",mesh("filter",h.filter),at(0,.077,-.15))
+  place("filter",look180("filter",h.filter),at(0,.077,-.15))
   if not h.pan then aim("filter",at(0,.077,-.167));aim("pan",at(-.106,.049,-.128)) end
  end
  if h.pan then
@@ -366,12 +389,13 @@ function A.loose(S,id,o,p,q,show)
   local angle=o.yaw or 0
   local axis=high*math.cos(angle)+right*math.sin(angle)
   local front=(o.at060=="filter") and f or f*(-1)
-  local dist=({joint=.32,pan=.54,fluid=.48,clutch=.36,pump=.36,filter=.32,valve=.44})[o.at060]
+  local dist=({joint=.32,pan=.54,fluid=.48,clutch=.36,pump=.36,filter=.32,valve=.44,gear=.48,gasket=.5})[o.at060]
   local at=core_camera.getPosition()+f*dist
   local rot=quatFromDir(axis,front)
-  if o.at060=="fluid" then rot=quatFromDir(f,axis) end
+  if o.at060=="fluid" or o.at060=="gear" then rot=quatFromDir(f,axis) end
   local g=shadetree_bounds1000[o.model]
-  show("part"..id.."_"..o.model,o.model,at-rot*vec3(0,0,g.z+g.h*.5),rot)
+  local m=A.look180(o)
+  show("part"..id.."_"..m,m,at-rot*vec3(0,0,g.z+g.h*.5),rot)
   return true
  end
  local n=o.drive240 and tonumber((o.coreSku090 or o.drive240):match("^gearbox([4-6])$"))
@@ -385,7 +409,8 @@ function A.loose(S,id,o,p,q,show)
  local forward=quatFromEuler(0,0,o.yaw or 0)*S.rot*vec3(0,1,0)
  if o.across240 then forward=quatFromEuler(0,0,o.yaw or 0)*S.rot*vec3(1,0,0) end
  local rot=quatFromDir(forward,vec3(0,0,-1))
- local centre=held and p or S.centre+S.rot*vec3(o.x,o.y,o.z+.119)
+ local centre=held and p or S.centre+S.rot*vec3(o.x,o.y,o.z+.119+(o.bell186 and .075 or 0))
+ if not held then S.atPose186=S.atPose186 or {};S.atPose186[id]={centre,rot} end
  local function place(k,m,x,r) show("svc"..id..k..m,m,x,r) end
  if not held then
   if not S.atBench060 then S.atBench060,S.atNose060={},{} end
@@ -410,13 +435,8 @@ local function shortLabel(S,c,key)
   local level=progress(h,k,j)
   local tools=shadetree_tools1000
   if not tools then return "Tab   Choose a wrench" end
-  local fit,advice=tools.feedback111(S,"under",key,level)
-  S.contact111=fit
   if S.inspect105 then return tools.inspect("under",key) end
-  local spec=A.spec(key)
-  local action=level==0 and "Scroll up   Tighten" or level==3 and "Scroll down   Loosen" or "Scroll to turn"
-  local caption=spec.label.."   /   "..level.."/3   /   "
-  return caption..(readiness(h,k,false) or advice or action)
+  return tools.line194(S,"under",key,level,{name=A.title(key),why=readiness(h,k,false)})
  end
  if k=="fluid" then return readiness(h,k,false) end
  if not h[k] then return "E with "..names[k].." to fit" end
@@ -467,6 +487,13 @@ function A.seat(S,eye,f,o)
   local key=shadetree_service.aim(S,eye,f,near,.103)
   return key,key and near[key]
  end
+ local rear=shadetree_undercar and shadetree_undercar.drive186
+ if rear and rear.seats[o.at060] then
+  local seat=rear.seats[o.at060]
+  local p=S.under and S.underTargets and S.underTargets[seat]
+  if p and shadetree_service.aim(S,eye,f,{[seat]=p},.09) then return seat,p end
+  return
+ end
  local key,pos=aim(S,eye,f,S.atBench060,o.at060)
  if key then return key,pos end
  if S.under then return aim(S,eye,f,S.underTargets,o.at060) end
@@ -500,13 +527,18 @@ function A.bay(S,eye,f,cmd,delta)
   local ok,msg=bench.bay(S,eye,f,o,cmd,delta)
   if ok~=nil then return ok,msg end
  end
+ local rear=shadetree_undercar and shadetree_undercar.drive186
+ if rear then
+  local ok,msg=rear.bay(S,eye,f,o,cmd,delta)
+  if ok~=nil then return ok,msg end
+ end
  if o and not o.at060 then return end
  local c=S.data.business and S.data.business.car500
  if not c then return end
  local hint=not cmd
  if o then
   if S.inspect105 then
-   if hint then return o.label,"Wheel   Turn   /   Release Alt I to fit" end
+   if hint then return o.label,"Scroll   Turn   /   Release Alt I to fit" end
    if cmd=="use" then return false,"Release Alt I to fit or place" end
    return
   end
@@ -517,7 +549,7 @@ function A.bay(S,eye,f,cmd,delta)
    local shaft=id and S.data.bay1000.items[id]
    local sku=shaft and (shaft.coreSku090 or shaft.drive240)
    if shaft and shaft.coreSku090 then
-    if shaft.broken090 then return false,"Shaft fractured" end
+    if shaft.broken090 then return false,"This tube cannot take new joints" end
     c=subject(c,shaft)
    end
    if not (sku and c.owned[sku] and sku:match("^shaft[123]$")) then
@@ -525,14 +557,14 @@ function A.bay(S,eye,f,cmd,delta)
     return
    end
    if not hint and cmd~="use" and cmd~="scroll" and cmd~="wheelFallback" then return end
-   local ready=c.shaft~=tonumber(sku:sub(-1)) and not c.spare[sku] and (c.used[sku] or 0)>0
+   local ready=c.shaft~=tonumber(sku:sub(-1)) and not c.spare[sku]
    local work=shaft.joints080 or {}
    local endKey=which=="1" and "front" or "rear"
    local n=work[endKey] or 0
    local other=which=="1" and "rear" or "front"
    local steps={"E   Remove rings and line up clamp","Scroll up   Press old cups out","E   Center new cross and cups",
-    "Scroll up   Seat caps in yoke","Scroll down   Release clamp","E   Seat retaining rings","Done   /   Move to the other yoke"}
-   local text=ready and steps[n+1] or "No wear on this shaft"
+    "Scroll up   Seat caps in yoke","Scroll down   Release clamp","E   Fit retaining rings","Done   /   Move to the other yoke"}
+   local text=ready and steps[n+1] or "These joints stay in"
    if hint then return (which=="1" and "Front yoke" or "Rear yoke"),text end
    if not ready or not A.validItem(o) or n==6 then return false,text end
    if n==0 and work[other] and work[other]<6 then return false,"Finish the clamped joint first" end
@@ -547,12 +579,11 @@ function A.bay(S,eye,f,cmd,delta)
    if work.front~=6 or work.rear~=6 then return true,steps[n+2] end
    if shaft.coreSku090 then
     shaft.coreWear090=0
-    shaft.label=shaft.label:gsub(" / %d+%% wear$"," / 0%% wear")
    else c.used[sku]=0 end
    shaft.joints080=nil
    S.data.bay1000.items[S.grip10]=nil
    S.grip10=nil
-   return true,"U-joints replaced   /   Refit and check play"
+   return true,"U-joints replaced   /   Fit and check play"
   end
   if not hint and (cmd~="use" or delta~=0) then return end
   if key then
@@ -565,7 +596,7 @@ function A.bay(S,eye,f,cmd,delta)
     if debugDrawer and debugDrawer.drawSphere and ColorF then
      debugDrawer:drawSphere(pos,.012,why and ColorF(1,.5,.1,.95) or ColorF(.12,1,.4,.95))
     end
-    return o.label,why or (k=="fluid" and "E   Refill transmission" or "E   Seat on transmission")
+    return o.label,why or (k=="fluid" and "E   Refill transmission" or "E   Fit on transmission")
    end
    return A.use(S,c,key,0,o)
   end
@@ -575,7 +606,7 @@ function A.bay(S,eye,f,cmd,delta)
   end
   return
  end
- if S.under then return end
+ if S.under and shadetree_direct1000.tied192(S) then return end
  local key=aim(S,eye,f,S.atBench060)
  if not key then return end
  if hint then return "Automatic",shortLabel(S,c,key) end

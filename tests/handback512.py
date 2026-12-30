@@ -13,7 +13,7 @@ persist=function(d)
  saved=reload_save(d)
  return true
 end
-vehicle=function() return {} end
+vehicle=function() return {getVelocity=function() return vec3(0,0,0) end} end
 position=function() end
 sync=function() end
 note=function() end
@@ -78,7 +78,7 @@ local function tab()
  return s
 end
 local function open()
- assert(W.computer("open"))
+ assert(W.computer("open") and W.computer("page184","work"))
  return W.scene().computer.work511.engine
 end
 local original
@@ -151,11 +151,12 @@ local function settle(who,route,includeExtra)
   assert(open().ready)
   assert(W.computer("app",4))
   local a=s.computer
-  assert(a.rows[a.i].action=="Deliver")
+  local found
   for _,r in ipairs(a.rows) do
+   found=found or r.action=="Deliver"
    assert(r.action~="Return unrepaired" and r.action~="Bays full",r.action)
   end
-  assert(W.computer("app",0))
+  assert(found)
  end
  W.computer("deliver512",serial+1)
  assert(W.scene()==s)
@@ -163,7 +164,7 @@ local function settle(who,route,includeExtra)
  assert(open().ready)
  assert(W.computer("deliver512",serial))
  s=W.scene()
- assert(not s.primary1000 and s.computer.app==0 and s.computer.message and s.computer.message:find("Delivered"))
+ assert(not s.primary1000 and s.computer.page184=="work" and s.computer.message and s.computer.message:find("Delivered"))
  assert(not s.computer.work511.engine)
  paid(s.data,due)
  W.computer("deliver512",serial)
@@ -179,9 +180,9 @@ local function settle(who,route,includeExtra)
  for i,o in ipairs(s.computer.work511.offers) do
   if o.app==4 then slot=i; break end
  end
- assert(slot and W.computer("offer511",slot))
- assert(s.computer.rows[s.computer.i].action=="Accept job")
- assert(W.computer("use"))
+ local o=s.computer.work511.offers[slot]
+ assert(o and s.computer.sections184[4][o.row].action=="Accept job")
+ assert(W.computer("row184",{s.computer.version184,4,o.row}))
  s=W.scene()
  assert(s.primary1000 and s.data.serial~=serial)
  local current=s.data.serial
@@ -206,13 +207,13 @@ W.computer("return512",serial+1)
 assert(W.scene()==s and s.primary1000)
 assert(W.computer("return512",serial))
 s=W.scene()
-assert(not s.primary1000 and s.computer.app==0 and s.computer.workView512)
+assert(not s.primary1000 and s.computer.page184=="work")
 assert(s.computer.work511.engine.serial==serial and not s.computer.work511.engine.ready)
 sameJob(s.data,serial)
 assert(W.computer("app",4))
 local rows=s.computer.rows
-assert(rows[s.computer.i].action=="Work on engine")
-assert(W.computer("use"))
+local at;for i,r in ipairs(rows) do if r.action=="Work on engine" then at=i end end
+assert(at and W.computer("row184",{s.computer.version184,4,at}))
 s=W.scene()
 assert(s.primary1000 and s.data.serial==serial)
 sameJob(s.primary1000,serial)
@@ -230,8 +231,8 @@ for _,legacy in ipairs({false,true}) do
  if legacy then assert(W.computer("app",4)) end
  local function deliver()
   if legacy then
-   assert(s.computer.rows[s.computer.i].action=="Deliver")
-   W.computer("use")
+   local at;for i,r in ipairs(s.computer.sections184[4]) do if r.action=="Deliver" then at=i end end
+   assert(at);W.computer("row184",{s.computer.version184,4,at})
   else
    W.computer("deliver512",serial)
   end
@@ -249,8 +250,7 @@ for _,legacy in ipairs({false,true}) do
  deliver()
  paid(s.data,jr.quote)
  if legacy then
-  assert(s.computer.rows[s.computer.i].action=="Refresh")
-  W.computer("use")
+  for _,r in ipairs(s.computer.sections184[4]) do assert(r.action~="Deliver") end
   assert(W.scene()==s)
   paid(s.data,jr.quote)
  end

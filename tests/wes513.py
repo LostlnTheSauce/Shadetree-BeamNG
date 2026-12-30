@@ -47,6 +47,6 @@ expect("silver cup")
 x.service.lifters[3]=false
 expect("Alt I")
 x.business.mode=2
-expect("Search Parts store")
+expect("Look under Parts")
 print("PASS Apprentice guide changes with measurement, rocker, pushrod, intake and loose lifter; expert mode stays unassisted")
 """)

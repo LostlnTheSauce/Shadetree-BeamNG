@@ -142,7 +142,7 @@ local MAIL={
   "Check the oil and coolant, and listen once it fires. One side never sounded right to me. Marv"}},
  {key="hector",only=9,from="Hector Ruiz, MotorMart regular",subject="Buying your first project",lines={
   "Saw the shop truck out front. Looking for a project?",
-  "Visit a local seller through Trips. Pull the dipstick. Try the key by the windshield. Ask to see any loose parts in the trunk.",
+  "Visit a local seller. The laptop sets the GPS. Pull the dipstick. Try the key by the windshield. Ask to see any loose parts in the trunk.",
   "Talk price at a side mirror. If it won't run, take your trailer along or set aside $185 for the flatbed.",
   "Keep a cushion for parts. A cheap car with no money left over just sits. Hector"}},
  {key="earl",from="Earl's Parts & Machine",subject="Counter account",lines={

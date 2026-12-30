@@ -1,6 +1,7 @@
 -- The actual blue stand rolls anywhere on the shop floor. Things you can see
 -- stop it. The crane only matters when it lifts. Save a parked pose only.
 local M={}
+local aim=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 local W,L=.45,.61
 -- Trolley and bridge travel, as limits for the stand centre underneath.
 local CRANE={-.48,4.12,.54,4.97}
@@ -138,22 +139,65 @@ local function wall(S,x,y)
 end
 local function pendant(x,y) return math.max(0,.56-math.sqrt((x-2.73)^2+(y-3.89)^2)) end
 
+-- Frame, post and head of the stand, from its floor centre. An empty stand is
+-- taken anywhere on these, a loaded one only at its casters and front post.
+local frame={
+ {.29,-.52,.05,.39,.54,.23},{-.39,-.52,.05,-.29,.54,.23},{-.31,-.48,.12,.31,-.36,.23},
+ {-.07,-.50,.21,.07,-.37,1.0},{-.31,-.47,.2,.31,-.38,.42},{-.2,-.62,.68,.2,-.31,.97},{-.27,-.66,.81,.27,-.60,.87},
+}
+local function onFrame(o,f)
+ local best
+ for _,b in ipairs(frame) do
+  local near,far=0,2.15
+  for i,k in ipairs({"x","y","z"}) do
+   local p,d=o[k],f[k]
+   if math.abs(d)<1e-7 then if p<b[i] or p>b[i+3] then far=-1 end
+   else
+    local u,v=(b[i]-p)/d,(b[i+3]-p)/d
+    near,far=math.max(near,math.min(u,v)),math.min(far,math.max(u,v))
+   end
+  end
+  if near<=far and near>.05 then best=math.min(best or near,near) end
+ end
+ return best
+end
+-- Another engine of this garage can wait on the stand while the car is open.
+local function occupied(S)
+ local W,K=shadetree_workshop,shadetree_stand1000
+ local n=W and W.onStand120 and K and K.selected and K.selected(S.data)
+ return n and W.onStand120(n) and true or false
+end
 local function ready(S)
  local d=S.data.service
  if S.transfer then return (S.transfer.stage=="stand" or S.transfer.stage=="hoist") and d.index==0 end
  -- Engine in the car: the empty stand can still be fetched from a far corner.
- return d.stage=="vehicle"
+ return d.stage=="vehicle" and not occupied(S)
 end
-function M.handle(S,eye,f)
+-- A raised car keeps under-car work open. Walking about with free hands, the
+-- stand can still be moved, with or without an engine on it.
+local function raised(S)
+ local u=S.under
+ return u and (u.hand or u.machine or S.posture155 and S.posture155.roll)
+end
+-- other() tells whether something else is under the crosshair. It wins over the
+-- broad frame, never over a caster.
+function M.handle(S,eye,f,other)
  if not S or not S.loft130 or not S.rear1000 or not S.centre or not S.data.business or S.hoist140 or S.cellOrigin or S.lifting
  or S.hand or S.carry or S.grip10 or S.bare10 and S.grip805 or S.tripod070 or S.crank060 or S.live062 or S.test806 or S.basin070
- or S.computer or S.tools or S.orbit or S.spray or S.measure or S.under or S.coach or S.bench900 or S.maintenance or S.diagnosis
+ or S.computer or S.tools or S.orbit or S.spray or S.measure or raised(S) or S.coach or S.bench900 or S.maintenance or S.diagnosis
  or S.fluids1000 and S.fluids1000.held or not ready(S) then return false end
  local x,y=M.coords(S)
  for _,v in ipairs({{0,-.435,.49},{0,-.435,.34},{.34,-.44,.122},{-.34,-.44,.122},{.34,.44,.122},{-.34,.44,.122}}) do
   local ray=S.centre+S.rot*vec3(x+v[1],y+v[2],v[3])-eye
   local t=ray:dot(f)
-  if t>.05 and t<2.15 and (ray-f*t):length()<.108 then return true end
+  if t>.05 and t<2.15 and (ray-f*t):length()<.055
+     and (not castRayStatic or t<castRayStatic(eye,f,3)+.035)
+     and not (S.data.service.stage=="stand" and aim.engineBetween(S,eye,f,t)) then return true end
+ end
+ if S.data.service.stage=="vehicle" then
+  local back=S.rot:inversed()
+  local t=onFrame(back*(eye-S.centre)-vec3(x,y,0),back*f)
+  if t and (not castRayStatic or t<castRayStatic(eye,f,3)+.05) and not (other and other()) then return true end
  end
  return false
 end
@@ -161,8 +205,8 @@ end
 function M.live(S)
  return S~=nil and S.roll070~=nil and not S.hoist140 and ready(S)
 end
-function M.begin(S,eye,f)
- if not M.handle(S,eye,f) then return end
+function M.begin(S,eye,f,other)
+ if not M.handle(S,eye,f,other) then return end
  local x,y=M.coords(S)
  local o=S.rot:inversed()*(eye-S.centre)
  S.roll070={x=x,y=y,dx=x-o.x,dy=y-o.y,near=obstacles(S),wall=wall(S,x,y)}

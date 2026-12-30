@@ -3,7 +3,7 @@ from pathlib import Path
 source=Path("tests/wheels2302.py").read_text(encoding="utf8")
 exec(source[:source.index('vm.execute("""\nlocal A,B,D,C,U,R=')])
 vm.execute('package.preload.ffi=function() return false end; package.path="mod/lua/common/?.lua;"..package.path')
-vm.execute(Path('beamng/lua/common/mathlib.lua').read_text(encoding='utf8'))
+vm.execute(Path('C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive/lua/common/mathlib.lua').read_text(encoding='utf8'))
 root=Path("mod/lua/ge/extensions/shadetree")
 for module in ['bay1000','coach600']:
  vm.globals()['shadetree_'+module]=vm.execute((root/(module+'.lua')).read_text(encoding='utf8'))
@@ -83,7 +83,8 @@ local function verify(i)
  wheel.wheel2302=i<=2 and "front1" or "rear1"
  B.capture360(S,wheel,i,1)
  local s=assert(wheel.cage360)
- assert(s.corner==i and #s.nodes==8 and #s.flex==3 and W.valid(wheel))
+ assert(s.corner==i and #s.nodes==8 and #s.flex==2 and W.valid(wheel))
+ for _,f in ipairs(s.flex) do assert(f.mesh~=cap,"loose rim duplicated removed hubcap") end
  assert(math.abs((s.nodes[7][4]-s.nodes[1][4])-(s.nodes[7][1]-s.nodes[1][1])+.02)<.00001)
  assert(B.valid(reload_save(d)))
  local name=s.flex[1].mesh

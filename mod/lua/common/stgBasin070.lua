@@ -55,6 +55,32 @@ local function blend(a,x,old,new)
  local water=(x.k and new or old)/n
  return {w=math.min(1,oil.w+(1-oil.w)*water),m=oil.m,s=oil.s,a=oil.a}
 end
+-- 1.8.3: puddles that run into each other are one puddle.
+local function same(a,b)
+ return type(a.sample)=="table" and type(b.sample)=="table" and (a.sample.k~=nil)==(b.sample.k~=nil)
+end
+local function touching(a,b)
+ local r=.19*(size(amount(a))+size(amount(b)))
+ return (a.x-b.x)^2+(a.y-b.y)^2<r*r
+end
+local function absorb(v,o)
+ local a,b=amount(v),amount(o)
+ if type(v.sample)=="table" and type(o.sample)=="table" then v.sample=blend(v.sample,o.sample,a,b) end
+ v.q095,v.left080=math.min(most,a+b),nil
+ v.wide095=math.max(num(v.wide095) and v.wide095 or 0,num(o.wide095) and o.wide095 or 0,size(v.q095))
+ local s,t=tonumber(v.soak095) or 0,tonumber(o.soak095) or 0
+ if s>0 or t>0 then v.soak095=math.max(s,t) end
+end
+-- v takes in every loose puddle it touches. One still being poured stays put.
+local function gather(spills,v,any,busy)
+ local i=1
+ while i<=#spills do
+  local o=spills[i]
+  if o~=v and o~=busy and valid(o) and not num(o.pad) and (any or same(v,o)) and touching(v,o) then
+   absorb(v,o);table.remove(spills,i);i=1
+  else i=i+1 end
+ end
+end
 -- Fluid wiped up promptly leaves bare concrete. Fluid left to soak marks it.
 local function mark(st,v,least)
  local oil=type(v.sample)~="table" or v.sample.k==nil
@@ -86,7 +112,10 @@ function M.shown095(S)
  return S.loft130 and S.centre and S.rot and S.data and shop(S)~=nil
 end
 function M.active(S)
- return S.loft130 and S.ready1000 and S.centre and S.rot and S.maintenanceTargets and S.maintenanceTargets.drain
+ -- Rolling suspends the full bay picker, but the same physical basin
+ -- must still catch (or miss) fluid from the two low outlets.
+ local rolling=S.under and S.posture155 and S.posture155.roll and S.rear1000
+ return S.loft130 and (S.ready1000 or rolling) and S.centre and S.rot and S.maintenanceTargets and S.maintenanceTargets.drain
   and shadetree_dipstick130 and shop(S)~=nil
 end
 local function aim(S,eye,f)
@@ -103,9 +132,9 @@ local function under(base,tip)
  local x,y=base.x-tip.x,base.y-tip.y
  return x*x+y*y<=.184*.184
 end
-function M.catches(S,k)
+function M.catches(S,k,tip)
  local t=S.maintenanceTargets
- return under(S.basinBase070,t[k])
+ return under(S.basinBase070,tip or t and t[k])
 end
 function M.pose(S,m,home)
  S.basinBase070,S.basinRot070=nil,nil
@@ -122,6 +151,8 @@ function M.pose(S,m,home)
   if core_camera then
    local eye,f=core_camera.getPosition(),core_camera.getForward()
    base=aim(S,eye,f) or eye+f*.54-up*.22
+   -- Lying on the creeper the eye is lower than the reach of an arm.
+   if base.z<S.centre.z+floor then base=vec3(base.x,base.y,S.centre.z+floor) end
   end
  end
  S.basinBase070,S.basinRot070=base,S.rot*quatFromEuler(0,0,a)
@@ -149,7 +180,7 @@ function M.place(S,m,eye,f,commit)
  end
  local t=S.maintenanceTargets or {}
  local label=under(base,t.drain) and "Below sump" or under(base,t.petcock) and "Below coolant drain" or "On floor"
- if not commit then return true,label.."   /   E   Set down   /   Wheel   Turn   /   G   Put back" end
+ if not commit then return true,label.."   /   E   Set down   /   Scroll   Turn   /   G   Put back" end
  record(S,true).pose={x=p.x,y=p.y,a=m.turn350 or 0}
  S.basinBase070=base
  m.held,m.turn350=nil,nil
@@ -160,25 +191,26 @@ function M.label(S,k)
  if k=="pan" then return "E   Pick up catch basin" end
  if k=="pads080" then
   local b=record(S)
-  return b and #list(b.stains)>0 and "E   Take a spill pad   /   Wheel scrubs dried stains" or "E   Take a spill pad"
+  return b and #list(b.stains)>0 and "E   Take a spill pad   /   Scroll scrubs dried stains" or "E   Take a spill pad   /   Wipe leaks or mop spills"
  end
  if k and k:match("^spill070[1-8]$") then
   local b=record(S)
   local v=b and list(b.spills)[tonumber(k:sub(-1))]
   local wet=v and num(v.pad) and v.pad
   local drip=pour(S)
+  if wet and S.wet170 and S.wet170[v] then return "Slide the drain pan underneath" end
   if wet and wet>=.9 and drip and drip.stain==v then
    return "Still draining onto pad   /   E   Lift early"
   end
   if wet then return wet>=1 and "E   Lift soaked pad" or "Wicking up fluid   /   E   Lift early" end
-  return v and amount(v)>1.05 and "Large spill   /   Pads are beside the oil jugs" or "Spill pads are beside the oil jugs"
+  return "Spill pads are beside the oil jugs"
  end
  if k~="drain" and k~="petcock" then return end
  local oil=k=="drain"
  local b=S.data.bottom
  local plug=oil and shadetree_maintenance and shadetree_maintenance.oil090
  if plug and plug.live(S.data) then return plug.plugPrompt(S.data,M.catches(S,k) and "   /   Basin below" or "   /   Will spill on floor") end
- if oil and b.drainOpen then return "E   Refit sump plug" end
+ if oil and b.drainOpen then return "E   Fit sump plug" end
  if not oil and b.petcockOpen then return "E   Close coolant drain" end
  if (oil and b.oil or b.coolant)<=0 then return end
  return (oil and "E   Drain oil" or "E   Drain coolant")..(M.catches(S,k) and "   /   Basin below" or "   /   Will spill on floor")
@@ -198,12 +230,21 @@ function M.drain(S,kind,fluid)
  local x=fluid.drain(S.data,kind)
  st.pool=pool
  if not x then return end
+ return M.spill170(S,tip,x,add)
+end
+-- An impact leak has already left the reservoir. Deposit the measured
+-- amount, without calling drain a second time or emptying the engine.
+function M.spill170(S,tip,x,add)
+ if not tip or not x or add<=0 or not M.shown095(S) or S.road170 then return end
  local state=record(S,true)
  local spills=list(state.spills)
  state.spills=spills
  for i=#spills,1,-1 do if not valid(spills[i]) then table.remove(spills,i) end end
  local p=S.rot:inversed()*(tip-S.centre)
- local v,i=nearest(spills,p,function(o) return math.max(.2,.17*size(amount(o))) end)
+ local v,i=nearest(spills,p,function(o)
+  local r=math.max(.2,.17*size(amount(o)))
+  return same(o,{sample=x}) and math.max(r,.19*(size(amount(o))+size(add))) or r
+ end)
  if v then
   -- The same puddle grows. A pad already down has fresh fluid to soak up.
   local old=amount(v)
@@ -218,7 +259,7 @@ function M.drain(S,kind,fluid)
   local slot=1
   for n,o in ipairs(spills) do if not o.pad then slot=n;break end end
   mark(state,table.remove(spills,slot),.4)
-  S.notice,S.noticeTime="Oldest spill dried into the floor   /   Scrub it with a spill pad",3
+  S.notice170="The oldest spill dried into the floor"
  end
  spills[#spills+1]={x=p.x,y=p.y,sample=x,q095=add,wide095=size(add)}
  return x,true,#spills,0
@@ -232,30 +273,35 @@ local function spill(S,k)
 end
 function M.clean(S,k,m)
  if m.held then return false,"Set down what you are holding first" end
- if k=="pads080" then m.held,m.scrub095="pad080",nil;return true,"Lay the pad across the spill" end
+ if k=="pads080" then m.held,m.scrub095="pad080",nil;return true,"E   Wipe a wet spot or cover a spill" end
  local v,i,st=spill(S,k)
  if not valid(v) then return false,"Floor is clean" end
  if not num(v.pad) then return false,"Take a pad beside the oil jugs" end
  if m.drip057 and m.drip057.miss and v==m.drip057.stain and v.pad>=1 then return false,"Still draining" end
  local q=amount(v)
  if v.pad>=1 then
-  if q>1.03 then
-   v.q095,v.left080,v.pad=q-1,nil,nil
-   return true,"Pad full   /   Take another for the rest"
-  end
   table.remove(st.spills,i)
   return true,mark(st,v) and "Pad discarded   /   It soaked in and left a stain" or "Soaked pad discarded"
  end
- v.q095=math.max(.0001,q-math.min(q,1)*(1-(1-v.pad*.84)^2))
+ v.q095=math.max(.0001,q*(1-v.pad*.84)^2)
  v.left080,v.pad=nil,nil
  m.held="pad080"
  return true,"Still wet   /   Lay the pad back down"
 end
 -- Only open puddles soak in. The clock runs during shop visits, not real time.
 function M.wick(S,dt)
+ if S.wet170 then
+  for v,t in pairs(S.wet170) do S.wet170[v]=t>dt and t-dt or nil end
+ end
  local b=S.data.business and record(S)
  if b and type(b.spills)=="table" then
   local drip=pour(S)
+  local busy=drip and drip.stain
+  -- Puddles stacked by an older version join up as well.
+  for i=#b.spills,1,-1 do
+   local v=b.spills[i]
+   if v and valid(v) and not num(v.pad) then gather(b.spills,v,false,busy) end
+  end
   for _,v in ipairs(b.spills) do
    if valid(v) then
     if not num(v.pad) then v.soak095=math.min(600,(type(v.soak095)=="number" and v.soak095 or 0)+dt)
@@ -274,7 +320,7 @@ function M.scrub(S,m,eye,f,delta)
  if nearest(st.spills,p,wetReach) then return false,"Soak up the wet spill first" end
  local v,i=nearest(st.stains,p,markReach)
  if not v then return false,"Aim at a stain" end
- if not delta or delta==0 then return true,"Wheel   Scrub stain   /   G   Return pad" end
+ if not delta or delta==0 then return true,"Scroll   Scrub stain   /   G   Return pad" end
  v.s=math.min(1,v.s)-.12*math.min(1,math.abs(delta))
  m.scrub095=true
  if v.s>.04 then return true,string.format("Scrubbing   /   %.0f%% left",v.s*100) end
@@ -287,13 +333,17 @@ function M.cover(S,m,eye,f,commit)
  if b then
   local v=nearest(b.spills,p,function(o) return not o.pad and wetReach(o) end)
   if v then
-   if commit then v.pad=0; m.held=nil end
+   if commit then
+    local drip=pour(S)
+    gather(b.spills,v,true,drip and drip.stain)
+    v.pad=0;m.held=nil
+   end
    return true,commit and "Let the pad soak through" or "E   Lay pad over spill"
   end
   local ok,msg=M.scrub(S,m,eye,f)
   if ok then return not commit,msg end
  end
- return false,"Aim at a spill   /   G   Return pad"
+ return false,"Aim at a wet spot or spill   /   G   Return pad"
 end
 function M.scale(S,key,x,y,z)
  if not scenetree or not scenetree.findObjectById then return end
@@ -339,7 +389,7 @@ function M.spills(S,e,place,fluid,m)
     local before=math.min(q,drip.before095 or 0)
     q=before+(q-before)*math.min(1,.21+math.sqrt(math.max(0,4.5-drip.left))*.5)^2
    end
-   local s=size(q-math.min(q,1)*(1-(1-wet*.92)^2))
+   local s=size(q*(1-wet*.92)^2)
    local function put(model,mesh)
     local key=id..model
     place(key,mesh and point or point-up*.075,S.rot,mesh or model)

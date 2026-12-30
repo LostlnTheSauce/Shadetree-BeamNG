@@ -29,7 +29,7 @@ end
 function M.toggle(S)
   if S and S.orbit then M.stop(S);return true,"Back on foot" end
   if not S or not S.mount or not gameplay_walk.isWalking() then return false,"Step out at the workbench" end
-  if S.hand then return false,"Put down the part or tool first" end
+  if S.hand then return false,"Set down the part or tool first" end
   local delta=core_camera.getPosition()-origin(S)
   if delta:length()>3.6 then return false,"Move closer to the engine" end
   if S.zoom then core_camera.unicycleZoomToggle(0);S.zoom=nil end

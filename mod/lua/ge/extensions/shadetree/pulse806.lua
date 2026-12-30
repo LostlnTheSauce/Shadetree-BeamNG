@@ -1,5 +1,6 @@
 -- Sound and effect cues from the saved engine state. Read only, never seeds
 -- faults or creates records. Idle and lope mirror the stgCarb idle shaper.
+local engine186=extensions and require("stgEngine186") or dofile("mod/lua/common/stgEngine186.lua")
 local M={}
 local min,max,floor,abs=math.min,math.max,math.floor,math.abs
 local function clip(x) return type(x)=="number" and x==x and min(1,max(0,x)) or 0 end
@@ -68,7 +69,7 @@ local function profile(d)
   worst=max(worst,m)
  end
  local fire=shadetree_firstfire270 and shadetree_firstfire270.reading(d)
- p.misfire=clip(max(worst,fire and fire.rough or 0))
+ p.misfire=clip(max(worst,engine186.misfire(d),fire and fire.rough or 0))
  local bearing=loss(max(peak(a,24),tonumber(a[75]) or 0,tonumber(a[76]) or 0,tonumber(b.wear) or 0))
  p.knock=clip(max(ready and tune.knock or 0,bearing))
  local loose=0
@@ -76,7 +77,7 @@ local function profile(d)
   for i=1,8 do if call(shadetree_instruments700.loose,d,i) then loose=1;break end end
  end
  local push=shadetree_health and shadetree_health.pushLoss530 and shadetree_health.pushLoss530(d) or 0
- p.tick=clip(max(loose,push,fire and fire.ticks>0 and .78 or 0,loss(peak(a,64)),loss(a[74])*.6))
+ p.tick=clip(max(loose,push,.8*engine186.rattle(d),fire and fire.ticks>0 and .78 or 0,loss(peak(a,64)),loss(a[74])*.6))
  local vacuum=type(d.links)=="table" and d.links.vacuum==false and 1 or 0
  local open=p.exhaust=="Open" and cam>0 and .8 or p.exhaust=="Mixed" and .25 or 0
  p.leak=clip(max(vacuum,open,loss(max(tonumber(a[78]) or 0,tonumber(a[79]) or 0))*.5))

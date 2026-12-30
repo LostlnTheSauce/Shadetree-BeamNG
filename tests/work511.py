@@ -36,6 +36,7 @@ V.rows(d,1)
 local svc=b.service600
 svc.offers[1].tpl=6
 local battery=overview().offers[4]
+assert(battery.range=="$100–$240")
 svc.offers[1].tpl=11
 assert(same511(battery,overview().offers[4]),"price disclosed the faulty component")
 svc.offers[1].tpl=6
@@ -51,8 +52,11 @@ for _,id in ipairs({"bayMinus","bayPlus","battery","bayPlus","bayMinus"}) do
  assert(V.touch30(d,id,0))
 end
 assert(not overview().service.ready and V.verify30(d,svc.job.n,780))
-assert(overview().service.ready)
+local turnin=overview().service
+assert(turnin.ready and turnin.due)
+local balance=b.cash
 assert(V.buy(d,2,1) and not overview().service)
+assert(b.cash==balance+turnin.due)
 assert(C.rows(d,4)[1].action=="Accept job" and C.buy(d,1,4))
 p=overview()
 assert(p.engine.name=="Rae Porter" and p.engine.count==1 and not p.engine.ready and p.engine.row==1)
@@ -63,6 +67,7 @@ local x=assert(K.project(d))
 p=overview(x)
 assert(p.engine.count==2 and not p.engine.ready and #p.offers==3 and p.offers[1].app==19)
 local jr=C.bench290(x)
+assert(o.pay==jr.quote and o.range=="$"..jr.quote)
 for _,s in ipairs(jr.fix) do x.health.damage[s]=0 end
 p=overview(x)
 assert(p.engine.ready and p.engine.name==o.name and p.engine.row>1)

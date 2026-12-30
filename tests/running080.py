@@ -23,7 +23,7 @@ local function pack(model,slot,k)
  return id
 end
 local function atRam()
- look(vec3(4.56,-5.134,.986))
+ look(vec3(6.67,-1.95,.954))
 end
 local function insert(id)
  S.grip10=id
@@ -115,9 +115,9 @@ assert(T.current(d).size=="3/8" and r().align.toe==start)
 S.under.ttl=0
 S.inspect105=false;S.contact111=nil
 local secured=R.label(S,"run_tie1_2")
-assert(secured:find("secured") and not S.contact111,secured)
+assert(secured:find("inner nut   3/3",1,true) and secured:find("Needs 11/16 in",1,true) and S.contact111=="mismatch",secured)
 S.inspect105=true
-assert(R.label(S,"run_tie1_2"):find("2 of 2"))
+assert(R.label(S,"run_tie1_2"):find("3/3   /   11/16 in",1,true))
 S.inspect105=false
 assert(T.select(d,"combo","11/16"))
 act("run_sleeve1",1)
@@ -151,7 +151,8 @@ assert(R.exposed(S,eye+offset,f,"run_tie1_2",0),"clear under rotor")
 print("PASS independent sleeve trim, bearing and arm rebuild, die interlock, wrong kit, bleed interruption and reload")
 """)''')
 path=Path('mod/art/shapes/shadetree_grant')
-materials=json.loads((path/'main.materials.json').read_text())
+materials={}
+for f in path.glob('*.materials.json'):materials|=json.loads(f.read_text(encoding='utf8'))
 meshes=list(path.glob('stg_r80*.dae'))
 assert len(meshes)>25
 for f in meshes:

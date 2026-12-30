@@ -33,6 +33,11 @@ local intakes={
 -- Slot 11 is reserved for the independently delivered EFI unit. Keep the
 -- original ten carb and six intake order indices stable for existing saves.
 M.efi={"Redline 4150 EFI","Redline",1089,800,"electronic",1.6875,0,0,"Four injectors on a square 4V flange. Pair with the high-pressure feed, harness and wideband."}
+-- Slot 7 comes with a blower kit and is never listed by itself.
+M.blower186={"Blower manifold","Speed shop",245,"blower","low",false,0,0,0,4.2,1200,6500,0,0,0,"Flat studded deck for a blower case."}
+local top=7
+local function manifold(i) return intakes[i] or i==top and M.blower186 end
+M.manifold186=manifold
 local factory={"Factory iron 2V","Barstow",0,"dual","low",false,6,140,360,3.9,800,4500,15,0,0,"Cast iron 2V with a heat crossover."}
 M.carbs,M.intakes=carbs,intakes
 function M.new() return {owned={},carb=1,intake=1,stageCarb=1,stageIntake=1} end
@@ -69,12 +74,12 @@ local function one(e)
   if v~=true or type(k)~="string" then return false end
   local kind,n=k:match("^([ci])(%d+)$")
   n=tonumber(n)
-  if not kind or k~=kind..tostring(n) or n<2 or not int(n,kind=="c" and 11 or #intakes) then return false end
+  if not kind or k~=kind..tostring(n) or n<2 or not int(n,kind=="c" and 11 or top) then return false end
  end
  for _,p in ipairs({{"carb","stageCarb","c",carbs},{"intake","stageIntake","i",intakes}}) do
   for j=1,2 do
    local n=c[p[j]]
-   if not int(n,p[3]=="c" and 11 or #p[4]) or n>1 and not c.owned[p[3]..n] then return false end
+   if not int(n,p[3]=="c" and 11 or top) or n>1 and not c.owned[p[3]..n] then return false end
   end
  end
  return true
@@ -117,7 +122,7 @@ function M.spec(d)
   x.cfm,x.secondary,x.barrels,x.carb,x.carbId=id=="sport" and 500 or 350,"none",2,A.defs[id].title,0
   x.brand,x.bore,x.venturi,x.pump=id=="sport" and "Speed shop" or "Barstow",1.4375,1.0625,25
  end
- local n=m=="dual" and intakes[c.intake] or factory
+ local n=m=="dual" and manifold(c.intake) or factory
  x.intake,x.intakeName,x.intakeId,x.intakeBrand=type900(n),n[1],m=="dual" and c.intake or 0,n[2]
  x.plane,x.rise,x.airgap,x.runner,x.runnerCC,x.plenum,x.height=n[4],n[5],n[6],n[7],n[8],n[9],n[10]
  x.rpmLow,x.rpmHigh,x.heat,x.lowTrim,x.highTrim=n[11],n[12],n[13],n[14],n[15]
@@ -193,7 +198,7 @@ local function token(k,i) return (k=="quad" and "c" or "i")..i end
 function M.seat090(d,k,v,apply)
  if not v or (k~="quad" and k~="dual") or not v.variant or v.variant==1 then return true end
  local i=v.variant
- if not int(i,k=="quad" and 11 or #intakes) then return false,"Check the part number" end
+ if not int(i,k=="quad" and 11 or top) then return false,"Check the part number" end
  local c=state(d)
  local id=token(k,i)
  if not c.owned[id] and (i==11 or v.paid090~=id) then return false,"Missing induction part record" end
@@ -249,6 +254,11 @@ function M.rows(d)
    end
    r.location=where or (r.price and "In stock" or "Legacy paid stock")
    r.action=where and "Locate" or r.price and "Order" or "Send paid part"
+   if where then
+    -- Every body is its own part. Another one can always be ordered.
+    r.price=i==1 and (k=="quad" and 350 or 245) or (k=="quad" and carbs or intakes)[i][3]
+    r.value,r.action="$"..r.price,"Order"
+   end
    r.spec=r.spec:gsub("   /   [^/]+$","   /   "..r.location)
   end
  end
@@ -265,8 +275,6 @@ function M.buy(d,j)
  local c=state(d)
  if d.bay1000 then
   local k=carb and "quad" or "dual"
-  local where=located(d,k,i)
-  if where then return false,r.name.."   /   "..where end
   if not (shadetree_delivery170 and shadetree_bay1000) then return false,"Open the workshop first" end
   local ok,msg=shadetree_bay1000.deliver120(d,k,r.mesh,r.name,i)
   if not ok then return false,msg end

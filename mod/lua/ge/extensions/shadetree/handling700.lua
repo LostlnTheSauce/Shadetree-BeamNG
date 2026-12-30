@@ -3,6 +3,7 @@
 -- placed view of one unit that is already counted, so nothing is added twice.
 -- Covered parts bench outside at x=-6 y=-6, solvent washer at x=-7.8 y=-6.
 local M={}
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local up=vec3(0,0,1)
 local kinds={"cam","head","crank","piston"}
 local number={cam=1,head=2,crank=3,piston=4}
@@ -330,12 +331,13 @@ function M.act(S,eye,f,delta)
  return true,true,name(hand).." on padded tray"
 end
 
+local pan180
 local function shape(v)
  if v.k=="cam" then return v.sku>1 and "camshaft"..v.sku or "camshaft",.033,vec3(0,.30,0) end
  if v.k=="head" then return "head"..((v.sku-6)%3+1),.058,vec3(0,0,-.053) end
  if v.k=="crank" then return "crankshaft",.104,vec3(0,-.032,0) end
  if v.k=="piston" then return "piston",.124,vec3(0,0,.052) end
- if v.k=="pan" then return "sump",.135,vec3(0,0,0) end
+ if v.k=="pan" then return cond180.mesh("sump",pan180),.135,vec3(0,0,0) end
  if v.k=="chain" then return "chain",.012,vec3(0,0,.09) end
  return v.k,.01,vec3(0,0,0)
 end
@@ -345,6 +347,7 @@ function M.position(S,spawn,move)
  local seen={}
  if type(c)=="table" and c.on and S.centre and d.top and d.bottom then
   session(S);reconcile(d)
+  pan180=cond180.unit(d,"pan")
   -- Long parts lie along the bench. Gears and chain lie flat.
   local q=quatFromDir(along(S),up)
   local flat=quatFromDir(up,front(S)*-1)

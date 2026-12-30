@@ -2,6 +2,8 @@
 local M={}
 local wear510=extensions and require("stgWear510")
 local bottom513=extensions and require("stgBottom513")
+local under180=extensions and require("stgUnder180") or dofile("mod/lua/common/stgUnder180.lua")
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local up=vec3(0,0,1)
 local phase={0,90,270,180}
 local crankSuffix={[3.25]="325",[3.75]="375",[4]="400"}
@@ -107,7 +109,7 @@ local function cylinder118(S,part,q,b,i)
   if wear510 then
     local scored=wear510.bore(S.data,i)
     if scored or S.objects["bt_boreScore"..i] then
-      part("boreScore"..i,"boreScore510",scored and S.mount+q*vec3(side*.1621,(j-2.5)*.137+.013*side,-.2169),axis)
+      part("boreScore"..i,wear510.mesh(S,"bt_boreScore"..i,wear510.score180(S.data,i)),scored and S.mount+q*vec3(side*.1621,(j-2.5)*.137+.013*side,-.2169),axis)
     end
   end
   if p then scale(S,k,b.bore/4,b.bore/4,b.pin/1.55) end
@@ -157,24 +159,30 @@ local function deck118(S,spawn,move,q,hidden)
 end
 function M.position(S,spawn,move,q)
   S.saddles510=nil
-  S.pan099=nil
+  S.pan099,S.sumpSeat130,S.pan180=nil,nil,nil
   local b,t,d=S.data.bottom,S.data.top,S.data.service
   local pts,labels,colors={},{},{}
   S.bottomTargets,S.bottomLabels,S.bottomColors=pts,labels,colors
   local hidden=S.bench-up*30
-  if b and d.stage=="vehicle" and S.centre and S.mount and (t.head[1]==0 or t.head[2]==0) then
+  -- 1.8.0: the lower end is drawn and worked in the car once it is reachable.
+  local car=b and d.stage=="vehicle" and under180.live(S)
+  local reach=car and under180.open(S)
+  S.pan180=car or nil
+  if not car and b and d.stage=="vehicle" and S.centre and S.mount and (t.head[1]==0 or t.head[2]==0) then
     return deck118(S,spawn,move,q,hidden)
   end
-  if not b or d.stage=="vehicle" or not S.centre then
+  if not b or d.stage=="vehicle" and not car or not S.centre then
     for key in pairs(S.bottomModels or {}) do move(key,hidden,q) end
     S.bottomModels=nil
     return
   end
   S.bottomModels=S.bottomModels or {}
-  local active=S.shortblock and d.stage=="stand"
+  local active=S.shortblock and (d.stage=="stand" or car)
+  local shown={}
   local function at(x,y,h) return S.mount+q*vec3(x,y,h) end
-  if d.stage=="stand" and b.pan then
-    S.pan099={origin=at(0,.0055,-.5595),q*vec3(1,0,0),q*vec3(0,1,0),q*vec3(0,0,1),half={.185,.322,.0645}}
+  if d.stage=="stand" or reach then
+    S.sumpSeat130={origin=at(0,.0055,-.5595),q*vec3(1,0,0),q*vec3(0,1,0),q*vec3(0,0,1),half={.185,.322,.0645}}
+    if b.pan then S.pan099=S.sumpSeat130 end
   end
   local function part(key,model,p,r)
     key="bt_"..key
@@ -182,25 +190,51 @@ function M.position(S,spawn,move,q)
     if S.objects[key] then
       move(key,p or hidden,r or q)
       S.bottomModels[key]=true
+      shown[key]=true
     end
     return key
   end
+  -- Whatever this pass did not touch belongs to a state that has gone.
+  local function rest()
+    for key in pairs(S.bottomModels) do if not shown[key] then move(key,hidden,q) end end
+  end
   local function mark(k,p,title,n)
-    if not active then return end
+    if not active or car and not reach and k~="frontSeal" then return end
     pts[k]=p
-    labels[k]=title..(type(n)=="boolean" and (n and "   K remove" or "   K fit") or "")
+    labels[k]=title..(type(n)=="boolean" and (n and "   E remove" or "   E fit") or "")
     colors[k]=type(n)=="number" and n or n and 3 or 0
   end
   local function bolt(name,index,title,on,accessible,p,r)
     local k=name..index
-    local n=b[name][index]
-    local model=name=="mainBolt" and "capBolt1100" or name=="panBolt" and "lidBolt1100" or "rodNut1100"
+    local n=shadetree_bottom.bolt186(b,name,index) or 0
+    local model=name=="mainBolt" and "capBolt1100" or name=="panBolt" and "lidBolt1100" or name=="pumpBolt" and "pumpBolt186" or name=="pickupBolt" and "camBolt186" or "rodNut1100"
     local height=name=="panBolt" and .007 or name=="rodBolt" and .009 or .010
     local seat=p+r*vec3(0,0,(3-n)*(name=="mainBolt" and .004 or .003))
     part(k,model,on and seat,quatFromEuler(0,0,n*1.6)*r)
     if accessible then
-      mark(k,seat+r*vec3(0,0,height),title.." "..index.."    "..shadetree_bottom.stop(name,n).."   U / O",n)
+      mark(k,seat+r*vec3(0,0,height),title..(name=="pickupBolt" and "" or " "..index).."    "..shadetree_bottom.stop(name,n).."   Scroll",n)
     end
+  end
+  local function panBolt(i)
+    local j=(i-1)%4+1
+    bolt("panBolt",i,"Pan bolt",b.pan,b.pan,at((i>4 and 1 or -1)*.181,(j-2.5)*.18,-.50),rot(math.pi)*q)
+  end
+  if car then
+    part("filter","oilFilter")
+    part("flywheel",shadetree_undercar and shadetree_undercar.wheelMesh186(S.data) or "flywheel")
+  end
+  local panShape=cond180.mesh(b.drainOpen and "sumpOpenWork080" or "sumpWork1100",cond180.unit(S.data,"pan"))
+  if car and b.pan then
+    -- Closed up, only the pan, its bolts and an open deck can be seen.
+    part("pan",wear510 and wear510.mesh(S,"bt_pan",panShape) or panShape,at(0,0,-.49))
+    mark("pan",at(0,0,-.615),"Oil pan",true)
+    for i=1,8 do
+      panBolt(i)
+      if t.head[i>4 and 2 or 1]==0 then cylinder118(S,part,q,b,i) end
+    end
+    part("frontSeal","crankSeal",b.frontSeal and at(0,.31,-.379))
+    if b.crank and not t.cover then mark("frontSeal",at(-.04,.323,-.379),"Front crank seal",b.frontSeal) end
+    return rest()
   end
   -- The slider measures positive angles from +Z toward +X. BeamNG's
   -- positive Euler Y turns +Z toward -X. Keep all throws on the rods.
@@ -216,37 +250,47 @@ function M.position(S,spawn,move,q)
     part(k,model,b[k] and at(x,y,h),r)
     if enabled then mark(k,hit or at(x,y,h),title,b[k]) end
   end
-  hardware("pan",wear510 and wear510.mesh(S,"bt_pan",b.drainOpen and "sumpOpenWork080" or "sumpWork1100") or "sumpWork1100","Oil pan",0,0,-.49,b.pan or b.panSeal,at(0,0,-.615))
+  hardware("pan",wear510 and wear510.mesh(S,"bt_pan",panShape) or panShape,"Oil pan",0,0,-.49,b.pan or b.panSeal,at(0,0,-.615))
   hardware("panSeal","sumpSeal","Oil pan gasket",0,0,-.489,not b.pan,at(.174,.01,-.488))
   local oil=shadetree_maintenance and shadetree_maintenance.oil090
-  if oil and oil.live(S.data) then
+  if car then
+    -- The installed filter is one of the fluid parts.
+  elseif oil and oil.live(S.data) then
     local n=b.filterTurns090 or 3
     part("filter","oilFilter",b.filter and at(-.243,-.218,-.395-(3-n)*.003),quatFromEuler(0,0,(3-n)*1.8)*q)
     mark("filter",at(-.243,-.218,b.filter and -.473 or -.404),oil.prompt(S.data),b.filter and n or 0)
   else
     hardware("filter","oilFilter","Oil filter",-.243,-.218,-.395,true,at(-.243,-.218,b.filter and -.473 or -.404))
   end
-  hardware("pump",bottom513 and wear510.mesh(S,"bt_pump",bottom513.pump(S.data)) or "oilPump","Oil pump",0,.23,-.466,not b.pan,at(.015,.258,-.482))
-  hardware("pickup","pickup","Oil pickup",0,.21,-.493,not b.pan and b.pump,at(0,.015,-.603))
-  hardware("flywheel","flywheel","Flywheel",0,-.333,-.379,b.crank,at(.114,-.35,-.389),shaft)
+  -- 1.8.6: the pump sits on the rear main cap, over the shaft that comes down
+  -- from the distributor. The pickup reaches forward into the sump.
+  local back=quatFromEuler(0,0,math.pi)*q
+  hardware("pump",bottom513 and wear510.mesh(S,"bt_pump",bottom513.pump(S.data)) or "oilPump","Oil pump",0,-.23,-.466,not b.pan,at(-.015,-.258,-.482),back)
+  hardware("pickup","pickup","Oil pickup",0,-.21,-.493,not b.pan and b.pump,at(0,-.015,-.603),back)
+  for i=1,2 do bolt("pumpBolt",i,"Oil pump bolt",b.pump,b.pump and not b.pan,at(i==1 and -.040 or .040,-.2734,-.4346),rot(math.pi)*q) end
+  bolt("pickupBolt",1,"Pickup bracket bolt",b.pickup,b.pickup and not b.pan,at(-.0315,-.137,-.4236),rot(math.pi)*q)
+  if not car then hardware("flywheel",shadetree_undercar and shadetree_undercar.wheelMesh186(S.data) or "flywheel","Flywheel",0,-.333,-.379,b.crank,at(.114,-.35,-.389),shaft) end
   hardware("frontSeal","crankSeal","Front crank seal",0,.31,-.379,b.crank and not t.cover,at(-.04,.323,-.379))
-  hardware("rearSeal","crankSeal","Rear crank seal",0,-.309,-.379,b.crank and not b.flywheel,at(.04,-.32,-.379))
-  if b.crank and not S.grip10 then
-    mark("turn",at(0,shadetree_phase260 and (shadetree_phase260.turnSeat(S.data)+.010) or .397,-.379),shadetree_phase260 and shadetree_phase260.crankLabel(S.data) or ("Crank   "..b.angle.." deg    U / O index 15 deg"),3)
+  hardware("rearSeal","crankSeal","Rear crank seal",0,-.309,-.379,b.crank and (car and under180.rear(S.data) or not car and not b.flywheel),at(.04,-.32,-.379))
+  local centre=shadetree_front1100 and shadetree_front1100.centre186 and shadetree_front1100.centre186(S.data)
+  if b.crank and not S.grip10 and not car and (centre or 3)==3 then
+    mark("turn",at(0,shadetree_phase260 and (shadetree_phase260.turnSeat(S.data)+.010) or .397,-.379),shadetree_phase260 and shadetree_phase260.turnLabel(S.data) or ("Crank   "..b.angle.." deg    Scroll 15 deg"),3)
   end
-  mark("oil",at(-.24,-.07,-.39),string.format("Oil    %.1f qt   K fill   U drain",b.oil),b.oil>0 and 3 or 0)
-  mark("coolant",at(.215,.31,-.28),string.format("Coolant    %.0f%%   K fill   U drain",b.coolant),b.coolant>0 and 3 or 0)
+  if not car then
+  mark("oil",at(-.24,-.07,-.39),string.format("Oil    %.1f qt   E fill   Scroll down drain",b.oil),b.oil>0 and 3 or 0)
+  mark("coolant",at(.215,.31,-.28),string.format("Coolant    %.0f%%   E fill   Scroll down drain",b.coolant),b.coolant>0 and 3 or 0)
+  end
   local lower=not b.pan and not b.panSeal and not b.pump
   local any=false
   for i=1,8 do
     local j=(i-1)%4+1
     local side=i>4 and 1 or -1
-    bolt("panBolt",i,"Pan bolt",b.pan,b.pan,at(side*.181,(j-2.5)*.18,-.50),rot(math.pi)*q)
+    panBolt(i)
     local pin,wrist,p,cap,crankpin,rr=cylinder118(S,part,q,b,i)
     any=any or p
     if lower and b.crank then
       local bank=side==1 and 2 or 1
-      if not cap and t.head[bank]==0 then
+      if not cap and t.head[bank]==0 and not car then
         mark("piston"..i,at(side*.163,wrist.y,-.216),(p and "Piston in bore " or "Empty bore ")..i,p)
       end
       if p then
@@ -273,7 +317,7 @@ function M.position(S,spawn,move,q)
       bolt("mainBolt",2*i-2+j,"Main bolt",cap,mains and cap,at(j==1 and -.058 or .058,y,-.4135),rot(math.pi)*q)
     end
   end
-  if mains and not capped then
+  if mains and not capped and not car then
     mark("crank",at(0,0,-.385),"Crankshaft",b.crank)
     if not b.crank and S.grip10 then
       S.saddles510={}
@@ -289,7 +333,7 @@ function M.draw(S)
   local eye,f=core_camera.getPosition(),core_camera.getForward()
   local active=M.target(S,eye,f)
   local b=S.data.bottom
-  local label=M.label(S,active) or ("Stand "..(S.data.service.index*45).." deg   Crank "..b.angle.." deg   K fit / remove   U / O turn")
+  local label=M.label(S,active) or ("Stand "..(S.data.service.index*45).." deg   Crank "..b.angle.." deg   E fit / remove   Scroll turn")
   for k,p in pairs(S.bottomTargets or {}) do
     local dir=p-eye
     if dir:length()<2.6 and dir:dot(f)>.05 then

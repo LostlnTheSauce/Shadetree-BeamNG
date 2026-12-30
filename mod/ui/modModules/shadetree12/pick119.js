@@ -13,7 +13,7 @@ export function pick119(root){
  const same=(a,b)=>b&&a.options.length===b.options.length&&[...a.options].every((o,i)=>o.text===b.options[i].text)
  function alive(){
   if(!owner.isConnected){
-   const k=owner.id?'#'+owner.id:owner.dataset.wfilter?'select[data-wfilter="'+owner.dataset.wfilter+'"]':null
+   const k=owner.id?'#'+owner.id:owner.dataset.wfilter?'select[data-wfilter="'+owner.dataset.wfilter+'"]':owner.dataset.f?'select[data-f="'+owner.dataset.f+'"]':null
    const next=k&&root.querySelector(k)
    if(!same(owner,next))return false
    owner=next

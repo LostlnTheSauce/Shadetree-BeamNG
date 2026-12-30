@@ -60,6 +60,7 @@ local function pass(event)
  assert(R.status().state=="results" and C.status().result)
  assert(R.toggle())
  local t=C.history(d)[1]
+ assert(t.lineMph and t.mph60 and t.finishGear==1 and t.mph60<t.quarter)
  assert(t.valid and t.quarter==t.elapsed and t.ft330<t.eighth and t.ft1000>t.eighth and t.ft1000<t.quarter)
  assert(#t.samples>50 and t.samples[1].rpm==3000 and t.samples[1].psi==48 and t.samples[1].brake==155)
  return t
@@ -154,7 +155,7 @@ function checkCourse(layout,i)
  assert(R.toggle() and not C.enabled())
 end
 """)
-base=Path('beamng/gameplay/missions/west_coast_usa/timeTrial')
+base=Path('C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive/gameplay/missions/west_coast_usa/timeTrial')
 if base.is_dir():
     for i,course in enumerate(['016-Short','013-Long'],9):
         data=json.loads((base/course/'race.race.json').read_text())

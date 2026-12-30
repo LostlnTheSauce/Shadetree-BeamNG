@@ -228,4 +228,24 @@ M.seats={
  cylinder={{.021,-.031,0},{.021,.031,0}},
  master={{-.068,.023,0,"y"},{.068,.023,0,"y"}}
 }
+-- Nearest point on a long component to a normalized camera ray. Work in
+-- the plane normal to the sightline so the result follows the cursor.
+function M.span142(a,b,e,f)
+ local line=b-a
+ local projected=line-f*line:dot(f)
+ local len=projected:dot(projected)
+ if len<.000001 then return (a-e):dot(f)<(b-e):dot(f) and a or b end
+ return a+line*math.max(0,math.min(1,(e-a):dot(projected)/len))
+end
+function M.blocked142(center,axis,radius,e,f,depth)
+ local dot=f:dot(axis)
+ if dot>=-.03 then return false end
+ local d=(center-e):dot(axis)/dot
+ return d>0 and d<depth and (e+f*d-center):length()<=radius
+end
+local locations={"Front left","Front right","Rear left","Rear right"}
+function M.suspension142(k,i,n)
+ if k=="tie" then return locations[i].." tie rod"..(n and (n==1 and " outer nut" or " inner nut") or "") end
+ if k=="shock" or k=="rearShock" then return locations[i].." shock"..(n and (n==1 and " lower bolt" or " upper bolt") or "") end
+end
 return M

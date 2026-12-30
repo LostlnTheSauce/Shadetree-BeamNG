@@ -7,13 +7,19 @@ local function cart(S)
 end
 local function pocket(S,k)
   local i=tonumber(k:match("%d+"))
-  return cart(S)+S.rot*(i and vec3(-.35+.10*(i-1),k:sub(1,4)=="plug" and -.20 or .20,.015) or vec3(rack[k],.02,.009))
+  return cart(S)+S.rot*(i and vec3(-.35+.10*(i-1),k:sub(1,4)=="plug" and -.20 or .20,k:sub(1,4)=="plug" and .018 or .015) or vec3(rack[k],.02,.009))
 end
 M.pocket=pocket
 -- Plugs that exist as loose bay items, by cylinder. The bay draws those.
 function M.loosePlugs(d)
   local out={}
   local b=type(d)=="table" and d.bay1000
+  for bank=1,2 do
+    local head=d.heads1000 and d.heads1000["bench"..bank]
+    for j,n in ipairs(head and head.seats140 or {}) do
+      if n>=0 then out[(bank-1)*4+j]=true end
+    end
+  end
   for i=1,8 do if b and d.parts and d.parts.empty510 and d.parts.empty510["spark:plug"..i] then out[i]=true end end
   for _,o in pairs(b and b.items or {}) do
     local m=o.minor
@@ -31,12 +37,29 @@ function M.stored(S,d,spawn,move)
   for k in pairs(rack) do
     if not d.spark[k] then put(S,spawn,move,k,k,pocket(S,k),S.rot) end
   end
+  local loose=M.loosePlugs(d)
   for i=1,8 do
     local k="plug"..i
-    if not d.spark.plugs[i] then put(S,spawn,move,k,"plug",pocket(S,k),S.rot) end
+    if not d.spark.plugs[i] and not loose[i] then put(S,spawn,move,k,"plug",pocket(S,k),S.rot) end
     k="wire"..i
     if d.spark.wires[i]==0 then put(S,spawn,move,k,"boot",pocket(S,k),S.rot) end
   end
+end
+-- Both banks use the same casting, turned end-for-end on Bank 1.
+-- Keep the ceramic body and chamber-side tip on that casting in all poses.
+function M.headPlugs140(head,bank,p,q,key,show)
+ if not (head and head.seats140) then return end
+ local axis=quatFromEuler(0,-math.rad(36),0)*q
+ for j,level in ipairs(head.seats140) do
+  if level>=0 then
+   local c=bank==1 and 5-j or j
+   local y=(c-2.5)*.137
+   local lift=(3-level)*.004
+   local base=p+q*vec3(.068,y+(c<=2 and .034 or -.034),.053)
+   show(key.."Plug"..j,"plug",base+axis*z*lift,axis)
+   show(key.."Tip"..j,"plugTip250",p+q*vec3(.030,y+.013,lift),q)
+  end
+ end
 end
 local function segment(S,spawn,move,k,a,b)
   local dir=b-a
@@ -78,6 +101,7 @@ function M.position(S,spawn,move,q)
   local twist=quatFromEuler(0,0,(s.timing-10)*math.pi/(shadetree_phase260 and -360 or 180))*q
   local targets={}
   S.sparkTargets=targets
+  S.ignitionTray140={}
   put(S,spawn,move,"organizer",S.loft130 and "ignition171" or nil,cart(S),S.rot)
   for k in pairs(rack) do
     local p=s[k] and mount[k] or pocket(S,k)
@@ -89,10 +113,25 @@ function M.position(S,spawn,move,q)
     end
     put(S,spawn,move,k,k,p,rotation)
     S.pos[k]=p
+    if not s[k] then S.ignitionTray140[k]=p+z*.03 end
     -- Only the outermost distributor layer can be serviced.
     if k=="coil" or k=="cap" and s.dist or k=="rotor" and s.dist and not s.cap or k=="dist" and not s.rotor and not s.cap then
       targets[k]=mount[k]+up*(k=="rotor" and .012 or .041)
     end
+  end
+  -- 1.8.6: two spring clips hinged on the housing hook over the cap's ears.
+  -- They turn with the housing and hang outward once flicked off.
+  local clips=s.clips186
+  local function hung(k,model,p,r)
+    if p or S.objects[k] then put(S,spawn,move,k,model,p or S.bench-z*20,r or q) end
+  end
+  hung("capPosts186","capPosts186",s.dist and s.cap and mount.cap,twist)
+  for i=1,2 do
+    local side=i==1 and 1 or -1
+    local shut=s.cap and not (clips and clips[i]==0)
+    local hinge=base+twist*vec3(0,side*.0545,.0845)
+    hung("capLatch186_"..i,"capLatch186",s.dist and hinge,quatFromEuler(0,shut and 0 or -1.08,0)*quatFromEuler(0,0,-side*math.pi/2)*twist)
+    if s.dist and s.cap then targets["clip"..i]=hinge+twist*(shut and vec3(0,side*.004,.026) or vec3(0,side*.026,.014)) end
   end
   local mounted=S.transfer or S.centre and shadetree_maintenance
   local function plugAxis(i)
@@ -268,21 +307,24 @@ function M.label(S,k)
   if k=="timing" then
     local efi=shadetree_efi120 and shadetree_efi120.initial(S.data)
     if efi then return efi.." deg BTDC   /   EFI base" end
-    return s.timing.." deg BTDC   /   "..(not S.rear1000 and "U / O adjust" or s.loose180 and "Wheel on distributor" or "Clamp locked")
+    return s.timing.." deg BTDC   /   "..(not S.rear1000 and "Scroll to adjust" or s.loose180 and "Scroll on distributor" or "Clamp locked")
   end
   if k=="rotor" and s.rotor and shadetree_phase260 then return shadetree_phase260.indexLabel(S.data) end
+  if k:sub(1,4)=="clip" then
+    return "Cap clip   E "..(s.clips186 and s.clips186[i]==0 and "snap over the cap" or "flick off")
+  end
   if k:sub(1,4)=="wire" then
     local n=s.wires[i]
-    return "Lead "..i..(n==0 and "   K attach" or " to plug "..n.."   K release")..(S.rear1000 and "   /   Wheel route" or "   U / O route")
+    return "Lead "..i..(n==0 and "   E attach" or " to plug "..n.."   E release").."   /   Scroll to route"
   end
   if i then
     local seat=shadetree_assembly.plugSeat(S.data,i)
     if not seat then return "Plug "..i.." hole   /   bring the loose plug" end
-    return "Plug "..i.."   "..seat.."/3"..(seat==0 and "   K lift out" or "").."   /   plug socket"
+    return "Plug "..i.."   "..seat.."/3"..(seat==0 and "   E lift out" or "").."   /   plug socket"
   end
   local name=({dist="Distributor",cap="Cap",rotor="Rotor",coil="Coil"})[k]
   local on=i and s.plugs[i] or s[k]
-  return name..(on and "   K remove" or "   K fit")..(i and "   /   plug socket" or "")
+  return name..(on and "   E remove" or "   E fit")..(i and "   /   plug socket" or "")
 end
 function M.sound(k)
   if not Engine or not Engine.Audio then return end
@@ -292,7 +334,7 @@ end
 function M.draw(S,v,dt)
   local eye,f=core_camera.getPosition(),core_camera.getForward()
   local id=M.target(S,eye,f)
-  local text=id and M.label(S,id) or "Ignition   K use   Ctrl Shift L light   Ctrl Shift I exit"
+  local text=id and M.label(S,id) or "Ignition   E use   Ctrl Shift L light   Ctrl Shift I exit"
   if S.timingLight then
     S.sample=S.sample-dt
     if S.live062 then S.rpm=S.live062.packet.rpm

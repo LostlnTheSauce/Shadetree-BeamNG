@@ -92,6 +92,12 @@ ref("spring2","running","spring2","HD front springs",169)
 ref("spring3","running","spring3","Race front springs",319)
 ref("rearShock2","running","rearShock2","HD rear dampers",138)
 
+-- 1.8.0: hard parts that go home as themselves, dents included.
+ref("oilPan","loose","oilPan","Oil pan",64)
+ref("oilPan2","loose","oilPan2","Baffled oil pan",189)
+ref("mountL","loose","mountL","Left engine mount",24)
+ref("mountR","loose","mountR","Right engine mount",24)
+
 -- Pullable lots. Points sit in the coachwork frame: the hub origin used by
 -- coach600 fields, +Y front, +Z up, -X driver. Append only, the yard truck
 -- stores lot indices. A side suffix (_L, _FL) only waits on the same side.
@@ -169,7 +175,14 @@ local POOL={
 LOTS[#LOTS+1]={id="push530",area="engine",after={"intake"},pts={{"push530","Pushrod",.195,1.45,.76}}}
 LOTS[#LOTS+1]={id="beam056",area="engine",after={"head_L","oilpump"},pts={{"beam056","Factory connecting rod",-.21,1.36,.42}}}
 LOTS[#LOTS+1]={id="pump550",area="bay",after={"fan"},pts={{"pump550","Water pump",.12,1.758,.693}}}
+-- added180 keeps these out of the title price, which older saves have signed.
+LOTS[#LOTS+1]={id="oilpan",area="engine",added180=true,after={},pts={{"oilpan","Oil pan",0,1.22,.13}}}
+LOTS[#LOTS+1]={id="mountL",area="engine",added180=true,after={"headers"},pts={{"mountL","Left engine mount",-.355,1.26,.465}}}
+LOTS[#LOTS+1]={id="mountR",area="engine",added180=true,after={"headers"},pts={{"mountR","Right engine mount",.355,1.26,.465}}}
+for _,L in ipairs(LOTS) do if L.id=="oilpump" then L.after={"oilpan"} end end
 for _,P in ipairs(POOL) do
+ P.parts.oilpan=P.short=="Hendricks" and "oilPan2" or "oilPan"
+ P.parts.mountL,P.parts.mountR="mountL","mountR"
  P.parts.push530="push530"
  P.parts.beam056="beam056"
  P.parts.pump550="pump550"
@@ -286,6 +299,10 @@ local function shelf(d,s,y)
   if d.bins and #d.bins.used>=999 then return "Garage bins full" end
   return
  end
+ if k=="loose" then
+  if not (d.bay1000 and shadetree_bay1000 and shadetree_delivery170) then return "Open your workshop first" end
+  return
+ end
  if shipped(y,s) then return "Already in transit" end
  if k=="body" then
   local a=d.vehicle600
@@ -337,9 +354,12 @@ local function rack(d,s,w,tag)
  end
 end
 -- Mirrors each module's own buy: owned or counted, never fitted.
+local function freight180() return extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua") end
 local function apply(d,s,w,tag)
  local k=s.kind
- if k=="top" then
+ if k=="loose" then
+  freight180().shelve180(d,freight180().yard180(d,s.id,w[1]))
+ elseif k=="top" then
   rack(d,s,w,tag)
  elseif k=="bin" then
   local p=d.bins or {next=1,stock={},used={},selected={},tags={}}
@@ -405,7 +425,7 @@ local function cargoModel(s,w)
   or k=="battery" and "m4battery2" or k=="radiator" and "m4radiator2"
   or s.kind=="top" and s.id<6 and "camshaft"..(s.id==1 and "" or k)
   or s.kind=="chassis" and "u5"..k or s.kind=="running" and "r6"..k
-  or s.kind=="aux" and k or s.kind=="body" and (looseBody094[k] or "coach120"..k)
+  or s.kind=="loose" and (k:match("^oilPan") and "sump" or k.."180") or s.kind=="aux" and k or s.kind=="body" and (looseBody094[k] or "coach120"..k)
  if name and w and shadetree_bounds1000 then
   if w>43 and name=="pushLoose530" then name="pushBentLoose530"
   elseif w>43 and name=="conrod" then name="conrodBent056"
@@ -416,6 +436,7 @@ local function cargoModel(s,w)
  return "deliveryBox170"
 end
 local bolts400={
+ oilpan={"7/16",4,12},mountL={"5/8",1,45},mountR={"5/8",1,45},
  beam056={"9/16",2,44},pump550={"1/2",4,25},
  hood={"9/16",2,42},wheelsF={"3/4",5,110},wheelsR={"3/4",5,110},carb={"1/2",4,18},
  gearbox={"9/16",2,50},headers={"9/16",2,38},intake={"9/16",4,34},
@@ -431,6 +452,12 @@ function M.spec400(id)
  if t and int(tonumber(n),1,t[2]) then
   return {size=t[1],torque=t[3],label=(t[2]==5 and "Lug " or "Bolt ")..n}
  end
+end
+-- What a pulled part looks like in the hand, on the ground and in the bed.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
+function M.shape180(model,w)
+ local n=(model=="sump" or model=="mountL180" or model=="mountR180") and cond180.dent(cond180.yard(w)) or cond180.worn(model,w)
+ return cond180.mesh(model,n)
 end
 local function hardware(e)
  return bolts400[e.L.id]
@@ -568,6 +595,8 @@ local function locate(d,donor,key)
  return b,y,P,y.donors[donor],hit
 end
 local evidence={
+ oilpan={"Split along the bottom","Dented against the pickup","A few scrapes and dents","Straight, light rust","Straight, paint still on it"},
+ mountL={"Rubber torn through","Deep cracks in the rubber","Rubber starting to check","Rubber firm","Fresh rubber"},
  push530={"Kinked tube","Visible bow","Polished flank","Clean tips","Bright finish"},
  beam056={"Twisted beam","Uneven shoulders","Wrist pin polished","Light marks","Even finish"},
  pump550={"Loose impeller","Wet vent","Stain below snout","Dry casting","Clean weep hole"},
@@ -581,7 +610,7 @@ local evidence={
  head_L={"Crack between seats","Corroded fire ring","Carbon ring at guides","Even colour at seats","No marks on the deck"},
  shocks={"Rod bent","Rod stays down","Slow return","Smooth rebound","Firm through full stroke"},
  fuelpump={"Lever seized","Fuel at the vent","Soft lever return","Diaphragm holds","Firm return, dry vent"}}
-evidence.wheelsR=evidence.wheelsF;evidence.head_R=evidence.head_L;evidence.rearShocks=evidence.shocks
+evidence.mountR=evidence.mountL;evidence.wheelsR=evidence.wheelsF;evidence.head_R=evidence.head_L;evidence.rearShocks=evidence.shocks
 local function cue(e,c)
  return (evidence[e.L.id] or CLUES[e.L.area])[band(c)]
 end
@@ -852,6 +881,12 @@ local function deliver094(d,index,S)
   table.remove(y.haul400,index)
   return true,msg
  end
+ if hand and sale.kind=="loose" then
+  local ok,msg=V.carry340(S,nil,freight180().yard180(d,sale.id,o.w[1]),1)
+  if not ok then return false,msg end
+  table.remove(y.haul400,index)
+  return true,msg
+ end
  apply(d,sale,o.w,stamp)
  if hand and shadetree_parts120 and (sale.kind=="perf" or sale.kind=="sys" or sale.kind=="aux") then
   local key=sale.kind=="perf" and "p9"..sale.id or sale.kind=="sys" and "m4"..sale.id.."2"
@@ -1026,5 +1061,11 @@ function M.waiting(d)
  for i,r in ipairs(M.rows(d,1)) do
   if r.action=="Pay & carry" or r.action=="Pay & load yourself" then return i,r end
  end
+end
+function M.lab151(d)
+ local y=ensure(d,d.business)
+ if y.hold094 or y.gate or y.focus then return false,"Finish yard business first" end
+ y.seed=y.seed%9999998+1;rotate(y,week(d))
+ return true,"New donor rotation"
 end
 return M

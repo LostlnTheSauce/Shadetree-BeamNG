@@ -1,6 +1,7 @@
 -- The rolling run cradle supplies its own coolant, electrical system and fuel.
 -- Only ownership and connected hoses belong to the career. A loaded save is
 -- always stopped. In particular, no synthetic packet can enter vehicle Lua.
+local engine186=extensions and require("stgEngine186") or dofile("mod/lua/common/stgEngine186.lua")
 local M={price=425}
 local min,max,abs,sin,fmt=math.min,math.max,math.abs,math.sin,string.format
 local function limit(x) return min(1,max(0,x)) end
@@ -60,7 +61,7 @@ function M.need(S)
  for _,key in ipairs(order) do if not h[key] then return key end end
 end
 function M.target(S,eye,f)
- if not atStand(S) or not S.base062 or S.tripod070 or S.coach or S.orbit or S.measure or S.under or S.spray or S.grip10 or S.hand or S.carry
+ if not atStand(S) or not S.base062 or S.tripod070 or S.coach or S.orbit or S.measure or S.under and shadetree_direct1000.tied192(S) or S.spray or S.grip10 or S.hand or S.carry
    or S.hold or S.tools or S.computer or S.bench900 or S.supplies or S.crank060
    or S.fluids1000 and S.fluids1000.held or S.maintenance then return end
  -- Clip rays against the approximate block so the underside controls
@@ -103,7 +104,7 @@ function M.hint(S,k)
  if key=="throttle" then
   if not t then return "THROTTLE","Press the amber starter first" end
   if t.open then return "THROTTLE","Cover off   /   Idle only" end
-  return "THROTTLE","Wheel   Set speed   /   K   Blip and release"
+  return "THROTTLE","Scroll   Set speed   /   K   Blip and release"
  end
  if not t and key=="stop" then return "RUN STAND","Engine off   /   Start at the amber button" end
  if t and key=="start" then return "RUN STAND","Running   /   Stop at the red button" end
@@ -111,11 +112,11 @@ function M.hint(S,k)
  if a then return "RUN STAND","Aim at the "..cue[a].." below the engine" end
  if not t then return "RUN STAND",key=="start" and "K   Start V8" or "Aim at the amber starter" end
  if not S.inspect105 then
-  return "RUN STAND",key=="stop" and "K   Stop V8" or t.open and "Cover off, idle only   /   Aim at STOP" or "Wheel   Set throttle   /   Aim at STOP"
+  return "RUN STAND",key=="stop" and "K   Stop V8" or t.open and "Cover off, idle only   /   Aim at STOP" or "Scroll   Set throttle   /   Aim at STOP"
  end
  local p=t.packet
  return fmt("%d RPM  /  %.1f psi  /  %d F",p.rpm,p.psi,p.coolantTemp),
-  t.open and "K   Stop   /   Cover off, idle only" or "K   Stop   /   Wheel   Set throttle"
+  t.open and "K   Stop   /   Cover off, idle only" or "K   Stop   /   Scroll   Set throttle"
 end
 local function sound(k,g,p)
  if shadetree_audio700 then shadetree_audio700.play(k,g,p) end
@@ -190,13 +191,14 @@ function M.use(S,key,delta,save)
  local need=M.need(S)
  if need then return false,"Connect the "..cue[need].." below the engine" end
  local why=shadetree_assembly.testFault(d,true)
- if why then return false,why end
+ local cannotFire=why and shadetree_assembly.lowCompression142 and why==shadetree_assembly.lowCompression142(d)
+ if why and not cannotFire then return false,why end
  -- A disconnected original hard line is bypassed by the stand’s own supply.
  -- The carb linkage still controls the remote throttle.
  local covers=d.service.covers
  local warm=S.warm062
  local same=warm and warm.engine==d
- t={engine=d,open=not covers[1] or not covers[2],elapsed=0,gas=0,rpm=0,accel=0,beat=0,wave=0,
+ t={engine=d,cannotFire=cannotFire,open=not covers[1] or not covers[2],elapsed=0,gas=0,rpm=0,accel=0,beat=0,wave=0,
    oil=same and warm.oil or 74,temp=same and warm.temp or 72}
  t.packet=packet(S,t,0,0)
  S.live062=t
@@ -270,7 +272,7 @@ function M.tick(S,dt)
   return
  end
  local d=S.data
- if not atStand(S) or t.engine~=d or d.service.index~=0 or M.need(S) or S.computer or S.bench900 or S.supplies or S.under or S.coach
+ if not atStand(S) or t.engine~=d or d.service.index~=0 or M.need(S) or S.computer or S.bench900 or S.supplies or S.under and shadetree_direct1000.tied192(S) or S.coach
   or S.hand or S.grip10 or S.carry or S.maintenance or S.orbit or S.measure or S.spray or S.test806
   or S.fluids1000 and S.fluids1000.held or gameplay_walk and not gameplay_walk.isWalking() then
   M.stop(S,"Stand shut down");return
@@ -289,13 +291,14 @@ function M.tick(S,dt)
    shadetree_audio806.motor(S.id,d,t.rpm,t.packet.psi,t.oil,t.temp,t.profile)
   end
  end
- local target=t.elapsed<.59 and 208 or t.target
+ if t.cannotFire and t.elapsed>=1.6 then M.stop(S,"Turns over   /   No fire");return end
+ local target=t.cannotFire and (218+32*sin(24*t.elapsed)) or t.elapsed<.59 and 208 or t.target
  t.rpm=t.rpm+(target-t.rpm)*(1-math.exp(-dt*6.8))
  if t.rpm>450 then
   t.temp=t.temp+dt*((t.restricted and 335 or 181+16*t.gas)-t.temp)*(.024+.02*t.gas)
   t.oil=t.oil+dt*((184+45*t.gas)-t.oil)*(.017+.021*t.gas)
  end
- local pressure=min(69,14+t.rpm*.020)*(1-.37*limit((t.oil-75)/108))*(1-.87*t.wear)*limit(t.rpm/650)*limit((d.bottom.oil-1)/2)
+ local pressure=min(69,14+t.rpm*.020)*(1-.37*limit((t.oil-75)/108))*(1-.87*t.wear)*limit(t.rpm/650)*limit((d.bottom.oil-1)/2)*engine186.supply(engine186.starve(d))
  -- Give cold oil time to prime. After that the stand cuts ignition
  -- on sustained loss of pressure, not a stopwatch.
  t.low080=t.rpm>450 and pressure<4 and (t.low080 or 0)+dt or 0
@@ -303,7 +306,11 @@ function M.tick(S,dt)
  if t.temp>245 then M.stop(S,"Stand shut down   /   High coolant temperature");return end
  S.warm062={engine=d,temp=t.temp,oil=t.oil}
  -- New packets at 8 Hz keep the existing vehicle motion sampler fresh.
- if t.beat==.125 then t.packet=packet(S,t,t.rpm,pressure) end
+ if t.beat==.125 then
+  t.packet=packet(S,t,t.rpm,pressure)
+  local cool=shadetree_systems and shadetree_systems.cool550
+  if pressure>=4 and t.elapsed>=2 and cool and cool.prime141 then cool.prime141(S) end
+ end
  voice(S,t)
 end
 local function haze(m,q,t)

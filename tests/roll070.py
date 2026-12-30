@@ -214,3 +214,68 @@ S.transfer={stage="stand"};S.data.service.stage="stand";S.data.service.index=2
 assert(not hold(),"rolled while tilted")
 print("PASS open floor, old poses, reach, rail limits, sliding, named obstacles, wall sweep, escape, release and empty stand")
 """)
+
+# 1.8.3: an empty stand is taken anywhere on its frame, and stays whole from the
+# driver's seat.
+vm.execute("""
+local A,T=shadetree_assembly,shadetree_stand
+local R=T.roll070
+local Q=quatFromEuler(0,0,.49)
+local d=A.new();shadetree_bay1000.prepare(d);d.bay1000.items={}
+local b=shadetree_business.ensure(d)
+local S={data=d,centre=vec3(-2,5,1),rot=Q,rear1000=true,loft130=true,objects={}}
+local function at(x,y,z) return S.centre+Q*vec3(x,y,z) end
+local function look(x,y,z)
+ local e,p=at(3.74+.9,4.62-.75,1.45),at(3.74+x,4.62+y,z)
+ return e,(p-e):normalized()
+end
+local spots={{.34,0,.18},{-.34,.2,.18},{0,-.42,.7},{0,-.42,.17},{0,-.33,.85},{.2,-.42,.35}}
+assert(d.service.stage=="vehicle")
+for i,p in ipairs(spots) do local e,f=look(unpack(p));assert(R.handle(S,e,f),"frame "..i) end
+for _,p in ipairs({{0,.25,.02},{.8,0,.3},{0,.3,.9}}) do local e,f=look(unpack(p));assert(not R.handle(S,e,f)) end
+-- A part or control under the crosshair wins.
+local e,f=look(.34,0,.18)
+assert(not R.handle(S,e,f,function()return "bay" end) and R.handle(S,e,f,function()end))
+-- A raised car does not matter. Lying on the creeper or a jack in hand does.
+S.under={};assert(R.handle(S,e,f))
+S.posture155={roll=true};assert(not R.handle(S,e,f));S.posture155=nil
+S.under={hand="jack"};assert(not R.handle(S,e,f));S.under=nil
+-- Another engine left on the stand.
+local W,K=shadetree_workshop,shadetree_stand1000
+shadetree_workshop={onStand120=function(n)return n==7 end};shadetree_stand1000={selected=function()return 7 end}
+assert(not R.handle(S,e,f))
+shadetree_workshop,shadetree_stand1000=W,K
+-- With an engine on it only the casters and the post answer.
+d.service.stage,d.service.index="stand",0;S.transfer={stage="stand"};T.pose070(S)
+assert(not R.handle(S,e,f))
+d.service.stage="vehicle";S.transfer=nil
+-- Roll it, park it, and it is drawn there.
+local put={}
+local function draw()
+ T.position(S,nil,function(k)S.objects[k]=k end,function(k,p)put[k]=p end)
+end
+draw()
+assert(R.begin(S,e,f) and R.live(S))
+for i=1,20 do R.tick(S,T.pose070,e-Q*vec3(.7,.2,0),.05) end
+draw()
+assert((put.engineStand-at(3.04,4.42,1.18)):length()<.01,"stand follows")
+assert(R.park(S,function()return true end) and not S.roll070)
+assert((T.point183(S)-put.engineStand):length()<1e-6)
+print("PASS empty stand: frame, priority, raised car, spare engine, roll and park")
+""")
+s=Path('mod/lua/ge/extensions/shadetree/workshop.lua').read_text(encoding='utf8')
+home=s[s.index('local function displayHome()'):s.index('local pending,refresh')]
+assert home.index('spawnProp("engineStand")')>home.index('parked=S.objects;M.parkedPose100=S.pose805;S=nil;return')
+assert 'move("engineStand",shadetree_stand.point183(S),S.rot)' in home
+vm.execute("""
+M={};core_camera={getPosition=function()return 1 end,getForward=function()return 2 end}
+"""+s[s.index("function M.aimed183()"):s.index("-- 0.70 work light in hand")].replace("(S,","(nil,")+"""
+local route,hit,loose
+M.focus240=function()return route end
+local K,B=shadetree_direct1000,shadetree_bay1000
+shadetree_direct1000={pick=function()return hit end};shadetree_bay1000={looseAt240=function()return loose end}
+assert(not M.aimed183());route="bay";assert(not M.aimed183())
+hit={};assert(M.aimed183());hit=nil;loose="a";assert(M.aimed183());route="chassis";assert(M.aimed183())
+shadetree_direct1000,shadetree_bay1000=K,B
+""")
+print("PASS stand drawn from the driver's seat")

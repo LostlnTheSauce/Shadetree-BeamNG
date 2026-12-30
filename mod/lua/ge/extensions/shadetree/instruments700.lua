@@ -11,7 +11,7 @@ M.labels={plenum="Manifold port",feedPort="Regulator outlet",earth="Negative pos
 local offsets={vacuum={plenum={.088,-.091,-.036}},fuelGauge={feedPort={.462,-.068,-.135}},
  meter={posts={.51,.618,.056},charge={-.205,.52,-.12}},
  scope={front={0,.402,-.232},sump={.145,.1,-.435}},
- infrared={upper={.06,.29,-.112},lower={-.22,.56,-.45}}}
+ infrared={upper={0,.204,-.006},lower={-.22,.56,-.45}}}
 for i=1,8 do
  local side=i<=4 and -1 or 1
  M.labels["rail"..i]="Intake bolt "..i

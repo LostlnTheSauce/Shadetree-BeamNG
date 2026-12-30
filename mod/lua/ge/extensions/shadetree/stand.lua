@@ -1,5 +1,6 @@
 -- Persist only the mechanical record. World poses and mesh masks are session-local.
 local M={}
+local aim=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 M.run062=extensions and require("stgRun062") or dofile("mod/lua/common/stgRun062.lua")
 M.roll070=extensions and require("stgRoll070") or dofile("mod/lua/common/stgRoll070.lua")
 local masks={
@@ -23,14 +24,16 @@ end
 -- station moves its control too. Avoid ray catches through the crankcase.
 function M.handle130(S,eye,f)
  if not S or not S.rear1000 or not S.centre or not (S.transfer or S.loft130 and usesGantry(S)) or S.hand or S.grip10 or S.carry
-   or S.computer or S.supplies or S.under or S.orbit or S.coach or S.measure or S.tools or S.test806 or S.bench900 or S.cellOrigin
+   or S.computer or S.supplies or S.under and shadetree_direct1000.tied192(S) or S.orbit or S.coach or S.measure or S.tools or S.test806 or S.bench900 or S.cellOrigin
    or S.diagnosis and S.diagnosis.tool or S.fluids1000 and S.fluids1000.held or S.maintenance then return end
  local d=S.data.service
  local wall=shadetree_shortblock and shadetree_shortblock.panDepth099 and shadetree_shortblock.panDepth099(S,eye,f)
  local function hit(stage,x,y,z,r)
   local v=point(S,stage)+S.rot*vec3(x,y,z)-eye
   local t=v:dot(f)
-  return t>.06 and t<2.2 and (v-f*t):length()<r and not (wall and wall<t)
+  return t>.06 and t<2.2 and (v-f*t):length()<(stage=="stand" and .056 or r) and not (wall and wall<t)
+    and (not castRayStatic or t<castRayStatic(eye,f,3)+.035)
+    and not (d.stage=="stand" and aim.engineBetween(S,eye,f,t))
  end
  if d.stage=="stand" and (hit("stand",.232,-.63,-.34,.11) or hit("stand",-.198,-.63,-.34,.104)) then
   return 24,d.index%4==0 and "Flip stand 180°" or "Return stand upright"
@@ -73,6 +76,7 @@ local function pose(S)
  end
 end
 M.pose070=pose
+function M.point183(S) return point(S,"stand") end
 function M.finish(S,v)
  if not S or not S.transfer then return end
  local t=S.transfer
@@ -116,7 +120,7 @@ end
 function M.check140(S,v)
  if M.run062.connected(S) then return false,"Disconnect the battery, fuel and radiator on the run stand" end
  if not S or not v or not S.centre then return false,"Open the garage first" end
- if S.hand or S.grip10 or S.carry then return false,"Put down the part first" end
+ if S.hand or S.grip10 or S.carry then return false,"Set down the part first" end
  if v:getVelocity():length()>.15 then return false,"Stop the car first" end
  if not shadetree_assembly.valid(S.data) then return false,"Check saved engine record" end
  local d=S.data.service

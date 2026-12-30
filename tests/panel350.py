@@ -3,7 +3,7 @@ from pathlib import Path
 src=Path("tests/coach120.py").read_text(encoding="utf8")
 exec(src[:src.index('vm.execute("""\nlocal C,T,A')])
 vm.execute("package.preload.ffi=function() return false end; package.path='mod/lua/common/?.lua;'..package.path")
-vm.execute(Path('beamng/lua/common/mathlib.lua').read_text(encoding='utf8'))
+vm.execute(Path('C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive/lua/common/mathlib.lua').read_text(encoding='utf8'))
 vm.execute("quatFromDirNative=quatFromDir;function quatFromDir(d,u)return d and quatFromDirNative(d,u) or quatFromEuler(0,0,0) end")
 base=src.split('vm.execute("""\n')[1].split('local function weigh()')[0]
 for module in ("loose1000", "bounds1000"):

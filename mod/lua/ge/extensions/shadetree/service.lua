@@ -1,11 +1,14 @@
 -- Local service anchors use the carb pad as origin. Targets keep their
 -- installation coordinates while removed parts go into numbered tray slots.
 local M={}
+local aim130=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 local wear510=extensions and require("stgWear510")
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local top513=wear510 and require("stgTop513")
 local travel=wear510 and require("stgTravel513")
 M.travel513=travel and travel.hint
 M.turn513=travel and travel.turn
+local mount180=extensions and require("stgMount180") or dofile("mod/lua/common/stgMount180.lua")
 local up=vec3(0,0,1)
 -- Match valve241.py. Dimensions in metres, measured ball centre to ball centre.
 local rodLength=.216414408
@@ -57,6 +60,8 @@ function M.position(S,spawn,move,q)
   S.engineFrame180=q
   local targets={}
   S.serviceTargets=targets
+  S.coverFaces141={}
+  S.tray140={}
   local bell={}
   S.bell099=bell
   -- Valvetrain seats that cannot take a part yet. Hint only, never a target.
@@ -76,26 +81,49 @@ function M.position(S,spawn,move,q)
     local deployed=S.loft130 or S.transfer or S.service or S.surgery or S.shortblock
     if not S.loft130 and (deployed or S.objects.svc_tray) then place("tray","serviceTray",deployed and tray or hidden,S.rot) end
   end
-  -- Keep both ends visible during normal bay work as well as transfer.
-  if vehicle and S.data.top.pump then
+  -- The short bypass connects the pump to the intake crossover below
+  -- the thermostat. Its cuffs travel with the engine, including on the stand.
+  local loc=S.data.loc
+  local manifold=loc and (loc.iron==0 or loc.dual==0)
+  if manifold and S.data.top.pump then
     place("bypass1501","bypass1501",S.mount,q)
   else
     if S.objects.svc_bypass1501 then move("svc_bypass1501",hidden,q) end
   end
-  if vehicle then place("bell230","bell230",S.mount,q)
-  elseif S.objects.svc_bell230 then move("svc_bell230",hidden,q) end
+  if shadetree_systems and shadetree_systems.neck142 and shadetree_parts120 and shadetree_parts120.hardware then
+    local sy=S.data.systems
+    local seat=manifold and (not sy or sy.fitted.thermostat>0) and at(0,.182,-.057)
+    shadetree_parts120.hardware(S,shadetree_systems.neck142,seat,q,place,hidden)
+  end
+  if shadetree_systems and shadetree_systems.tank183 and shadetree_parts120 and shadetree_parts120.hardware then
+    -- The stays belong to the car, so an engine rocking on its mounts leaves them still.
+    local sy,cm,cq=S.data.systems,S.mount,q
+    if shadetree_motion806 and shadetree_motion806.rest then cm,cq=shadetree_motion806.rest(S,q) end
+    local seat=vehicle and (not sy or sy.fitted.radiator>0) and cm+cq*vec3(0,.65,-.313)
+    for i,x in ipairs({-.332,.332}) do
+      if seat then place("stay183"..i,"bayStay090",seat+cq*vec3(x,0,.21),cq)
+      elseif S.objects["svc_stay183"..i] then move("svc_stay183"..i,hidden,q) end
+    end
+    shadetree_parts120.hardware(S,shadetree_systems.tank183,seat,seat and cq or q,place,hidden)
+  end
+  local belled=vehicle and shadetree_assembly.belled186(S.data)
+  -- The new housing has its own ears. A thin plate stays on the block.
+  if vehicle then place("blockPlate186","blockPlate186",at(0,-.303,-.376),quatFromEuler(-math.pi/2,0,0)*q)
+  elseif S.objects.svc_blockPlate186 then move("svc_blockPlate186",hidden,q) end
   for i=1,6 do
     local k="bell"..i
-    if vehicle then
+    if belled then
       local n=shadetree_assembly.bell230(d,i)
       local j=(i-1)%3+1
-      local x=({.077,.152,.198})[j]*(i<=3 and -1 or 1)
-      local z=({-.157,-.211,-.285})[j]
-      local seat=at(x,-.371-(3-n)*.005,z)
+      -- Ears of u5bell1. Aim at the moving hex.
+      local x=({.202,.175,.110})[j]*(i<=3 and -1 or 1)
+      local z=({-.428,-.490,-.546})[j]
+      if i==4 then x,z=.212,-.448 end
+      local seat=at(x,-.321-(3-n)*.006,z)
       local axis=quatFromEuler(-math.pi/2,0,0)*q
-      place(k,"capBolt1100",seat,quatFromEuler(0,0,n*1.7)*axis)
+      place(k,"bellBolt142",seat,quatFromEuler(0,0,n*1.7)*axis)
       -- The creeper reaches these without any engine work mode.
-      bell[k]=seat+q*vec3(0,-.010,0)
+      bell[k]=seat+q*vec3(0,-.015,0)
       if S.service then targets[k]=bell[k] end
     elseif S.objects["svc_"..k] then move("svc_"..k,hidden,q) end
   end
@@ -110,17 +138,16 @@ function M.position(S,spawn,move,q)
         end
       end
     end
-    place("saddles150","saddles150",S.mount,q)
     if S.pos and S.pos.fuel then targets.fuel=S.pos.fuel end
     for i=1,2 do
       local k="mount"..i
       local seat=at(i==1 and -.39 or .39,.06,-.21+(3-d.mounts[i])*.004)
-      targets[k]=seat+q*vec3(0,0,.010)
+      if mount180.off(S.data,i) then seat=hidden else targets[k]=seat+q*vec3(0,0,.010) end
       place(k,"capBolt1100",seat,quatFromEuler(0,0,d.mounts[i]*1.7)*q)
     end
     S.svcFittings=true
   elseif S.svcFittings then
-    for _,k in ipairs({"mount1","mount2","saddles150","bell1500","bell1501","loomPlug1500","loomPlug1501" }) do if S.objects["svc_"..k] then move("svc_"..k,hidden,q) end end
+    for _,k in ipairs({"mount1","mount2","bell1500","bell1501","loomPlug1500","loomPlug1501" }) do if S.objects["svc_"..k] then move("svc_"..k,hidden,q) end end
     S.svcFittings=nil
   end
   if (vehicle and not stand) or not tray then
@@ -130,6 +157,10 @@ function M.position(S,spawn,move,q)
     end
     return
   end
+  -- The engine leaves its mounts behind on the frame. With a second engine on
+  -- the stand the car still draws its own.
+  mount180.position(S,q,place,at,hidden,S.service and targets,
+    vehicle and S.service or not vehicle and not S.primary1000 and S.data.vehicle600~=nil and S.carBay181~=nil)
   S.svcModels=S.svcModels or {}
   local function part(k,model,p,r)
     S.svcModels[k]=true
@@ -138,13 +169,14 @@ function M.position(S,spawn,move,q)
   if shadetree_accessories then shadetree_accessories.position(S,q,part,at,hidden) end
   if shadetree_phase260 and S.data.bottom then
     local y,extra=shadetree_phase260.turnSeat(S.data)
-    if targets.auxpulley and not S.grip10 then targets.auxpulley=at(.041,.449,-.379) end
+    if targets.auxpulley and not S.grip10 then targets.auxpulley=at(.055,.446,-.360) end
     local on=S.data.bottom.crank and extra
     if on or S.objects.svc_turn260 then
       local angle=S.angle806 or S.data.bottom.angle
       part("turn260","turn260",on and at(0,y,-.379) or hidden,quatFromEuler(0,-math.rad(angle),0)*q)
     end
-    if vehicle and stand and S.service and S.data.bottom.crank and not S.grip10 then
+    local loose=shadetree_front1100 and shadetree_front1100.centre186(S.data)
+    if vehicle and stand and S.service and S.data.bottom.crank and not S.grip10 and (loose or 3)==3 then
       targets.turn260=at(0,y+.010,-.379)
     end
   end
@@ -174,8 +206,18 @@ function M.position(S,spawn,move,q)
     local cover=fitted and at(sign*.225,0,-.110) or tray+S.rot*vec3(sign*.50,0,.008)
     local axis=fitted and (bank==1 and quatFromEuler(0,0,math.pi)*bankAxis or bankAxis) or S.rot
     part("cover"..bank,"cover",cover,axis)
+    if fitted and stand and S.service and S.rear1000 then
+      -- Inset the shell past its rounded edges (covers1100.py). Use the
+      -- displayed axes so bank, cover height and stand tilt stay in sync.
+      local box=aim130.box(cover+axis*vec3(0,0,seatZ*.5),axis,.125,.57,seatZ-.004)
+      box.id="cover"..bank
+      S.coverFaces141[#S.coverFaces141+1]=box
+    end
+    if not fitted then S.tray140["cover"..bank]=cover+up*.056 end
     if wear510 and wear510.tin080 then
       local grime=wear510.tin080(S.data,bank)
+      local shell=S.visuals and S.visuals["svc_cover"..bank]
+      if shell and cond180.known(shell[2]) then grime=nil end
       local key="tin080"..bank
       if grime then
         part(key,wear510.mesh(S,"svc_"..key,grime),cover,axis)
@@ -210,18 +252,27 @@ function M.position(S,spawn,move,q)
       local cup=rest+liftAxis*(transmitted or cam)
       local function small(k,p,turn,slot)
         local fittedPart=d[lists[k]][i]
-        local pos=fittedPart and p or tray+S.rot*vec3(sign*slot,(j-4.5)*.105,.008)
+        local id=k..i
+        local stock=S.data.parts
+        local spare=stock and stock.tray142 and stock.tray142[id]
+        local empty=stock and stock.empty510 and stock.empty510["service:"..id]
+        local pocket=(spare or not fittedPart and not empty) and tray+S.rot*vec3(sign*slot,(j-4.5)*.105,.008)
+        local pos=fittedPart and p or not spare and pocket or hidden
         local model=k=="rod" and "push150" or k
         if k=="rod" and wear510 then
-          local empty=S.data.parts and S.data.parts.empty510
-          if not fittedPart and empty and empty["service:rod"..i] then pos=hidden end
           model=wear510.mesh(S,"svc_rod"..i,wear510.push(S.data,i)>43 and "pushBent530" or model)
         elseif k=="lifter" and wear510 then
-          local empty=S.data.parts and S.data.parts.empty510
-          if not fittedPart and empty and empty["service:lifter"..i] then pos=hidden end
           model=wear510.mesh(S,"svc_lifter"..i,wear510.worn(model,wear510.lifter(S.data,i)))
         end
-        part(k..i,model,pos,fittedPart and turn or S.rot)
+        part(id,model,pos,fittedPart and turn or S.rot)
+        -- Only a pocket whose matching seat was filled by a different
+        -- part needs a second mesh. Reuse it until the player picks it up.
+        local key="stock142"..id
+        if spare then
+          local stockMesh=k=="rod" and (spare.w>43 and "pushBent530" or "push150") or wear510 and wear510.worn(k,spare.w) or k
+          part(key,stockMesh,pocket,S.rot)
+        elseif S.svcModels[key] then move("svc_"..key,hidden,S.rot);S.svcModels[key]=nil end
+        if pocket then S.tray140[id]=pocket+up*(k=="rod" and .085 or .027) end
       end
       -- A 38 mm valve arm and 25 mm pushrod arm meet the existing axes.
       -- Turn about the trunnion. Reverse the fork on the opposite bank.
@@ -239,8 +290,11 @@ function M.position(S,spawn,move,q)
       local stroke=(drop>0 or bowed) and (pivot+turn*rockerCup-cup)
       local shaft=stroke and stroke:normalized() or normal
       local rodAxis=stroke and quatFromDir(shaft:cross(lateral):normalized(),shaft) or guideAxis
-      local cradle=installed and pivot or tray+S.rot*vec3(sign*.328,(j-4.5)*.105,.019)
+      local arms=S.data.parts and S.data.parts.arms142
+      local pocket=arms and arms[i] or i
+      local cradle=installed and pivot or tray+S.rot*vec3(pocket<=8 and -.328 or .328,((pocket-1)%8-3.5)*.105,.019)
       part("rocker"..i,"rockerWork1100",cradle,installed and turn or S.rot)
+      if not installed then S.tray140["rocker"..i]=cradle+up*.01 end
       if shadetree_phase260 then
         local n=shadetree_phase260.preload(S.data,i)
         local screw=pivot+turn*vec3(-.025,0,-n*.00045)
@@ -285,10 +339,10 @@ function M.position(S,spawn,move,q)
           blocked["lifter"..i]={socket,"Lifter "..i.."   fit the cam first"}
         end
         if head and not d.rods[i] and not d.lifters[i] then
-          blocked["rod"..i]={guide+normal*.0014,"Pushrod "..i.."   install lifter "..i.." first"}
+          blocked["rod"..i]={guide+normal*.0014,"Pushrod "..i.."   fit lifter "..i.." first"}
         end
         if head and not installed and not (d.rods[i] and spring) then
-          blocked["rocker"..i]={pivot,"Rocker "..i..(d.rods[i] and "   install valve spring "..i.." first" or "   install pushrod "..i.." first")}
+          blocked["rocker"..i]={pivot,"Rocker "..i..(d.rods[i] and "   fit valve spring "..i.." first" or "   fit pushrod "..i.." first")}
         end
       end
     end
@@ -318,7 +372,7 @@ local function sight180(S,eye,p,bank)
   return y<-.46 or y>.57 or lip:dot(q*up)>.157-.033*math.max(0,y)
 end
 function M.clearPlug180(S,eye,p) return sight180(S,eye,p,true) end
-function M.clearFender180(S,eye,p) return sight180(S,eye,p,false) end
+function M.clearFender180(S,eye,p) return not aim130.hidden186(S,eye,p) and sight180(S,eye,p,false) end
 
 -- Clip one interval of the ray to a slab. A nearly parallel sightline is
 -- either entirely clear of the slab or inside it for the whole interval.
@@ -331,6 +385,29 @@ local function clip180(a,b,x,d,lo,hi)
   local l,h=(lo-x)/d,(hi-x)/d
   if l>h then l,h=h,l end
   return math.max(a,l),math.min(b,h)
+end
+-- The actual air cleaner silhouette, from the bottom plate to the
+-- current top. A side view can still reach a fuel union below the plate.
+function M.cleaner141(S,eye,f,limit)
+  local d=S.data
+  local p=S.pos and S.pos.base
+  if not (p and d.loc and d.loc.base==0 and S.rear1000) or S.twin900 then return end
+  local axis=(S.engineFrame180 or S.rot)*up
+  local scale=S.stack800 or 1
+  local v=eye-p
+  local a,c=v:dot(axis),f:dot(axis)
+  local h=d.loc.lid==0 and .086 or d.loc.filter==0 and .066 or .013
+  local lo,hi=clip180(.025,limit,a,c,-.004,h*scale+.005)
+  if lo>hi then return end
+  local u,w=v-axis*a,f-axis*c
+  local speed=w:dot(w)
+  local t=-u:dot(w)/math.max(speed,1e-10)
+  local closest=u+w*t
+  local span=(.173*scale+.005)^2-closest:dot(closest)
+  if span<0 then return end
+  if speed<1e-10 then return lo end
+  local half=math.sqrt(span/speed)
+  if math.max(lo,t-half)<=math.min(hi,t+half) then return math.max(lo,t-half) end
 end
 -- Dynamic car panels are absent from castRayStatic. Test the closed hood in
 -- the engine frame, leaving access below the panel and to the grille itself.
@@ -393,22 +470,57 @@ function M.clearIntake180(S,eye,f,p)
   return true
 end
 
-function M.aim(S,eye,f,targets,radius,colors)
-  local limit=math.min(2.6,castRayStatic(eye,f,3)+.065)
+-- Position tables also describe empty mounts for the carried-part pickers.
+-- Leave those intact, but never enter vacant seats into normal aim scoring.
+-- In particular zero turns on a captive bolt is not an empty seat.
+local function occupied(S,kind,k,colors)
+  local d=S.data
+  if not kind or not S.rear1000 or not d.bay1000 then return true end
+  if shadetree_minors1000 and shadetree_minors1000.unsupplied152(d,kind,k) then return true end
+  if kind=="shortblock" or kind=="surgery" then
+    if colors and colors[k]==0 and not k:match("[Bb]olt%d+$") and k~="oil" and k~="coolant" then return false end
+  elseif kind=="service" then
+    if k:match("^aux") and shadetree_accessories and shadetree_accessories.state then return shadetree_accessories.state(d,k) end
+    if k:match("^rubber") then return not mount180.off(d,tonumber(k:sub(-1))) end
+    if k:match("^street") and shadetree_street120 then
+      for _,r in ipairs(shadetree_street120.parts120(d)) do if r.id==k then return r.installed end end
+    end
+  elseif kind=="maintenance" then
+    if k=="drain" and not d.bottom.pan or k=="filter" and not d.bottom.filter then return false end
+    if d.systems and d.systems.fitted and d.systems.fitted[k]==0 then
+      return k=="fuelFilter" and d.systems.element
+    end
+  end
+  if shadetree_minors1000 then
+    local part=shadetree_minors1000.part(d,kind,k)
+    if part then return part.on end
+  end
+  return true
+end
+function M.aim(S,eye,f,targets,radius,colors,limit,skipFills,allow)
+  limit=limit or math.min(2.6,castRayStatic(eye,f,3)+.065)
   local pattern=S.carry and sockets[S.carry.kind]
   local key,best,error,direct,depth
   local face,faceDepth,faceAngle
+  local plain,plainScore,plainAngle,body
   local kind=targets==S.serviceTargets and "service" or targets==S.surgeryTargets and "surgery"
     or targets==S.bottomTargets and "shortblock" or targets==S.sparkTargets and "spark"
+    or targets and targets==S.bell099 and "service" or targets and targets==S.maintenanceTargets and "maintenance"
     or colors and colors==S.bottomColors and "shortblock"
+  local cleaner=kind=="service" and targets and targets.fuel and M.cleaner141(S,eye,f,limit)
   local tools=shadetree_tools1000
-  local size=kind and S.rear1000 and not (S.bare10 or S.hand or S.carry or S.grip10)
+  -- Chassis bolts share the wrench help, not the engine's access checks.
+  local under=targets and targets==S.underTargets and S.under and not S.under.hand
+  local gear=kind or under and "under"
+  local size=gear and S.rear1000 and not (S.bare10 or S.hand or S.carry or S.grip10)
     and tools and tools.current and tools.spec and gameplay_walk and gameplay_walk.isWalking()
     and tools.current(S.data).size
   for k,p in pairs(targets or {}) do
     -- A fitted piston is still an aim target. Let the fit check explain
     -- an occupied bore instead of selecting an empty one behind it.
-    if not pattern or (colors and (colors[k]==0 or S.carry.kind==4) and k:match(pattern)) then
+    if not (skipFills and (k=="oil" or k=="coolant"))
+       and not (k=="fuel" and cleaner and (p-eye):dot(f)>cleaner+.006)
+       and (not pattern or (colors and (colors[k]==0 or S.carry.kind==4) and k:match(pattern))) then
       local v=p-eye
       if kind=="service" and S.rear1000 and S.rot and (k=="cover1" or k=="cover2")
         and S.data.service.covers and S.data.service.covers[k=="cover1" and 1 or 2] then
@@ -424,10 +536,30 @@ function M.aim(S,eye,f,targets,radius,colors)
       if t>.05 and t<=limit then
         local r=(v-f*t):length()
         local near=(k=="turn" or k=="turn260") and .020 or k:match("^lash%d+$") and .012
+          or kind=="service" and k:match("^front") and .025
+          or kind=="service" and k:match("^fixthermostat") and .022
+          or kind=="maintenance" and k=="thermostat" and .036
+          or kind=="service" and k:match("^bolt%d$") and S.rear1000 and .026
+          or kind=="maintenance" and k=="coolantFill" and S.data.service.stage=="stand" and .017
         if r<(near or math.max(radius<.05 and radius+.005 or radius,t*(pattern and .035 or .026)))
-          and (not ((kind=="spark" or targets==S.diagnosisTargets) and (k:match("^plug%d") or k:match("^wire%d"))) or M.clearPlug180(S,eye,p)) then
+          and (pattern or occupied(S,kind,k,colors))
+          and (not kind or aim130.access(S,kind,k,eye,p))
+          and not (kind=="maintenance" and k=="coolantFill" and S.data.service.stage=="stand"
+            and (shadetree_dipstick130 or aim130.engineBetween(S,eye,f,t)))
+          and (not ((kind=="spark" or targets==S.diagnosisTargets) and (k:match("^plug%d") or k:match("^wire%d"))) or M.clearPlug180(S,eye,p))
+          and (not allow or allow(k,r/t)) then
           local angle=r/t
           local score=angle
+          local spec=size and tools.spec(gear,k)
+          -- Judge a chassis part without any wrench help first, so a bolt
+          -- beside it never makes the part harder to take.
+          if size and not kind then
+            local raw=angle*(S.hold and S.hold.key==k and .84 or 1)
+            if r<.0035 then raw=angle*.18 end
+            if not plain or raw<plainScore or raw==plainScore and k<plain then
+              plain,plainScore,plainAngle,body=k,raw,angle,not spec
+            end
+          end
           -- Give open slots and the next torque-sequence bolt a modest edge
           -- over completed work. Direct aim always wins, even for removal.
           if colors and colors[k]~=3 then
@@ -439,20 +571,24 @@ function M.aim(S,eye,f,targets,radius,colors)
           -- Matching tools help only on the edge. Never move the centre
           -- of a correctly aimed pick to a neighbouring fastener.
           if size then
-            local spec=tools.spec(kind,k)
             if spec and spec.size==size then
               score=score*.74
               -- A little drift after turning is OK, but a direct hit always wins.
               local last=S.stroke106
-              if last and last.kind==kind and last.id==k and r>.005 and r<.023 then score=score*.81 end
+              if last and last.kind==gear and last.id==k and r>.005 and r<.023 then score=score*.35 end
               -- A shallow look down the cap row can put the projected
               -- centre of the next cap behind the near bolt's flat.
-              if r<.005 and (not faceDepth or t<faceDepth) then
+              if kind and r<.005 and (not faceDepth or t<faceDepth) then
                 face,faceDepth,faceAngle=k,t,angle
               end
             end
           end
+          -- A near-side cover hex remains usable up to the edge of the
+          -- pressed rib. The broad shell and distant belt must not take
+          -- the next scroll while the tool is still over the same boss.
+          if size=="3/8" and kind=="service" and k:match("^bolt%d$") and r<.020 then score=score*.52 end
           if S.hold and S.hold.key==k then score=score*.84 end
+          if kind or spec then score=score*aim130.weight(S,gear,k,r) end
           if r<.0035 then score=angle*.18 end
           if k==face and r<.005 then score=angle*.12 end
           -- Down the bore the empty guide sits just in front of its fitted
@@ -469,6 +605,7 @@ function M.aim(S,eye,f,targets,radius,colors)
   if face and face~=key and faceDepth+.02<depth and error>1e-6 then
     return face,faceAngle,faceAngle*.18,true
   end
+  if body then return plain,plainAngle,plainScore end
   return key,error,best,direct
 end
 
@@ -496,7 +633,7 @@ local function state(S,k)
     local spec=shadetree_parts120.spec(k)
     return shadetree_parts120.level(S.data,k),"fix",spec.label,spec.torque
   end
-  if shadetree_parts120 and (k:match("^efi") or k:match("^turbo") or k:match("^street")) then return true,"efi",shadetree_parts120.label(S.data,"service",k) or k end
+  if shadetree_parts120 and (k:match("^efi") or k:match("^turbo") or k:match("^street") or k:match("^rubber") or k:match("^track")) then return true,"efi",shadetree_parts120.label(S.data,"service",k) or k end
   if shadetree_front1100 and k:match("^front") then return shadetree_front1100.label(S.data,k) end
   if k:match("^aux") then return shadetree_accessories.state(S.data,k) end
   local j=tonumber(k:match("^bell([1-6])$"))
@@ -511,14 +648,20 @@ local function state(S,k)
   return value,kind,title
 end
 function M.label(S,k)
-  if k=="turn260" and shadetree_phase260 then return shadetree_phase260.crankLabel(S.data) end
+  if k=="turn260" and shadetree_phase260 then return shadetree_phase260.turnLabel(S.data) end
   if shadetree_phase260 and k:match("^lash%d+$") then return shadetree_phase260.lashLabel(S.data,tonumber(k:sub(5))) end
-  if shadetree_parts120 and (k:match("^efi") or k:match("^turbo") or k:match("^street") or k:match("^aux")) then return shadetree_parts120.label(S.data,"service",k) or k end
+  if shadetree_parts120 and (k:match("^efi") or k:match("^turbo") or k:match("^street") or k:match("^aux") or k:match("^rubber") or k:match("^track")) then return shadetree_parts120.label(S.data,"service",k) or k end
   local value,kind,title=state(S,k)
   if k=="gearbox" then return title..(value and "   E release" or "   E secure") end
   if names[k] then return title..(value and "   E disconnect" or "   E connect") end
   if type(value)=="number" then
-    return title.."   "..value.."/3   U / O"..(kind=="rocker" and value==0 and "   K lift" or "")
+    return title.."   "..value.."/3   Scroll"..(kind=="rocker" and value==0 and "   E lift" or "")
+  end
+  if kind=="cover" and value and S.rear1000 then
+    local first=k=="cover1" and 1 or 5
+    local count=0
+    for i=first,first+3 do if S.data.service.bolts[i]~=0 then count=count+1 end end
+    return title..(count==0 and "   E lift off" or "   "..count.." bolt"..(count==1 and "" or "s").." still attached")
   end
   if kind=="lifter" or kind=="rod" or kind=="rocker" then
     -- Same names as the work card and the fit message. Point at the next part.
@@ -526,7 +669,7 @@ function M.label(S,k)
     local after=kind=="lifter" and "   then pushrod "..i or kind=="rod" and "   then rocker "..i or ""
     return title..(value and "   K remove" or "   K fit"..after)
   end
-  return title..(value and "   K remove" or "   K refit")
+  return title..(value and "   K remove" or "   K fit")
 end
 -- Nearest visible seat that is not ready, for the prompt when no target is aimed.
 function M.blocked(S,eye,f)

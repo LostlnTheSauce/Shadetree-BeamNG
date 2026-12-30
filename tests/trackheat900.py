@@ -42,7 +42,7 @@ local d=car()
 assert(H.valid(nil) and H.fault(d)==nil)
 local before=deep(d)
 local rows=H.rows(d)
-assert(#rows==4 and rows[1].action=="Buy" and rows[1].price==189 and rows[2].action=="Buy the pan first")
+assert(#rows==4 and rows[1].action=="Buy" and rows[1].price==189 and rows[2].action=="Overview")
 assert(same(before,d),"rows mutated")
 assert(H.tick(nil,.05,1,6000,0,30)==nil and H.tick(d,-1,1,6000,0,30)==nil)
 H.tick(d,.05,0/0,"x",{},-5)
@@ -87,33 +87,28 @@ corner(hot,.5,400,6500,0,20)
 local live=H.live()
 assert(live.oilT>240 and live.thr<.88,live.oilT)
 
--- Buying the pan: cash check, single purchase, rollback on failure.
+-- The pan is a real part. Buying ships one, and nothing at the laptop fits it.
 local poor=car()
 poor.business.cash=50
 assert(not H.buy(poor,1) and poor.business.trackheat900==nil and poor.business.cash==50)
 local ok,msg=H.buy(d,1)
-assert(ok and d.business.cash==311 and d.business.trackheat900.owned,msg)
-assert(not H.buy(d,1) and d.business.cash==311)
-assert(H.rows(d)[1].action=="Owned" and H.rows(d)[1].price==nil)
+assert(not d.bottom.baffle180 and not H.fitted(d))
 assert(not H.buy(d,9) and not H.buy(d,0))
-
--- Fit by hand: stand, pan off, then gasket, pan and every bolt at torque.
-ok,msg=H.buy(d,2)
-assert(not ok and msg=="Set engine on stand first")
 d.service.stage="stand"
 ok,msg=H.buy(d,2)
-assert(not ok and msg=="Remove the oil pan first")
-d.bottom.pan=false
-d.bottom.oil=0
-for i=1,14 do d.bottom.panBolt[i]=0 end
-ok,msg=H.buy(d,2)
-assert(ok and d.business.trackheat900.fitted and msg:find("Baffled"))
-assert(not H.fitted(d))
-d.bottom.pan=true
-assert(not H.fitted(d))
-for i=1,14 do d.bottom.panBolt[i]=3 end
-d.bottom.oil=5
-assert(H.fitted(d) and H.rows(d)[2].action=="Swap to stock")
+assert(not ok and msg:find("Carry the other pan"))
+-- 1.7.0 saves: a fitted pan is on the engine, an owned one waits on a shelf.
+local old=car();old.business.trackheat900=deep(d.business.trackheat900);old.business.trackheat900.phys180=nil
+old.business.trackheat900.owned,old.business.trackheat900.fitted=true,true
+assert(H.valid(old.business.trackheat900));H.rows(old)
+assert(old.bottom.baffle180 and H.fitted(old))
+old=car();old.business.trackheat900=deep(d.business.trackheat900);old.business.trackheat900.phys180=nil;old.business.trackheat900.owned=true
+H.rows(old)
+assert(not old.bottom.baffle180 and old.business.trackheat900.shelf180=="oilPan2")
+d.bottom.baffle180=true
+assert(H.fitted(d))
+d.bottom.panBolt[3]=2;assert(not H.fitted(d));d.bottom.panBolt[3]=3
+d.bottom.pan=false;assert(not H.fitted(d));d.bottom.pan=true
 
 -- Baffled pan holds the same sweeper. Low oil still starves it.
 H.reset()
@@ -126,11 +121,6 @@ h=corner(d,1.0,8)
 assert(h.starve>0 and d.business.trackheat900.events==ev+1)
 d.bottom.oil=5
 
--- Swap back to stock needs the pan off again.
-assert(not H.buy(d,2))
-d.bottom.pan=false
-assert(H.buy(d,2) and d.business.trackheat900.fitted==nil and not H.fitted(d))
-
 -- Overview never writes. Clear needs a second press and keeps bearing damage.
 before=deep(d)
 assert(H.buy(d,3))
@@ -141,7 +131,7 @@ assert(ok and msg:find("Press again") and d.business.trackheat900.events>0)
 assert(H.rows(d)[4].action=="Confirm clear")
 ok=H.buy(d,4)
 r=d.business.trackheat900
-assert(ok and r.events==0 and r.worst==0 and r.owned and bearings(d)==was)
+assert(ok and r.events==0 and r.worst==0 and bearings(d)==was)
 assert(not H.buy(car(),4))
 
 -- Damaged records lock the laptop but driving still damages the engine.

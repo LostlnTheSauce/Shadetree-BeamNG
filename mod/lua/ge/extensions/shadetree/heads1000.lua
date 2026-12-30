@@ -85,6 +85,10 @@ local function one(e)
    if type(B)~="table" or not int(B.sku,6,11) or not list8(B.valve) or not list8(B.spring) then return false end
    if B.perf~=nil and B.perf~=true then return false end
    if not grade(B.perf,B.pack,B.rocker) then return false end
+   if B.seats140~=nil then
+    if type(B.seats140)~="table" or #B.seats140~=4 then return false end
+    for j,n in pairs(B.seats140) do if not int(j,1,4) or not int(n,-1,3) then return false end end
+   end
    for i=1,8 do if B.spring[i] and not B.valve[i] then return false end end
   end
  end
@@ -186,6 +190,7 @@ function M.turn(d,b,slot,kind)
  if away(d) then return false,AWAY end
  if kind=="load" then
   local old=bench(d,b)
+  if old and old.seats140 then return false,"Refit the head with its plugs before changing castings" end
   if old and old.perf then return false,"Fit the performance head on bench "..b.." first" end
   if old and (old.pack or old.rocker) then return false,"Fit the upgraded head on bench "..b.." first" end
   local B=load(d,b)
@@ -288,16 +293,66 @@ function M.pick(d,b)
  if not ok then return nil,why end
  local B=view(d,b)
  local h=ensure(d)
+ if B.seats140 then
+  local s=d.spark
+  for j,level in ipairs(B.seats140) do
+   local i=(b-1)*4+j
+   s.plugs[i]=level>=0
+   if s.seat then s.seat[i]=math.max(0,level) end
+  end
+ end
  h["bench"..b]=nil
  h["perf"..b],h["pack"..b],h["rocker"..b]=B.perf,B.pack,B.rocker
  return B.sku
 end
+-- 1.9.5: another head goes on while the one that came off lies in the garage.
+-- The old head's springs are kept in h.kept195[bank] until it is refitted. Its
+-- plugs move over finger loose, because a loose head gives them no other way out.
+function M.fitOther195(d,b,sku,refit)
+ local h=ensure(d)
+ local old,kept=h["bench"..b],h.kept195 and h.kept195[tostring(b)]
+ local B=refit and kept and kept.sku==sku and kept or nil
+ if old and old.seats140 then
+  local s=d.spark
+  for j,level in ipairs(old.seats140) do
+   local i=(b-1)*4+j
+   s.plugs[i]=level>=0
+   if s.seat then s.seat[i]=0 end
+  end
+  old.seats140=nil
+ end
+ if old then h.kept195=h.kept195 or {};h.kept195[tostring(b)]=old
+ elseif B then h.kept195[tostring(b)]=nil end
+ h["bench"..b]=nil
+ h["perf"..b],h["pack"..b],h["rocker"..b]=B and B.perf,B and B.pack,B and B.rocker
+end
+-- The head in hand is not the one the bench holds for this bank.
+function M.other195(d,b,sku,refit)
+ if away(d) then return false end
+ local B=d.heads1000 and d.heads1000["bench"..b]
+ return loose(d,b)~=nil or B~=nil and (B.sku~=sku or not refit)
+end
+function M.away195(d) return away(d) end
 -- off: call after the head is racked as sku and before top clears valves.
 -- The head lands on bench b exactly as it came off.
 function M.off(d,b,sku)
  local h=ensure(d)
  local t=d.top
  local B={sku=sku,valve={},spring={},perf=h["perf"..b] or nil,pack=h["pack"..b],rocker=h["rocker"..b]}
+ -- The casting keeps the actual thread depths, including zero. The
+ -- bank's existing ignition tags and damage slots stay reserved for it.
+ local s=d.spark
+ if s and s.plugs then
+  for j=1,4 do
+   local i=(b-1)*4+j
+   if s.plugs[i] then
+    B.seats140=B.seats140 or {-1,-1,-1,-1}
+    B.seats140[j]=s.seat and s.seat[i] or 3
+    s.plugs[i]=false
+    if s.seat then s.seat[i]=0 end
+   end
+  end
+ end
  for i=1,8 do
   B.valve[i]=t.valve[(b-1)*8+i]==true
   B.spring[i]=B.valve[i] and t.spring[(b-1)*8+i]==true

@@ -1,6 +1,7 @@
 -- Crank grooves on the Barstow 353. A fixed fan shares the pump shaft.
 -- Static grip can recover between compression pulses. Crossing the friction
 -- threshold with residual grip can chirp. Complete loss of drive is quiet.
+local engine186=extensions and require("stgEngine186") or dofile("mod/lua/common/stgEngine186.lua")
 local D={}
 local function clip(v) return math.max(0,math.min(1,v)) end
 local function grip(w,t,load,electric)
@@ -21,6 +22,11 @@ function D.ratios(outer,inner,rpm,load,t)
  local fan=p>.13 and p<.65 and (rpm>1250 or t<2 or t%14.6<.8)
  return a,p,rpm>500 and (charge or fan) and t%7.3<1.45
 end
+-- The adjuster and pivot set the tension of the outer drive only.
+function D.outer(wear,pivot,adjuster)
+ local n=math.min(pivot or 3,adjuster or 3)
+ return n<3 and math.max(wear,99-8*n) or wear
+end
 function D.project(d)
  local b=d.bay1000
  local m=b and b.mounted090
@@ -28,9 +34,9 @@ function D.project(d)
  local i=m and m.belt and m.belt.wear or 0
  local f=shadetree_front1100
  if f and (not d.aux or d.aux.fitted and d.aux.fitted.alt~=0) then
-  local n=math.min(f.level(d,"frontAlt1") or 3,f.level(d,"frontAlt2") or 3)
-  if n<3 then o=math.max(o,99-8*n) end
+  o=D.outer(o,f.level(d,"frontAlt1"),f.level(d,"frontAlt2"))
  end
+ o,i=engine186.belts(d,o,i)
  return math.floor(o),math.floor(i)
 end
 return D

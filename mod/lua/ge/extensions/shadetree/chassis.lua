@@ -116,7 +116,7 @@ local function wheelSet(S,data)
     or name:match("^tire_") and "tread" or name:match("^gavril_hubcap_") and "cap"
    local i=kind and profile.corner(body,data.vdata.nodes)
    if i then
-    local slot=cache.corners[i] or {names={}}
+    local slot=cache.corners[i] or {names={},caps={}}
     cache.corners[i]=slot
     if slot[kind] or used[name] then
      slot.invalid=true
@@ -125,6 +125,7 @@ local function wheelSet(S,data)
      used[name]=slot
      slot[kind]=body.originalMesh or name:gsub("D+$","")
      slot.names[#slot.names+1]=name
+     if kind=="cap" then slot.caps[name]=true end
     end
    end
   end
@@ -154,9 +155,9 @@ local function matches(slot,d,i,n)
  local cap=child(w,spec.capSlot)
  return cap and cap.chosenPartName==spec.cap and slot.cap==profile.capMesh
 end
-local function reveal(v,slot,hidden,on)
+local function reveal(v,slot,hidden,on,bare)
  for _,name in ipairs(slot.names) do
-  local want=on and hidden[name] or 0
+  local want=on and not (bare and slot.caps[name]) and hidden[name] or 0
   v:setMeshAlpha(want,name,false)
   local current=v:getMeshAlpha(name)
   if type(current)~="number" or math.abs(current-want)>.01 then return false end
@@ -192,9 +193,16 @@ function M.nativeWheels240(S,hubs,c)
   local shown=cache.visible[i]
   local clear=not S.under or eye and (eye-hubs[i]):length()>(shown and 2.95 or 3.20)
   local uncovered=c.capOff090 and c.capOff090[({"FL","FR","RL","RR"})[i]] and c.wheels[i]==1
-  local on=not uncovered and not slot.failed and clear and c.wheels[i]>0 and c.mask[i]==31 and c.lugs[i]==5 and matches(slot,S.data,i,c.wheels[i])
-  if (on and true or nil)~=shown then
-   if not reveal(v,slot,S.hiddenWheels,on) then
+  -- A bent wheel is the car's own, bent the way the crash bent it. It stays
+  -- up close and while the lugs come off. Once it is replaced, the car keeps
+  -- the old shape until its next rebuild, so the new one is a workshop wheel.
+  local hurt=c.hurt180 and c.hurt180[tostring(i)] and true or false
+  if S.bent240==nil or S.bent240.rows~=rows then S.bent240={rows=rows} end
+  if hurt then S.bent240[i]=true end
+  local on=not slot.failed and c.wheels[i]>0 and (hurt or not S.bent240[i] and not uncovered and clear and c.mask[i]==31 and c.lugs[i]==5) and matches(slot,S.data,i,c.wheels[i])
+  if (on and true or nil)~=shown or on and slot.bare~=uncovered then
+   slot.bare=uncovered
+   if not reveal(v,slot,S.hiddenWheels,on,uncovered) then
     slot.failed=true;on=false
     for _,name in ipairs(slot.names) do v:setMeshAlpha(0,name,false) end
    end
@@ -283,27 +291,54 @@ function M.configure(config,c,d)
  dirty=applyPair(root,"R",c.wheels[3],d) or dirty
  return dirty
 end
+-- A parked car with the shaft on the floor can still have a complete wheel
+-- swap. Only hand those two axle slots to BeamNG. Keep normal road checks.
+function M.wheelsOnly142(v,d)
+ local c=d.business and d.business.car500
+ if not v or not c or not c.managed or c.shaft~=0 or v:getVelocity():length()>=.2 then return false end
+ for i=1,4 do if c.lugs[i]~=5 then return false end end
+ return not shadetree_undercar.blocked(d,"wheels142") and shadetree_installed.ready(v)
+  and M.pending410({id=v:getID(),data=d},c)
+end
+-- A rebuilt car takes the player along. Only when they already sit in it.
+local function seated190(v)
+ if v.setDynDataFieldbyName then v:setDynDataFieldbyName("autoEnterVehicle",0,be:getPlayerVehicleID(0)==v:getID() and "true" or "false") end
+end
 function M.fit(v,d,rebuilt)
- if not v or not d or not shadetree_undercar or not shadetree_installed.ready(v) or shadetree_undercar.blocked(d) then return false end
+ if not v or not d or not shadetree_undercar or not shadetree_installed.ready(v) then return false end
  local c=d.business and d.business.car500
  if (not c or not c.managed) and not rebuilt then return false end
+ local wheelsOnly=shadetree_undercar.blocked(d)
+ if wheelsOnly and not M.wheelsOnly142(v,d) then return false end
  local config=deepcopy(core_vehicle_manager.getVehicleData(v:getID()).config)
+ if wheelsOnly then
+  local front=applyPair(config.partsTree,"F",c.wheels[1],d)
+  local rear=applyPair(config.partsTree,"R",c.wheels[3],d)
+  if not front and not rear then return false end
+  seated190(v)
+  v:respawn(serialize(config))
+  -- Reapply the cut without waiting for the delayed full engine refresh.
+  v:queueLuaCommand("if not stgChassis then extensions.load('stgChassis') end;if stgChassis then stgChassis.set("..M.packet(d)..") end")
+  return true
+ end
  local dirty=c and c.managed and M.configure(config,c,d)
  if shadetree_running600 then dirty=shadetree_running600.configure(config,d) or dirty end
  if shadetree_coach600 then dirty=shadetree_coach600.configure(config,d) or dirty end
  if not dirty and not rebuilt then return false end
+ seated190(v)
  v:respawn(serialize(config))
  return true
 end
 function M.packet(d)
  local c=d.business and d.business.car500 or shadetree_undercar.new()
  local packet={driveRev160=c.driveRev160 or 0,shaftWear160=c.shaftWear160 or 0,autoWear160=c.autoWear160 or 0}
- for _,k in ipairs({"gearbox","converter","shaft","clutch","pressure","flywheel","wheels","psi","wear","clutchWear","broken","pressure068","release068"}) do packet[k]=c[k] end
+ for _,k in ipairs({"gearbox","converter","shaft","clutch","pressure","flywheel","wheels","psi","wear","clutchWear","broken","pressure068","release068","axleWear186"}) do packet[k]=c[k] end
  if c.gearbox>3 and shadetree_undercar and shadetree_undercar.automatic060 then
   packet.filter060,packet.atf060=shadetree_undercar.automatic060.condition(c)
  end
  packet.loose096=shadetree_undercar.slack096 and shadetree_undercar.slack096(d) or nil
  if packet.loose096 then packet.loose096.seat=shadetree_coach600 and shadetree_coach600.seat096 and shadetree_coach600.seat096(d) or 0 end
+ if shadetree_roadside170 then packet.cargo170=shadetree_roadside170.mass(d) end
  if shadetree_running600 then packet.running=shadetree_running600.packet(d) end
  -- The native torque table is naturally aspirated. For the Redline EFI
  -- turbo, include injector saturation and boost in the automatic schedule.
@@ -315,10 +350,18 @@ function M.packet(d)
 end
 -- Last driveline reported by stgChassis for the active car. Runtime only,
 -- never saved: gear ratios, effective final drive and rev limit.
-local live
+local live,reportedCar,reportedBox,reportedRev
 local function reading(x,lo,hi) return type(x)=="number" and x==x and x>=lo and x<=hi and x or nil end
-function M.driveline() return live end
+function M.driveline(d)
+ if d then
+  local c=d.business and d.business.car500
+  if reportedCar~=d or reportedBox~=(c and c.gearbox or 1) or reportedRev~=(c and c.driveRev160 or 0) then return end
+ end
+ return live
+end
 function M.receive(d,r)
+ local owner=d.business and d.business.car500
+ if r.driveRev160 and r.driveRev160~=(owner and owner.driveRev160 or 0) then return false end
  if type(r.drive)=="table" then
   local gears={}
   for i=1,8 do
@@ -327,9 +370,8 @@ function M.receive(d,r)
    gears[i]=x
   end
   live={gears=gears,final=reading(r.drive.final,1,8),limit=reading(r.drive.limit,1000,15000)}
+  reportedCar,reportedBox,reportedRev=d,owner and owner.gearbox or 1,owner and owner.driveRev160 or 0
  end
- local owner=d.business and d.business.car500
- if r.driveRev160 and r.driveRev160~=(owner and owner.driveRev160 or 0) then return false end
  local changed=shadetree_running600 and shadetree_running600.receive(d,r)
  local c=d.business and d.business.car500
  if not c then
@@ -347,6 +389,11 @@ function M.receive(d,r)
   if w and w>(c[k] or 0) and c[slot]>0 then c[k]=w;dirty=true end
  end
  if reading(r.low096,0,100) and c.gearbox>3 and shadetree_undercar.automatic060 and shadetree_undercar.automatic060.lose096(c,r.low096) then dirty=true end
+ if c.diff>0 then
+  local low,worn=reading(r.gearLow186,0,100),reading(r.axleWear186,0,100)
+  if low and low*.01>(c.oil186 and 1-c.oil186 or 0)+.0001 then c.oil186=1-low*.01;dirty=true end
+  if worn and worn>(c.axleWear186 or 0) then c.axleWear186=worn;dirty=true end
+ end
  for _,k in ipairs({"shaftWear160","autoWear160"}) do
   local value=reading(r[k],0,100)
   if value and value>(c[k] or 0) and (k=="shaftWear160" and c.shaft~=0 or k=="autoWear160" and c.gearbox>3) then
@@ -357,7 +404,7 @@ function M.receive(d,r)
   end
  end
  if r.cue and shadetree_start155 and shadetree_start155.road then shadetree_start155.road(d,r.cue) end
- if ui_message and r.cue then
+ if r.cue then
   local warning=({wheelPulse="A rhythmic knock speeds up with the car",hubNoise="A low growl through the floor rises with road speed",
    shaftWarn="A vibration comes up through the floor under power",shaftBreak="A loud bang under the floor. The engine revs but nothing pulls",
    atfHot="Hot oil smell from under the floor",autoWorn="The engine flares before the car pulls",
@@ -366,10 +413,10 @@ function M.receive(d,r)
    steerClunk="A clunk as the wheel changes direction",brakeClunk="A clunk as the brakes come on",
    brakePulse="The pedal pulses under your foot",pedalSoft="The pedal sinks and the car barely slows",
    driveClunk="A clunk as the power comes on and off",exhaustTick="A ticking under the floor that follows the engine",
-   axleWhine="A whine from the back axle",seatClunk="The seat shifts under you",tireSquirm="The car wallows on its tires"})[r.cue]
-  if warning then ui_message(warning,4,"shadetreeDriveline") end
+   axleWhine="A whine from the back axle",axleKnock="A grinding knock behind the seat under power",axleBreak="A bang from the back. The engine revs but nothing pulls",seatClunk="The seat shifts under you",tireSquirm="The car wallows on its tires"})[r.cue]
+  if warning then require("stgSay193").say(warning,4,"shadetreeDriveline") end
  end
- local clunk=({bumpClunk=.9,bumpBottom=.6,steerClunk=1.15,brakeClunk=1.3,driveClunk=.72,seatClunk=1.4})[r.cue]
+ local clunk=({bumpClunk=.9,bumpBottom=.6,steerClunk=1.15,brakeClunk=1.3,driveClunk=.72,axleKnock=.5,seatClunk=1.4})[r.cue]
  if clunk and shadetree_systems and shadetree_systems.sound then
   shadetree_systems.sound("metal",.2,clunk)
  elseif (r.cue=="padSqueal" or r.cue=="exhaustTick" or r.cue=="axleWhine") and shadetree_systems and shadetree_systems.sound then
@@ -379,7 +426,7 @@ function M.receive(d,r)
   shadetree_systems.sound("metal",.14,r.cue=="wheelPulse" and .82 or .52)
  elseif r.cue=="releaseWhine" and shadetree_systems and shadetree_systems.sound then
   shadetree_systems.sound("squeal",.11,1.28)
- elseif r.cue and shadetree_sound500 then shadetree_sound500.play((r.cue=="shaftBreak" or r.cue=="tirePop") and "bang" or "slip") end
+ elseif r.cue and shadetree_sound500 then shadetree_sound500.play((r.cue=="shaftBreak" or r.cue=="axleBreak" or r.cue=="tirePop") and "bang" or "slip") end
  return dirty or changed
 end
 return M

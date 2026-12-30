@@ -1,5 +1,6 @@
 -- A matched pair is bought and carried together. The two friction pieces
 -- and the hardware retained on the backing plate have independent seats.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
 local function locks(c)
  return c.hardware or (c.retained and "11111" or "00000")
@@ -26,13 +27,21 @@ end
 function M.hint(c,k,n)
  if k=="springs" or k=="cup" then
   local item=k=="cup" and "hold-down cup" or n==3 and "lower spring" or "return spring"
-  return (secured(c,k,n) and "K   Release " or "K   Refit ")..item
+  return (secured(c,k,n) and "K   Release " or "K   Fit ")..item
  end
  if k=="adjust" then return "Star wheel   /   Scroll to adjust   /   K   Check drag" end
- if k=="shoe" and locks(c)~="00000" then return "Release return springs and both hold-down cups" end
+ if k=="shoe" and locks(c)~="00000" then
+  local springs,cups=0,0
+  for j=1,3 do if secured(c,"springs",j) then springs=springs+1 end end
+  for j=1,2 do if secured(c,"cup",j) then cups=cups+1 end end
+  local left={}
+  if springs>0 then left[1]=springs..(springs==1 and " spring" or " springs") end
+  if cups>0 then left[#left+1]=cups..(cups==1 and " hold-down cup" or " hold-down cups") end
+  return "Release "..table.concat(left," and ")
+ end
  local item=k=="pad" and (n==1 and "inner pad" or "outer pad") or "shoe"
  if not c.friction then return "K   Release "..item end
- return c.friction==n and "K   Lift out pair" or "K   Seat "..item
+ return c.friction==n and "K   Lift out pair" or "K   Fit "..item
 end
 function M.act(c,k,n,delta)
  if k=="adjust" then
@@ -62,7 +71,8 @@ function M.transfer(c,k,n)
  if k=="shoe" then c.adjust=0;c.retained=false;c.hardware=nil end
 end
 local function model(k,n,wear,grade)
- return "br90"..k..n..(wear>=65 and "W" or "N")..(grade and grade>1 and grade or "")
+ local kind=grade and grade>1 and grade or ""
+ return cond180.pick("br90"..k..n.."N"..kind,wear,"br90"..k..n..(wear>=65 and "W" or wear>=35 and "M" or "N")..kind)
 end
 function M.loose(k,id,p,q,show,wear,grade)
  for n=1,2 do
@@ -71,11 +81,25 @@ function M.loose(k,id,p,q,show,wear,grade)
  end
  return true
 end
+local function released(c,n)
+ return c and c.friction and c.friction~=n
+end
+-- The sliding gauge rests on the outer pad or the forward shoe.
+-- Follow that member when the pair is halfway through a transfer.
+function M.edge1500(i,c)
+ local dir=i%2==1 and -1 or 1
+ if i<=2 then return -.038,-.115+dir*.014-(released(c,2) and .044 or 0),.032 end
+ return -.033,.109+(released(c,dir<0 and 1 or 2) and .027 or 0),-.037
+end
 function M.pads(c,point,place,target,x,wear,grade)
  for n=1,2 do
-  local y=-.115-((c.friction and c.friction~=n) and .044 or 0)
+  local y=-.115-(released(c,n) and .044 or 0)
   place("pad"..n,model("pad",n,wear,grade),point(x,y,.019))
-  if target then target("pad",point(x+(n==1 and -.032 or 0),y,n==1 and .051 or -.012),.036,nil,n) end
+  if target then
+   local depth=wear>=65 and .0011 or wear>=35 and .006 or .010
+   local face=n==1 and -.026-depth or -.007+depth
+   target("pad",point(x+face,y,n==1 and .051 or -.012),.036,nil,n)
+  end
  end
 end
 function M.rear(c,point,place,target,x,dir,rot,wear,grade)
@@ -85,7 +109,7 @@ function M.rear(c,point,place,target,x,dir,rot,wear,grade)
  if target then target("adjust",point(x+.009,.006*dir,-.082),.019) end
  for n=1,2 do
   local side=dir*(n==1 and -1 or 1)
-  local y=(c.friction and c.friction~=n) and side*.027 or 0
+  local y=released(c,n) and side*.027 or 0
   if wear then place("shoe"..n,model("shoe",n,wear,grade),point(x,y,0)) end
   local off=secured(c,"cup",n) and 0 or -side*.023
   place("cup"..n,"br90cup"..n,point(x,off,0))

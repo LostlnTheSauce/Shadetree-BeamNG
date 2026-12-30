@@ -144,7 +144,14 @@ local function changeFilter()
  st.used=old.part090.sample
  d.bay1000.items[id]=nil
  S.grip10=nil
- use("filter",false)
+ -- The vacant mount is only actionable with a replacement in hand.
+ draw()
+ for _,v in ipairs(views) do
+  point(target("filter"),unpack(v))
+  local h=D.pick(S,eye,f)
+  assert(not h or h.id~="filter","empty filter mount captured aim")
+ end
+ assert(not d.bottom.filter)
  local fresh=spare.record(d,B.item120("oilFilter","Oil filter"),"oilCan",nil,0)
  assert(B.carry340(S,nil,fresh))
  point(target("filter"))

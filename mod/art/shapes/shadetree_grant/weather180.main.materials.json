@@ -1,0 +1,6396 @@
+{
+ "stg_agedIron_burnt1": {
+  "name": "stg_agedIron_burnt1",
+  "mapTo": "stg_agedIron_burnt1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_burnt2": {
+  "name": "stg_agedIron_burnt2",
+  "mapTo": "stg_agedIron_burnt2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_grime1": {
+  "name": "stg_agedIron_grime1",
+  "mapTo": "stg_agedIron_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_grime2": {
+  "name": "stg_agedIron_grime2",
+  "mapTo": "stg_agedIron_grime2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_oil1": {
+  "name": "stg_agedIron_oil1",
+  "mapTo": "stg_agedIron_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_oil2": {
+  "name": "stg_agedIron_oil2",
+  "mapTo": "stg_agedIron_oil2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_rust1": {
+  "name": "stg_agedIron_rust1",
+  "mapTo": "stg_agedIron_rust1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_rust2": {
+  "name": "stg_agedIron_rust2",
+  "mapTo": "stg_agedIron_rust2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_agedIron_score1": {
+  "name": "stg_agedIron_score1",
+  "mapTo": "stg_agedIron_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1755,
+     0.1545,
+     0.146,
+     1
+    ],
+    "metallicFactor": 0.27,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_alloy_blued1": {
+  "name": "stg_alloy_blued1",
+  "mapTo": "stg_alloy_blued1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_blued2": {
+  "name": "stg_alloy_blued2",
+  "mapTo": "stg_alloy_blued2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_burnt1": {
+  "name": "stg_alloy_burnt1",
+  "mapTo": "stg_alloy_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_burnt2": {
+  "name": "stg_alloy_burnt2",
+  "mapTo": "stg_alloy_burnt2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_cool1": {
+  "name": "stg_alloy_cool1",
+  "mapTo": "stg_alloy_cool1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_cool2": {
+  "name": "stg_alloy_cool2",
+  "mapTo": "stg_alloy_cool2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_grime1": {
+  "name": "stg_alloy_grime1",
+  "mapTo": "stg_alloy_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_grime2": {
+  "name": "stg_alloy_grime2",
+  "mapTo": "stg_alloy_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_oil1": {
+  "name": "stg_alloy_oil1",
+  "mapTo": "stg_alloy_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_oil2": {
+  "name": "stg_alloy_oil2",
+  "mapTo": "stg_alloy_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_score1": {
+  "name": "stg_alloy_score1",
+  "mapTo": "stg_alloy_score1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_alloy_score2": {
+  "name": "stg_alloy_score2",
+  "mapTo": "stg_alloy_score2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4586,
+     0.4725,
+     0.4447,
+     1
+    ],
+    "metallicFactor": 0.52,
+    "roughnessFactor": 0.5488,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ash_blued1": {
+  "name": "stg_ash_blued1",
+  "mapTo": "stg_ash_blued1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2097,
+     0.2264,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.07,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ash_burnt1": {
+  "name": "stg_ash_burnt1",
+  "mapTo": "stg_ash_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2097,
+     0.2264,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.07,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ash_cool1": {
+  "name": "stg_ash_cool1",
+  "mapTo": "stg_ash_cool1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2097,
+     0.2264,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.07,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ash_cool2": {
+  "name": "stg_ash_cool2",
+  "mapTo": "stg_ash_cool2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2097,
+     0.2264,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.07,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ash_grime1": {
+  "name": "stg_ash_grime1",
+  "mapTo": "stg_ash_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2097,
+     0.2264,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.07,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ash_grime2": {
+  "name": "stg_ash_grime2",
+  "mapTo": "stg_ash_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.2097,
+     0.2264,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.07,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_grime1": {
+  "name": "stg_blue_grime1",
+  "mapTo": "stg_blue_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_grime2": {
+  "name": "stg_blue_grime2",
+  "mapTo": "stg_blue_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_oil1": {
+  "name": "stg_blue_oil1",
+  "mapTo": "stg_blue_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_oil2": {
+  "name": "stg_blue_oil2",
+  "mapTo": "stg_blue_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_rust1": {
+  "name": "stg_blue_rust1",
+  "mapTo": "stg_blue_rust1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_rust2": {
+  "name": "stg_blue_rust2",
+  "mapTo": "stg_blue_rust2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_score1": {
+  "name": "stg_blue_score1",
+  "mapTo": "stg_blue_score1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_blue_score2": {
+  "name": "stg_blue_score2",
+  "mapTo": "stg_blue_score2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0487,
+     0.2504,
+     0.487,
+     1
+    ],
+    "metallicFactor": 0.37,
+    "roughnessFactor": 0.4266,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_brass_burnt1": {
+  "name": "stg_brass_burnt1",
+  "mapTo": "stg_brass_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.778,
+     0.4307,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0.68,
+    "roughnessFactor": 0.4036,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_brass_burnt2": {
+  "name": "stg_brass_burnt2",
+  "mapTo": "stg_brass_burnt2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.778,
+     0.4307,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0.68,
+    "roughnessFactor": 0.4036,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_brass_grime1": {
+  "name": "stg_brass_grime1",
+  "mapTo": "stg_brass_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.778,
+     0.4307,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0.68,
+    "roughnessFactor": 0.4036,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_brass_grime2": {
+  "name": "stg_brass_grime2",
+  "mapTo": "stg_brass_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.778,
+     0.4307,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0.68,
+    "roughnessFactor": 0.4036,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_brass_oil2": {
+  "name": "stg_brass_oil2",
+  "mapTo": "stg_brass_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.778,
+     0.4307,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0.68,
+    "roughnessFactor": 0.4036,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_brass_score1": {
+  "name": "stg_brass_score1",
+  "mapTo": "stg_brass_score1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.778,
+     0.4307,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0.68,
+    "roughnessFactor": 0.4036,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_blued1": {
+  "name": "stg_chrome_blued1",
+  "mapTo": "stg_chrome_blued1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_burnt1": {
+  "name": "stg_chrome_burnt1",
+  "mapTo": "stg_chrome_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_burnt2": {
+  "name": "stg_chrome_burnt2",
+  "mapTo": "stg_chrome_burnt2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_grime1": {
+  "name": "stg_chrome_grime1",
+  "mapTo": "stg_chrome_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_grime2": {
+  "name": "stg_chrome_grime2",
+  "mapTo": "stg_chrome_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_oil1": {
+  "name": "stg_chrome_oil1",
+  "mapTo": "stg_chrome_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_oil2": {
+  "name": "stg_chrome_oil2",
+  "mapTo": "stg_chrome_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_score1": {
+  "name": "stg_chrome_score1",
+  "mapTo": "stg_chrome_score1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_chrome_score2": {
+  "name": "stg_chrome_score2",
+  "mapTo": "stg_chrome_score2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8753,
+     0.9447,
+     0.9864,
+     1
+    ],
+    "metallicFactor": 0.77,
+    "roughnessFactor": 0.3057,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_copper097_burnt1": {
+  "name": "stg_copper097_burnt1",
+  "mapTo": "stg_copper097_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5898,
+     0.1896,
+     0.0772,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.5122,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_copper097_grime1": {
+  "name": "stg_copper097_grime1",
+  "mapTo": "stg_copper097_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5898,
+     0.1896,
+     0.0772,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.5122,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_copper097_grime2": {
+  "name": "stg_copper097_grime2",
+  "mapTo": "stg_copper097_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5898,
+     0.1896,
+     0.0772,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.5122,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_copper097_score1": {
+  "name": "stg_copper097_score1",
+  "mapTo": "stg_copper097_score1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5898,
+     0.1896,
+     0.0772,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.5122,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_copper097_score2": {
+  "name": "stg_copper097_score2",
+  "mapTo": "stg_copper097_score2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5898,
+     0.1896,
+     0.0772,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.5122,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_blued2": {
+  "name": "stg_dark_blued2",
+  "mapTo": "stg_dark_blued2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_burnt1": {
+  "name": "stg_dark_burnt1",
+  "mapTo": "stg_dark_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_burnt2": {
+  "name": "stg_dark_burnt2",
+  "mapTo": "stg_dark_burnt2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_cool1": {
+  "name": "stg_dark_cool1",
+  "mapTo": "stg_dark_cool1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_cool2": {
+  "name": "stg_dark_cool2",
+  "mapTo": "stg_dark_cool2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_dry1": {
+  "name": "stg_dark_dry1",
+  "mapTo": "stg_dark_dry1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.95,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180dry.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180dry.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180dry.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_dry2": {
+  "name": "stg_dark_dry2",
+  "mapTo": "stg_dark_dry2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.95,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180dry.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180dry.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180dry.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_grime1": {
+  "name": "stg_dark_grime1",
+  "mapTo": "stg_dark_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_grime2": {
+  "name": "stg_dark_grime2",
+  "mapTo": "stg_dark_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_oil1": {
+  "name": "stg_dark_oil1",
+  "mapTo": "stg_dark_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_oil2": {
+  "name": "stg_dark_oil2",
+  "mapTo": "stg_dark_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_rust1": {
+  "name": "stg_dark_rust1",
+  "mapTo": "stg_dark_rust1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_rust2": {
+  "name": "stg_dark_rust2",
+  "mapTo": "stg_dark_rust2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_score1": {
+  "name": "stg_dark_score1",
+  "mapTo": "stg_dark_score1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dark_score2": {
+  "name": "stg_dark_score2",
+  "mapTo": "stg_dark_score2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0639,
+     0.0861,
+     0.0958,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.4878,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_dichromate_grime1": {
+  "name": "stg_dichromate_grime1",
+  "mapTo": "stg_dichromate_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7087,
+     0.6503,
+     0.4544,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.4268,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_dichromate_grime2": {
+  "name": "stg_dichromate_grime2",
+  "mapTo": "stg_dichromate_grime2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7087,
+     0.6503,
+     0.4544,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.4268,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_dichromate_oil2": {
+  "name": "stg_dichromate_oil2",
+  "mapTo": "stg_dichromate_oil2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.7087,
+     0.6503,
+     0.4544,
+     1
+    ],
+    "metallicFactor": 0.62,
+    "roughnessFactor": 0.4268,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_alloy.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_ember_burnt1": {
+  "name": "stg_ember_burnt1",
+  "mapTo": "stg_ember_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8765,
+     0.0946,
+     0.0181,
+     1
+    ],
+    "metallicFactor": 0.33,
+    "roughnessFactor": 0.3657,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ember_cool1": {
+  "name": "stg_ember_cool1",
+  "mapTo": "stg_ember_cool1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8765,
+     0.0946,
+     0.0181,
+     1
+    ],
+    "metallicFactor": 0.33,
+    "roughnessFactor": 0.3657,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ember_grime1": {
+  "name": "stg_ember_grime1",
+  "mapTo": "stg_ember_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8765,
+     0.0946,
+     0.0181,
+     1
+    ],
+    "metallicFactor": 0.33,
+    "roughnessFactor": 0.3657,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_grain_burnt1": {
+  "name": "stg_grain_burnt1",
+  "mapTo": "stg_grain_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4492,
+     0.1993,
+     0.0786,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.6463,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_grain_cool1": {
+  "name": "stg_grain_cool1",
+  "mapTo": "stg_grain_cool1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4492,
+     0.1993,
+     0.0786,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.6463,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_grain_grime1": {
+  "name": "stg_grain_grime1",
+  "mapTo": "stg_grain_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4492,
+     0.1993,
+     0.0786,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.6463,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_grain_grime2": {
+  "name": "stg_grain_grime2",
+  "mapTo": "stg_grain_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4492,
+     0.1993,
+     0.0786,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.6463,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_grain_oil1": {
+  "name": "stg_grain_oil1",
+  "mapTo": "stg_grain_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4492,
+     0.1993,
+     0.0786,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.6463,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_grain_oil2": {
+  "name": "stg_grain_oil2",
+  "mapTo": "stg_grain_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4492,
+     0.1993,
+     0.0786,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.6463,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ivory_grime1": {
+  "name": "stg_ivory_grime1",
+  "mapTo": "stg_ivory_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     0.8751,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.8293,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ivory_grime2": {
+  "name": "stg_ivory_grime2",
+  "mapTo": "stg_ivory_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     0.8751,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.8293,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ivory_oil2": {
+  "name": "stg_ivory_oil2",
+  "mapTo": "stg_ivory_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     0.8751,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.8293,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ivory_rust1": {
+  "name": "stg_ivory_rust1",
+  "mapTo": "stg_ivory_rust1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     0.8751,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.8293,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ivory_rust2": {
+  "name": "stg_ivory_rust2",
+  "mapTo": "stg_ivory_rust2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     0.8751,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.8293,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ivory_score1": {
+  "name": "stg_ivory_score1",
+  "mapTo": "stg_ivory_score1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     0.8751,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.8293,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_ivory_score2": {
+  "name": "stg_ivory_score2",
+  "mapTo": "stg_ivory_score2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     0.8751,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.8293,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_oak_burnt1": {
+  "name": "stg_oak_burnt1",
+  "mapTo": "stg_oak_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5306,
+     0.2246,
+     0.0884,
+     1
+    ],
+    "metallicFactor": 0.045,
+    "roughnessFactor": 0.622,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_oil_burnt1": {
+  "name": "stg_oil_burnt1",
+  "mapTo": "stg_oil_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.044,
+     0.039,
+     0.032,
+     1
+    ],
+    "metallicFactor": 0.19,
+    "roughnessFactor": 0.32
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_oxblood_grime1": {
+  "name": "stg_oxblood_grime1",
+  "mapTo": "stg_oxblood_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4174,
+     0.0501,
+     0.025,
+     1
+    ],
+    "metallicFactor": 0.14,
+    "roughnessFactor": 0.5607,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_paint1_grime1": {
+  "name": "stg_paint1_grime1",
+  "mapTo": "stg_paint1_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.64,
+     0.0723,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint1_oil1": {
+  "name": "stg_paint1_oil1",
+  "mapTo": "stg_paint1_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.64,
+     0.0723,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint1_score1": {
+  "name": "stg_paint1_score1",
+  "mapTo": "stg_paint1_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.64,
+     0.0723,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint1_score2": {
+  "name": "stg_paint1_score2",
+  "mapTo": "stg_paint1_score2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.64,
+     0.0723,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint2_grime1": {
+  "name": "stg_paint2_grime1",
+  "mapTo": "stg_paint2_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.4313,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint2_oil1": {
+  "name": "stg_paint2_oil1",
+  "mapTo": "stg_paint2_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.4313,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint2_score1": {
+  "name": "stg_paint2_score1",
+  "mapTo": "stg_paint2_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.4313,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint2_score2": {
+  "name": "stg_paint2_score2",
+  "mapTo": "stg_paint2_score2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.4313,
+     0.039,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint3_grime1": {
+  "name": "stg_paint3_grime1",
+  "mapTo": "stg_paint3_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.1781,
+     0.6678,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint3_oil1": {
+  "name": "stg_paint3_oil1",
+  "mapTo": "stg_paint3_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.1781,
+     0.6678,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint3_score1": {
+  "name": "stg_paint3_score1",
+  "mapTo": "stg_paint3_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.1781,
+     0.6678,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint3_score2": {
+  "name": "stg_paint3_score2",
+  "mapTo": "stg_paint3_score2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.1781,
+     0.6678,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint4_grime1": {
+  "name": "stg_paint4_grime1",
+  "mapTo": "stg_paint4_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.0306,
+     0.0348,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint4_oil1": {
+  "name": "stg_paint4_oil1",
+  "mapTo": "stg_paint4_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.0306,
+     0.0348,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint4_score1": {
+  "name": "stg_paint4_score1",
+  "mapTo": "stg_paint4_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.0306,
+     0.0348,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint4_score2": {
+  "name": "stg_paint4_score2",
+  "mapTo": "stg_paint4_score2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.025,
+     0.0306,
+     0.0348,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint5_grime1": {
+  "name": "stg_paint5_grime1",
+  "mapTo": "stg_paint5_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.793,
+     0.793,
+     0.7791,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint5_oil1": {
+  "name": "stg_paint5_oil1",
+  "mapTo": "stg_paint5_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.793,
+     0.793,
+     0.7791,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint5_score1": {
+  "name": "stg_paint5_score1",
+  "mapTo": "stg_paint5_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.793,
+     0.793,
+     0.7791,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint5_score2": {
+  "name": "stg_paint5_score2",
+  "mapTo": "stg_paint5_score2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.793,
+     0.793,
+     0.7791,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint6_grime1": {
+  "name": "stg_paint6_grime1",
+  "mapTo": "stg_paint6_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0696,
+     0.5287,
+     0.2852,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint6_oil1": {
+  "name": "stg_paint6_oil1",
+  "mapTo": "stg_paint6_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0696,
+     0.5287,
+     0.2852,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint6_score1": {
+  "name": "stg_paint6_score1",
+  "mapTo": "stg_paint6_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0696,
+     0.5287,
+     0.2852,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paint6_score2": {
+  "name": "stg_paint6_score2",
+  "mapTo": "stg_paint6_score2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0696,
+     0.5287,
+     0.2852,
+     1
+    ],
+    "metallicFactor": 0.42,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_paper_grime1": {
+  "name": "stg_paper_grime1",
+  "mapTo": "stg_paper_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.6395,
+     0.2085,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.8537,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paper.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paper.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paper.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_paper_grime2": {
+  "name": "stg_paper_grime2",
+  "mapTo": "stg_paper_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.6395,
+     0.2085,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.8537,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paper.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paper.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paper.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_paper_oil1": {
+  "name": "stg_paper_oil1",
+  "mapTo": "stg_paper_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.6395,
+     0.2085,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.8537,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paper.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paper.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paper.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_paper_oil2": {
+  "name": "stg_paper_oil2",
+  "mapTo": "stg_paper_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.6395,
+     0.2085,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.8537,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paper.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paper.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paper.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_patina_burnt1": {
+  "name": "stg_patina_burnt1",
+  "mapTo": "stg_patina_burnt1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3286,
+     0.2064,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.44,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_patina_grime1": {
+  "name": "stg_patina_grime1",
+  "mapTo": "stg_patina_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3286,
+     0.2064,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.44,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cast.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cast.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cast.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_burnt1": {
+  "name": "stg_phosphate_burnt1",
+  "mapTo": "stg_phosphate_burnt1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_burnt2": {
+  "name": "stg_phosphate_burnt2",
+  "mapTo": "stg_phosphate_burnt2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_cool1": {
+  "name": "stg_phosphate_cool1",
+  "mapTo": "stg_phosphate_cool1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_cool2": {
+  "name": "stg_phosphate_cool2",
+  "mapTo": "stg_phosphate_cool2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_grime1": {
+  "name": "stg_phosphate_grime1",
+  "mapTo": "stg_phosphate_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_grime2": {
+  "name": "stg_phosphate_grime2",
+  "mapTo": "stg_phosphate_grime2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_oil1": {
+  "name": "stg_phosphate_oil1",
+  "mapTo": "stg_phosphate_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_oil2": {
+  "name": "stg_phosphate_oil2",
+  "mapTo": "stg_phosphate_oil2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_rust1": {
+  "name": "stg_phosphate_rust1",
+  "mapTo": "stg_phosphate_rust1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_rust2": {
+  "name": "stg_phosphate_rust2",
+  "mapTo": "stg_phosphate_rust2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_score1": {
+  "name": "stg_phosphate_score1",
+  "mapTo": "stg_phosphate_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_phosphate_score2": {
+  "name": "stg_phosphate_score2",
+  "mapTo": "stg_phosphate_score2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1166,
+     0.1264,
+     0.118,
+     1
+    ],
+    "metallicFactor": 0.46,
+    "roughnessFactor": 0.6585,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_red_grime1": {
+  "name": "stg_red_grime1",
+  "mapTo": "stg_red_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8765,
+     0.057,
+     0.0209,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.3413,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_red_grime2": {
+  "name": "stg_red_grime2",
+  "mapTo": "stg_red_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8765,
+     0.057,
+     0.0209,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.3413,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_red_oil2": {
+  "name": "stg_red_oil2",
+  "mapTo": "stg_red_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.8765,
+     0.057,
+     0.0209,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 0.3413,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_burnt1": {
+  "name": "stg_rubber_burnt1",
+  "mapTo": "stg_rubber_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_cool1": {
+  "name": "stg_rubber_cool1",
+  "mapTo": "stg_rubber_cool1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_dry1": {
+  "name": "stg_rubber_dry1",
+  "mapTo": "stg_rubber_dry1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.95,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180dry.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180dry.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180dry.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_dry2": {
+  "name": "stg_rubber_dry2",
+  "mapTo": "stg_rubber_dry2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.95,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180dry.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180dry.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180dry.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_grime1": {
+  "name": "stg_rubber_grime1",
+  "mapTo": "stg_rubber_grime1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_grime2": {
+  "name": "stg_rubber_grime2",
+  "mapTo": "stg_rubber_grime2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_oil1": {
+  "name": "stg_rubber_oil1",
+  "mapTo": "stg_rubber_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_rubber_oil2": {
+  "name": "stg_rubber_oil2",
+  "mapTo": "stg_rubber_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0263,
+     0.0304,
+     0.0332,
+     1
+    ],
+    "metallicFactor": 0.04,
+    "roughnessFactor": 0.7927,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_scuff_burnt1": {
+  "name": "stg_scuff_burnt1",
+  "mapTo": "stg_scuff_burnt1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.1542,
+     0.1709,
+     0.175,
+     1
+    ],
+    "metallicFactor": 0.035,
+    "roughnessFactor": 0.9512,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_steel807_blued1": {
+  "name": "stg_steel807_blued1",
+  "mapTo": "stg_steel807_blued1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_burnt1": {
+  "name": "stg_steel807_burnt1",
+  "mapTo": "stg_steel807_burnt1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_burnt2": {
+  "name": "stg_steel807_burnt2",
+  "mapTo": "stg_steel807_burnt2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_grime1": {
+  "name": "stg_steel807_grime1",
+  "mapTo": "stg_steel807_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_grime2": {
+  "name": "stg_steel807_grime2",
+  "mapTo": "stg_steel807_grime2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_oil2": {
+  "name": "stg_steel807_oil2",
+  "mapTo": "stg_steel807_oil2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_rust1": {
+  "name": "stg_steel807_rust1",
+  "mapTo": "stg_steel807_rust1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_rust2": {
+  "name": "stg_steel807_rust2",
+  "mapTo": "stg_steel807_rust2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_steel807_score1": {
+  "name": "stg_steel807_score1",
+  "mapTo": "stg_steel807_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.4446,
+     0.5071,
+     0.5418,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 0.3669,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_teal807_grime1": {
+  "name": "stg_teal807_grime1",
+  "mapTo": "stg_teal807_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0528,
+     0.2084,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.18,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_teal807_grime2": {
+  "name": "stg_teal807_grime2",
+  "mapTo": "stg_teal807_grime2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.0528,
+     0.2084,
+     0.232,
+     1
+    ],
+    "metallicFactor": 0.18,
+    "roughnessFactor": 0.7683,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_powder.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_powder.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_powder.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_walnut_oil1": {
+  "name": "stg_walnut_oil1",
+  "mapTo": "stg_walnut_oil1",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3762,
+     0.1376,
+     0.0491,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.561,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_walnut_oil2": {
+  "name": "stg_walnut_oil2",
+  "mapTo": "stg_walnut_oil2",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3762,
+     0.1376,
+     0.0491,
+     1
+    ],
+    "metallicFactor": 0.05,
+    "roughnessFactor": 0.561,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_wood.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_wood.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_wood.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "activeLayers": 2
+ },
+ "stg_zinc_blued1": {
+  "name": "stg_zinc_blued1",
+  "mapTo": "stg_zinc_blued1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_blued2": {
+  "name": "stg_zinc_blued2",
+  "mapTo": "stg_zinc_blued2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.7,
+    "roughnessFactor": 0.34,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180blued.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180blued.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180blued.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_burnt1": {
+  "name": "stg_zinc_burnt1",
+  "mapTo": "stg_zinc_burnt1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_burnt2": {
+  "name": "stg_zinc_burnt2",
+  "mapTo": "stg_zinc_burnt2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.92,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180burnt.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180burnt.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180burnt.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_cool1": {
+  "name": "stg_zinc_cool1",
+  "mapTo": "stg_zinc_cool1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_cool2": {
+  "name": "stg_zinc_cool2",
+  "mapTo": "stg_zinc_cool2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.88,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180cool.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180cool.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180cool.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_grime1": {
+  "name": "stg_zinc_grime1",
+  "mapTo": "stg_zinc_grime1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_grime2": {
+  "name": "stg_zinc_grime2",
+  "mapTo": "stg_zinc_grime2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.876,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180grime.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180grime.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180grime.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_oil1": {
+  "name": "stg_zinc_oil1",
+  "mapTo": "stg_zinc_oil1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask1.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_oil2": {
+  "name": "stg_zinc_oil2",
+  "mapTo": "stg_zinc_oil2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180oil.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180oil.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180oil.mask2.data.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_w180oil.rough.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_rust1": {
+  "name": "stg_zinc_rust1",
+  "mapTo": "stg_zinc_rust1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_rust2": {
+  "name": "stg_zinc_rust2",
+  "mapTo": "stg_zinc_rust2",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.911,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180rust.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180rust.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180rust.mask2.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ },
+ "stg_zinc_score1": {
+  "name": "stg_zinc_score1",
+  "mapTo": "stg_zinc_score1",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.6113,
+     0.6335,
+     0.6043,
+     1
+    ],
+    "metallicFactor": 0.64,
+    "roughnessFactor": 0.4525,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_machined.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_machined.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_machined.normal.png"
+   },
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.85,
+    "roughnessFactor": 0.281,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_w180score.color.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_w180score.normal.png",
+    "opacityMap": "/art/shapes/shadetree_grant/srf160_w180score.mask1.data.png"
+   },
+   {},
+   {}
+  ],
+  "class": "Material",
+  "activeLayers": 2
+ }
+}

@@ -31,7 +31,7 @@ assert(#t.milestones==3 and C.awards130(d)[3].earned and not C.awards130(d)[4].e
 assert(t.setup130.boost=="NA" and t.setup130.ratio=="2.83")
 assert(C.pin130(d,1))
 local pin=C.pinned130(d)
-assert(pin and pin.elapsed==t.elapsed and pin.samples==nil)
+assert(pin and pin.elapsed==t.elapsed and pin.samples==nil and pin.finishGear==1 and pin.mph60==t.mph60)
 local t2=pass(1)
 assert(not t2.milestones and t2.payout==0 and b.cash==cash+400 and not t2.personalBest)
 assert(C.valid(b.racing500))
@@ -64,6 +64,12 @@ assert(carb.fuelPsi==5.5 and carb.boost==5.2 and carb.iat==143.5 and carb.lambda
 d.loc.quad=0
 d.catalog900.efi.trims={2,3,5}
 assert(efi.buildId~=hot.buildId and pass(1).buildId==efi.buildId)
+b.car500={wheels={1,1,4,4},psi={32,32,32,32},ratio=410,gearbox=1}
+local over=pass(1)
+assert(over.advice[1]:find("16 psi cold") and over.setup130.rearCold==16)
+b.car500.psi[3],b.car500.psi[4]=16,16
+assert(not table.concat(pass(1).advice):find("16 psi cold"))
+b.car500=nil
 for i=1,23 do pass(1) end
 assert(#C.history(d)==24 and C.pinned130(d)==pin)
 assert(C.valid(b.racing500) and C.pin130(d,0) and not C.pinned130(d))
@@ -116,8 +122,8 @@ assert(not C.awards130(d)[6].earned and b.racing500.alder130.drivers.Dale.w==1)
 local before=b.racing500.alder130.drivers.Dale
 before.won=false;before.l=1
 local replay=livePass(21)
-assert(replay.award130==175 and replay.payout==395 and replay.rivalRecord:find("Dale"))
-assert(C.awards130(d)[6].earned and livePass(21).payout==220)
+assert(replay.award130==175 and replay.payout==265+175 and replay.rivalRecord:find("Dale"))
+assert(C.awards130(d)[6].earned and livePass(21).payout==265)
 cash=b.cash
 local prevEntries=b.racing500.entries""")
 exec(compile(suite,"tests/racing700.py","exec"))

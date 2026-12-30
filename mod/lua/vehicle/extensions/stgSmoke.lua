@@ -122,6 +122,19 @@ local function drip(dt,flow,speed,x,i,r,g,b)
  local p=t>=0 and x.origin+x.velocity*t-vec3(0,0,4.905*t*t) or x.origin
  proxy:drawSphere(.004+.003*clip(x.age/.12),p,color(r,g,b,234))
 end
+-- Pan and core breaches can drip with the ignition off. Keep this separate
+-- from the preexisting worn-seal streams, including during spin-down.
+local pan170,core170={},{at="radiator"}
+function M.damage170(dt,oil,cool,temp,nativeSteam)
+ if not (oil>0 or cool>0 or pan170.age or core170.age) then return end
+ findNodes()
+ if oil>0 or pan170.age then drip(dt,oil,1,pan170,8,53,35,16) end
+ if cool>0 or core170.age then drip(dt,cool,1,core170,9,66,178,147) end
+ if cool>0 and not nativeSteam and temp>80 and due(10,dt,cool*clip((temp-80)/20)*9) then
+  local nodes=radiator
+  if nodes and nodes[1] and nodes[2] then obj:addParticleByNodesRelative(nodes[1],nodes[2],0,35,0,1) end
+ end
+end
 function M.updateGFX(dt)
  if not rates[1] or not (dt>0) then return end
  local e=powertrain.getDevice("mainEngine")
@@ -169,7 +182,7 @@ function M.updateGFX(dt)
  if rates[6]>0 then findNodes();drip(dt,rates[6]*coast,speed,seams.oil,6,52,33,14) end
  if seams.water.rate>0 or seams.water.age then findNodes();drip(dt,seams.water.rate*coast,speed,seams.water,7,96,176,84) end
 end
-function M.onReset() M.set() end
+function M.onReset() pan170,core170={},{at="radiator"};M.set() end
 return M
 
 

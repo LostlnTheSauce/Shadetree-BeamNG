@@ -105,12 +105,16 @@ function simulate(cam,head,exhaust,stroker,variant,learn)
    assert(math.abs(c.efi.trims[3]-ecu.trims[3])<.01)
   end
  end
+ -- One kind of gas: tall compression gives up timing until it stops pinging.
+ while T.report(x).knock>0 do
+  if efi then c.efi.spark[3]=c.efi.spark[3]-1 else x.tune.mechanical=x.tune.mechanical-1 end
+ end
  assert(A.valid(x) and C.valid(x) and B.valid(x),"invalid engine")
  assert(A.fault(x)==0,select(3,A.fault(x)))
  local y=assert(D.pull(x))
  local p=y.calibration
  assert(p.induction.carbId==variant and p.induction.intakeId==1 and x.loc.filter~=0,"hardware mismatch")
- assert(p.knock==0 and p.advance==34 and p.ready and p.octane==100,"inconsistent calibration")
+ assert(p.knock==0 and p.advance<=34 and p.advance>=26 and p.ready and p.octane==93,"inconsistent calibration "..p.advance.." / "..p.knock)
  local function airflow(rpm)
   if T.airflow then return T.airflow(p,rpm) end
   return {demand=p.cfm*rpm/5000}

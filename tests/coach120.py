@@ -37,6 +37,12 @@ end
 local function doIt(k,delta,refuse)
  tick()
  local e,f=look(assert(S.coachTargets[k],k))
+ if k:match("^seat") or k:match("^pin120_seat") then
+  -- Lean into the cabin for the floor and rear cushion targets.
+  local p=S.coachTargets[k]
+  e=vec3(p.x<0 and -.72 or .72,-.21,1.18)
+  f=(p-e):normalized()
+ end
  C.draw(S,0)
  local ok,msg=C.act(S,e,f,delta or 0)
  if refuse then assert(not ok and msg:find(refuse,1,true),msg) else assert(ok,k.." "..tostring(msg)) end
@@ -44,8 +50,8 @@ local function doIt(k,delta,refuse)
 end
 local function fastener(k,i,delta)
  local key="pin120_"..k..i
- assert(T.select(d,"combo",assert(C.spec120(key)).size))
- for n=1,6 do doIt(key,delta) end
+ assert(T.select(d,C.spec120(key).size=="flat" and "flat" or "combo",C.spec120(key).size))
+ for n=1,C.spec120(key).size=="flat" and 3 or 6 do doIt(key,delta) end
 end
 assert(C.toggle(S))
 tick()
@@ -99,15 +105,20 @@ for _,k in ipairs({"seat_FR","seat_FL","seats_R","trunk","door_L","door_R","fend
   doIt(k,0,"Remove")
   for _,base in ipairs({"mirror_","doorpanel_"}) do
    local child=base..k:sub(-1)
+   doIt(child,0,"screws still holding")
+   for i=1,base=="mirror_" and 2 or 4 do fastener(child,i,-1) end
    doIt(child);assert(S.coach.held==child.."1");doIt("store120")
   end
  end
+ local brace=k:match("^fender_") and "brace_F"..k:sub(-1)
  local n=0
  while C.spec120("pin120_"..k..(n+1)) do n=n+1;fastener(k,n,-1) end
+ if brace then doIt(k,0,"brace still bolts it");fastener(brace,2,-1) end
  doIt(k);assert(S.coach.held==k.."1")
  doIt("store120");doIt("rack6_"..k);doIt(k)
  assert(a.panels[k]==1)
  for i=1,n do fastener(k,i,1) end
+ if brace then assert(C.fault(d));fastener(brace,2,1) end
  assert(not C.fault(d))
 end
 local rearBlade

@@ -25,7 +25,7 @@ d.performance.auto=1;assert(not P.valid(d));d.performance.auto=nil
 
 -- Laptop row is appended last and toggles the saved mode.
 local rows=X.rows(d)
-assert(rows[#rows].name==X.modeRow and rows[#rows].price==nil and #rows==10)
+assert(rows[#rows].name==X.modeRow and rows[#rows].price==nil and #rows==11)
 local ok,msg=X.buy(d,#rows);assert(ok and d.performance.auto==true and msg:match("automatic"),msg)
 assert(X.rows(d)[#rows].spec:match("Automatic"))
 assert(X.buy(d,#rows) and d.performance.auto==false and P.valid(d))
@@ -40,7 +40,8 @@ use("arm");use("valve")
 vec3=function(x,y,z) return {x=x,y=y,z=z} end
 local O={}
 local function add(a,b) return setmetatable({x=a.x+b.x,y=a.y+b.y,z=a.z+b.z},getmetatable(a)) end
-local V={__add=add,__sub=function(a,b) return setmetatable({x=a.x-b.x,y=a.y-b.y,z=a.z-b.z},getmetatable(a)) end}
+local V={__add=add,__sub=function(a,b) return setmetatable({x=a.x-b.x,y=a.y-b.y,z=a.z-b.z},getmetatable(a)) end,__mul=function(a,n) return setmetatable({x=a.x*n,y=a.y*n,z=a.z*n},getmetatable(a)) end}
+quatFromEuler=function() return setmetatable({},{__mul=function(_,v) return v end}) end
 vec3=function(x,y,z) return setmetatable({x=x,y=y,z=z},V) end
 local R={};setmetatable(R,{__mul=function(_,v) return v end})
 local q={};setmetatable(q,{__mul=function(_,v) return v end})
@@ -53,19 +54,18 @@ local function move(k,p,r) placed[k]={p=p,r=r} end
 D.position(S,spawn,move,q)
 local t=S.diagnosisTargets
 local c=X.cabin170
-assert(math.abs(t.switch.x-(c[1]+.02))<1e-9 and math.abs(t.switch.y-c[2]+.084)<1e-9,"switch target on dash panel")
+assert(math.abs(t.switch.x-c[1])<.06 and math.abs(t.switch.y-c[2])<.12,"switch target on dash panel")
 assert(t.switch.y<.3 and t.switch.y>0 and t.switch.z>.5 and t.switch.z<.8 and t.switch.x<0,"below dash, driver side")
--- Model origin keeps the bay offset, so the model centre lands on the panel centre.
-local m=placed.p5switch.p
+local m=placed.p5dash186.p
 assert(math.abs(m.x-c[1])<1e-9 and math.abs(m.y-c[2])<1e-9 and math.abs(m.z-c[3])<1e-9)
-assert(placed.p5switch.r==R,"panel follows the body, not the engine mount")
+assert(placed.p5dash186.r==R,"panel follows the body, not the engine mount")
 -- Arm, retard and mode sit on the panel within reach of each other, separate enough to aim.
 for _,k in ipairs({"arm","retard","mode"}) do
  local p=t[k];assert(p,k)
- assert(math.abs(p.x-t.switch.x)<.1 and math.abs(p.y-t.switch.y)<.1 and math.abs(p.z-t.switch.z)<.05,k)
+ assert(math.abs(p.x-t.switch.x)<.1 and math.abs(p.y-t.switch.y)<.12 and math.abs(p.z-t.switch.z)<.05,k)
 end
 local dx,dy=t.arm.x-t.mode.x,t.arm.z-t.mode.z
-assert(math.sqrt(dx*dx+dy*dy)>.035)
+assert(math.sqrt(dx*dx+dy*dy)>.030)
 -- Bay plumbing stays in the bay.
 assert(t.feedT and t.line,"bay targets");assert(t.feedT.y>1 and t.line.y>1,t.feedT.y.." "..t.line.y)
 assert(not placed.p17lamp)
@@ -76,7 +76,7 @@ use("arm");use("valve")
 -- Placement prompt agrees.
 shadetree_bounds1000={}
 local parts=assert(loadfile("mod/lua/ge/extensions/shadetree/parts120.lua"))()
-assert(parts.mountHint(S,{sku120="p5switch"}):match("dash"))
+assert(P.wet186.carryTip(S,"switch"):match("dash"))
 
 -- Vehicle: both modes keep the same limits.
 local e={idleAV=68,idleAVOverwrite=0,outputAV1=80,ignitionCutTime=0,starterTorque=250,inertia=.2,

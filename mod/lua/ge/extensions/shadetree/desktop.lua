@@ -45,7 +45,7 @@ local function upgrades(d)
    ({"Hang a steel and timber tool board and unlock the movable work light.","Add a machinist bench with a vise and dial indicator.","Finish the bay with enamel number boards and racing stripes.","All upgrades fitted. Switch layouts whenever you like."})[n+1],
    ({"toolWall","machinist","raceArt","toolWall"})[n+1],n==3 and "Return to home layout" or "Fit "..levels[n+2])
  option("Shop lighting",light[g.light],"Cycle daylight, warm evening and bright inspection lighting.","workTripod","Change lighting")
- option("Portable light",g.tripod>0 and g.spot070 and "Placed by hand" or stations[g.tripod+1],n==0 and "Fit the tool wall to unlock this equipment." or "Move the tripod to the stand, laptop or machine bench. Cycle again to put it away. In the bay, E on the tripod carries it anywhere on the floor.","workTripod","Move lamp")
+ option("Portable light",g.tripod>0 and g.spot070 and "Placed by hand" or stations[g.tripod+1],n==0 and "Fit the tool wall to unlock this equipment." or "Move the tripod to the stand, laptop or machine bench. Cycle again to put it away. Grab the mast to carry it. Use the red clamp to change height.","workTripod","Move lamp")
  return rows
 end
 local function items(d,tab,slot)
@@ -107,17 +107,17 @@ local function items(d,tab,slot)
       card("Start here",guide and guide.title or "First job",guide and guide.objective or "Walk over to the Barstow and face the grille.",{
        {"At the car","E at the grille opens the hood. Tap Alt J to lean in."},
        {"Pick a tool","Tab > Hand tools. Choose a tool and size, then Equip."},
-       {"Work by hand","E lifts, fits and places parts. Wheel down loosens, up tightens."},
+       {"Work by hand","E lifts, fits and places parts. Scroll down loosens, up tightens."},
        {"Check the V8","Check the oil, coolant and battery. Take a probe beside the orange charger."},
        {"Test start","With the engine fitted, open Tab > Work on car > Test start."},
-       {"Next step","Shift P > Notebook tracks this job. Use the shop clock to skip time."}
+       {"Next step","Press Esc for your next step or read Shop Notes beside this manual."}
       },guide and guide.tip or "Hold Alt I for a closer look at a part.")
-      card("Battery & charger","Electrical",d.vehicle600 and d.vehicle600.rear160 and "Press E above the rear plate. Look on the right in the trunk for both clips and aim at the case to check charge." or "Look beside the radiator for the two colored clips. Aim at the case to see the charge.",{
-       {"Power off","Stop the engine. E releases black (−) first, then red (+)."},
-       {"Hold-down","Wheel down with a 1/2 in spanner on the silver center bolt."},
-       {"Charge","E lifts the case. E docks it at the orange charger on the left bench."},
+      card("Battery & charger","Electrical",d.vehicle600 and d.vehicle600.rear160 and "Press E above the rear plate. Look on the right in the trunk for both clamps and aim at the case to check charge." or "Look beside the radiator for the two battery clamps. Aim at the case to see the charge.",{
+       {"Power off","Stop the engine. Use a 1/2 in wrench. Scroll down on both clamps, then on the two hold-down nuts. Red with black still on can spark."},
+       {"Lift","With both clamps clear, press E on the case. Scroll on a loose clamp to clean it."},
+       {"Charge","Press E on the pad of the orange charger on the left bench."},
        {"Time","E on the charger face skips the wait. E on the battery lifts it."},
-       {"Return","E seats the battery. E connects red, then black."}
+       {"Return","E seats the battery. Scroll up on the hold-down nuts and both clamps, all to 3/3."}
       },"The display shows percent charged. You can keep working while it charges.","battery130")
       card("Oil & coolant","Before starting","Leave your hands free and switch off the engine.",{
        {"Oil","E on the dipstick shows the oil level. E again returns it."},
@@ -128,10 +128,10 @@ local function items(d,tab,slot)
       },"The V8 takes 5 qt of oil. Have the oil filter and drain plug fitted before filling.","stick130")
       card("First diagnosis","Diagnostic tray","If it turns over but will not fire, check the basic systems first.",{
        {"Tests","E at the red tray takes a probe. E tests or sets it down."},
-       {"Equipment","Shop equipment sells probes and recovers lost items."},
+       {"Equipment","Testers on the laptop sells probes and brings lost ones back."},
        {"No fuel","Check both ends of the feed line and the filter."},
        {"Change the filter","Release the fuel inlet. E removes the filter. Set it down."},
-       {"Fresh element","Buy an element. E at the empty mount changes it. Refit and reconnect."}
+       {"Fresh element","Hold the new element. Press E at the empty mount. Set down the spent element, refit the filter and reconnect."}
       },"Esc returns the probe to where you picked it up.","fuel")
      end
      if not active or d.business and d.business.careerSlot==8 then rows[#rows+1]=letter end
@@ -171,11 +171,10 @@ function M.payload(p)
   data.named=true
   if p.tab==7 and shadetree_controls800 and shadetree_controls800.help130 then
    data.keys=shadetree_controls800.labels()
-   -- Keep the E in the fuel name intact when the use binding changes.
    local function key(t)
     if type(t)~="string" then return t end
-    local text=shadetree_controls800.help130((t:gsub("E85","\2")),data.keys)
-    return (text:gsub("\2","E85"):gsub("{store}",function()return data.keys.store or "G" end))
+    local text=shadetree_controls800.help130(t,data.keys)
+    return (text:gsub("{store}",function()return data.keys.store or "G" end))
    end
    for _,entry in ipairs(rows) do
     if entry.art805 then
@@ -307,6 +306,11 @@ local function command(p,action,n)
    end
  elseif t==8 then
    local g=garage(d)
+   if i==3 or i==1 and (g.level==3 or g.level==0) then
+    local lamp=shadetree_tripod070
+    local blocked=lamp and lamp.blocked1500 and lamp.blocked1500(d)
+    if blocked then return result(false,blocked) end
+   end
    if i==1 then g.level=(g.level+1)%4;g.tripod=g.level==0 and 0 or g.level==1 and 1 or g.tripod
    elseif i==2 then g.light=g.light%3+1
    elseif g.level==0 then return result(false,"Fit the tool wall first")

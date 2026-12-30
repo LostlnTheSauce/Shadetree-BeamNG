@@ -93,10 +93,10 @@ for k,T in tris.items():
     vol=sum(np.dot(t[0],np.cross(t[1],t[2])) for t in T)/6
     assert vol>0,(k,vol)
 r=np.hypot(pos[:,0],pos[:,2])
-assert abs(r.max()-.0755)<.001 and abs(pos[:,1].min()+.0125)<.0006 and abs(pos[:,1].max()-.0125)<.0006,(r.max(),pos[:,1].min(),pos[:,1].max())
+assert abs(r.max()-.0755)<.001 and abs(pos[:,1].min()+.0125)<.0006 and abs(pos[:,1].max()-.0086)<.0006,(r.max(),pos[:,1].min(),pos[:,1].max())
 # Both faces of the web show from outside along the cam axis.
 for s in (-1,1):
-    hits=[t for t in tris['stg_chrome'] if abs(np.mean(t[:,1])-s*.004)<1e-6]
+    hits=[t for t in tris['stg_chrome'] if abs(np.mean(t[:,1])-(.0038 if s>0 else -.004))<1e-6]
     n=np.cross(hits[0][1]-hits[0][0],hits[0][2]-hits[0][0])
     assert hits and n[1]*s>0,s
 print(f"PASS camgear closed on {len(tris)} materials, outer radius {r.max():.4f} m")

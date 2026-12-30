@@ -1,5 +1,6 @@
 -- Cosmetic history, in running seconds. Condition always comes from the
 -- underlying wear record. No wash, swap or inspect operation repairs a part.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
 local kinds={"cam","head","crank","piston"}
 local labels={cam="camshaft",head="cylinder head",crank="crankshaft",piston="piston",pan="oil pan"}
@@ -207,7 +208,9 @@ function M.position(S,spawn,move)
   slot=slot or k
   show(key,k,w,washed(d,slot),age(d,slot))
  end
- if b.pan then installed("bt_pan","pan",M.wear(d,{k="pan"})) end
+ -- The film was made for a straight pan.
+ local bentPan=(b.pan180 or 0)>=30
+ if b.pan and not bentPan then installed("bt_pan","pan",M.wear(d,{k="pan"})) end
  if b.crank and S.crankModel then installed(S.crankModel,"crank",a[76] or 0) end
  if t.cam and t.cam>0 then installed("top_cam"..(t.cam==1 and "" or t.cam),"cam",a[73] or 0) end
  for i=1,8 do
@@ -232,7 +235,7 @@ function M.position(S,spawn,move)
  if d.bay1000 then
   for id,o in pairs(d.bay1000.items) do
    if o.cargo then loose("part"..id,o.cargo.k,o.cargo)
-   elseif o.minor and o.minor.id=="pan" then installed("part"..id,"pan",M.wear(d,{k="pan"})) end
+   elseif o.minor and o.minor.id=="pan" and not bentPan then installed("part"..id,"pan",M.wear(d,{k="pan"})) end
   end
  end
  for id in pairs(S.layers280 or {}) do if not used[id] and S.objects[id] then move(id,S.centre-vec3(0,0,30),S.rot) end end

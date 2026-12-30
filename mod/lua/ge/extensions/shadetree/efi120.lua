@@ -116,6 +116,12 @@ function M.fit120(d,row,on)
   end
  elseif id=="efiHarness" and on and not M.installed(d) then return false,"Fit the EFI throttle body first"
  elseif id=="efiO2" and on and not d.top.exhaust[1] then return false,"Fit the left exhaust first" end
+ local B=shadetree_parts120 and shadetree_parts120.bay186
+ if B then
+  local why=not on and B.block(d,id)
+  if why then return false,why end
+  B.fitted(d,id,on)
+ end
  e.on[key]=on or nil
  changed(d,e)
  if id=="efiPump" and shadetree_accessories then shadetree_accessories.line117(d) end
@@ -124,7 +130,7 @@ end
 local function location(d)
  if M.installed(d) then return "Installed" end
  for _,order in ipairs(d.delivery170 and d.delivery170.orders or {}) do
-  for _,piece in ipairs(order.pieces) do if piece.model=="efiBody120" then return "Deliveries   /   ST-"..order.id end end
+  for _,piece in ipairs(order.pieces) do if piece.model=="efiBody120" then return "Coming to you   /   ST-"..order.id end end
  end
  for _,o in pairs(d.bay1000 and d.bay1000.items or {}) do
   if o.model=="efiBody120" then
@@ -284,6 +290,25 @@ function M.adjust(d,action,n)
  changed(d,e)
  return true,"EFI settings saved"
 end
+-- A slider names the value it wants. Walk there with the same checked steps.
+function M.set184(d,key,value)
+ local e=state(d)
+ if not e or type(key)~="string" or type(value)~="number" or value~=value then return false,"Choose an adjustment" end
+ local k,i=key:match("^(%a+)([123]?)$")
+ if not k or k=="ci" or k=="cam" or k=="trims" then return false,"Choose an adjustment" end
+ i=tonumber(i)
+ local step=k=="fuel" and .005 or k=="idle" and 25 or 1
+ local function now() if i then return e[k] and e[k][i] end;return e[k] end
+ local ok,msg=true,"EFI settings saved"
+ for _=1,120 do
+  local x=now()
+  if type(x)~="number" then return false,"Choose an adjustment" end
+  if math.abs(x-value)<step*.51 then return ok,msg end
+  ok,msg=M.adjust(d,key,value>x and 1 or -1)
+  if not ok then return false,msg end
+ end
+ return ok,msg
+end
 -- Estimate and vehicle receive the same targets and initial learned corrections.
 function M.config(d,ve,capacity)
  local e=state(d)
@@ -291,8 +316,16 @@ function M.config(d,ve,capacity)
  local t=d.tune or shadetree_tune.new()
  local timing=d.spark.timing
  local spark=e.timing and e.spark or {timing,timing+t.mechanical+t.vacuum,timing+t.mechanical}
- local a={e.rev,e.pressure,e.ci,ci,e.cam,cam,e.learn and 1 or 0,ve,t.fuel==4 and 1.42 or 1}
+ local a={e.rev,e.pressure,e.ci,ci,e.cam,cam,e.learn and 1 or 0,ve,1}
  for _,r in ipairs({e.fuel,spark,e.trims}) do for i=1,3 do a[#a+1]=r[i] end end
+ local B=shadetree_parts120 and shadetree_parts120.bay186
+ if B then
+  a[2]=a[2]*B.pressure(d)
+  local roots=shadetree_performance and shadetree_performance.blower186
+  if roots then a[2]=a[2]*(1-roots.starve(d)) end
+  local rich=B.rich(d)
+  if rich<1 then for i=10,12 do a[i]=a[i]*rich end end
+ end
  -- Optional pressure coefficient for the shared injector model. The
  -- blower supplies its own pressure so never derate its inlet twice.
  local b=d.performance and d.performance.roots

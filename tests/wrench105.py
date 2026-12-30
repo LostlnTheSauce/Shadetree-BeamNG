@@ -2,6 +2,7 @@
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 vm=LuaRuntime()
+vm.execute('package.path="mod/lua/common/?.lua;"..package.path')
 src=Path("tests/place105.py").read_text()
 vm.execute(src[src.index('local V={}'):src.index('function look(p)')])
 for mod in ['assembly','tools1000','bay1000','wrench105']:

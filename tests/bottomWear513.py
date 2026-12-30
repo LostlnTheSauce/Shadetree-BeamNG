@@ -5,19 +5,23 @@ import numpy as np
 
 setup=Path('tests/visual510.py').read_text().split('local full,cam=K.lift')[0]
 exec(setup+'''
+worn180=function(m,b)
+ local base=require("stgCond180").known(m)
+ return base and (base==b or base==b.."513" or base==b.."1100") or m==b.."Worn510" or m==b.."Worn513"
+end
 local b,m=d.bottom,S.objects
 show()
 assert(m.bt_crank=="crankshaft" and m.bt_pump=="oilPump" and m.bt_main1=="mainCapWork1100")
 a[75],a[76],a[77]=63,85,72
 show()
-assert(m.bt_crank=="crankshaftWorn513" and m.bt_pump=="oilPumpWorn513")
-for i=1,5 do assert(m["bt_main"..i]=="mainCapWorkWorn513") end
+assert(worn180(m.bt_crank,"crankshaft") and worn180(m.bt_pump,"oilPump"))
+for i=1,5 do assert(worn180(m["bt_main"..i],"mainCapWork")) end
 local count=replacements
 show()
 assert(replacements==count)
 b.crank=false
 show()
-for i=1,5 do assert(m["bt_saddle"..i]=="mainSaddleWorn513") end
+for i=1,5 do assert(worn180(m["bt_saddle"..i],"mainSaddle")) end
 local function loose(o)
  S.grip10="p1"
  assert(V.loose(S,"p1",o,eye,Q,{},function(k,model,p,q)
@@ -28,21 +32,21 @@ local function loose(o)
 end
 local main={minor={id="main1"},model="mainCap"}
 local kit={repair510={w=83},model="mainsSet"}
-assert(loose(main)=="mainCapLooseWorn513")
-assert(loose(kit)=="mainsSetWorn513")
+assert(worn180(loose(main),"mainCapLoose"))
+assert(worn180(loose(kit),"mainsSet"))
 kit.repair510.w=0
 assert(loose(kit)=="mainsSet513")
 a[75]=0
 show()
 assert(m.bt_saddle1=="mainSaddle513" and loose(main)=="mainCapLoose1100")
 local pump={minor={id="pump"},model="oilPump"}
-assert(loose(pump)=="oilPumpWorn513")
+assert(worn180(loose(pump),"oilPump"))
 S.inspect105=true
-assert(loose(pump)=="oilPumpOpenWorn513")
+assert(worn180(loose(pump),"oilPumpOpen"))
 assert((positions.partp1.q*vec3(0,0,1)):dot(f)>.60)
 local old=positions.partp1.q*vec3(1,0,0)
 pump.yaw=math.pi
-assert(loose(pump)=="oilPumpOpenWorn513")
+assert(worn180(loose(pump),"oilPumpOpen"))
 assert((positions.partp1.q*vec3(1,0,0)):dot(old)<-.99)
 pump.repair510={w=0}
 assert(loose(pump)=="oilPumpOpen513")
@@ -50,7 +54,7 @@ S.inspect105=false
 assert(loose(pump)=="oilPump")
 pump.repair510.w=66
 a[77]=0
-assert(loose(pump)=="oilPumpWorn513")
+assert(worn180(loose(pump),"oilPump"))
 b.crank=true
 a[76]=0
 show()
@@ -58,10 +62,9 @@ assert(positions.bt_saddle1.p.z<0 and m.bt_crank=="crankshaft" and m.bt_pump=="o
 print("PASS shell set, caps, saddle, pump inspection, turn, release, replacement and no repeated spawns")
 for id,suffix in pairs({[3]="",[4]="375",[12]="325",[13]="400"}) do
  local base="crankshaft"..suffix
- local worn=base.."Worn513"
  local key="crank"..id
  local o={cargo={k="crank",sku=id,wear={{key=key,v={75}}}}}
- assert(loose(o)==worn)
+ assert(worn180(loose(o),base))
  o.cargo.wear=nil
  assert(loose(o)==base)
  S.grip10=nil
@@ -70,7 +73,7 @@ for id,suffix in pairs({[3]="",[4]="375",[12]="325",[13]="400"}) do
  b.stock[id]=2
  h.shelf[key]={{at=2,v={75}}}
  shadetree_handling.position(S,spawn,move)
- assert(m.carry_crankshaft==worn)
+ assert(worn180(m.carry_crankshaft,base))
  local before=positions.carry_crankshaft.q*vec3(0,0,1)
  S.carry.angle=math.pi
  shadetree_handling.position(S,spawn,move)

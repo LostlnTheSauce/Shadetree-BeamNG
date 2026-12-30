@@ -1,6 +1,7 @@
 -- Car500 tracks a single wear history for each unmounted SKU. The part
 -- delivered while that SKU is fitted is the new spare, not the fitted one.
 local M={}
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local keys={bearing=true,pressure=true,clutch=true,shaft=true,gearbox=true}
 local special={u5release068=true,u5diaphragm068=true,u5joint513=true,u5jointWorn513=true,u5autoPack513=true,u5autoPackWorn513=true}
 for i=1,4 do special["u5clutch"..i.."Worn513"]=true end
@@ -25,13 +26,20 @@ local function condition(c,k,n,installed)
 end
 function M.model(c,k,n,m,installed,inspect)
  if not M.support(k,n) then return m end
- if k=="shaft" and installed and c.broken then return m.."Broken513" end
- local worn=condition(c,k,n,installed)>43
- if k=="bearing" then return worn and "u5release068" or m end
- if k=="pressure" then return worn and "u5diaphragm068" or m end
+ if k=="shaft" and installed and c.broken then return cond180.pick(m,100,m.."Broken513") end
+ local w=condition(c,k,n,installed)
+ local worn=w>43
+ if k=="bearing" then return cond180.pick(m,w,worn and "u5release068" or m) end
+ if k=="pressure" then return cond180.pick(m,w,worn and "u5diaphragm068" or m) end
  if inspect and k~="clutch" then
-  return (k=="shaft" and "u5joint" or "u5autoPack")..(worn and "Worn513" or "513")
+  local open=k=="shaft" and "u5joint" or "u5autoPack"
+  return cond180.pick(open.."513",w,open..(worn and "Worn513" or "513"))
  end
+ -- This wear is the clutch pack inside. A rebuild cures it, so the case may
+ -- not look holed.
+ if k=="gearbox" then return m end
+ local worse=not inspect and cond180.pick(m,w,m)
+ if worse and worse~=m then return worse end
  if worn and special[m.."Worn513"] then return m.."Worn513" end
  return m
 end

@@ -75,7 +75,7 @@ def mesh(path, name):
             inputs = tri.findall("{*}input")
             stride = 1 + max(int(node.get("offset", "0")) for node in inputs)
             start = int(tri.find("{*}input[@semantic='VERTEX']").get("offset", "0"))
-            indices = [int(i) for i in tri.find("{*}p").text.split()[start::stride]]
+            indices = [int(i) for i in (tri.find("{*}p").text or "").split()[start::stride]]
             assert len(indices) == int(tri.get("count")) * 3, name
             key = tri.get("material").removeprefix("stg_")
             dest = groups.setdefault(key, [])

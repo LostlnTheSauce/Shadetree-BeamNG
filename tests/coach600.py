@@ -19,6 +19,11 @@ end
 local function hit(k,delta)
  tick()
  local e,f=look(assert(S.coachTargets[k],"missing "..k))
+ if k:match("^seat") or k:match("^pin120_seat") or k:match("^pin120_") and (k:find("interior") or k:find("steer") or k:find("cluster")) then
+  local p=S.coachTargets[k]
+  e=vec3(p.x<0 and -.72 or .72,-.21,1.18)
+  f=(p-e):normalized()
+ end
  local ok,msg=C.act(S,e,f,delta or 0)
  assert(ok,k.." "..tostring(msg))
  assert(A.valid(d),k)
@@ -31,16 +36,17 @@ assert(T.buy(d,5))
 assert(C.toggle(S))
 hit("parcel")
 assert(#a.orders==0)
-hit("cluster")
 local function turn(k,delta)
  local i=1
  while C.spec120("pin120_"..k..i) do
   local id="pin120_"..k..i
-  assert(shadetree_tools1000.select(d,"combo",C.spec120(id).size))
-  for j=1,6 do hit(id,delta) end
+  assert(shadetree_tools1000.select(d,C.spec120(id).size=="flat" and "flat" or "combo",C.spec120(id).size))
+  for j=1,C.spec120(id).size=="flat" and 3 or 6 do hit(id,delta) end
   i=i+1
  end
 end
+for i,it in ipairs(C.items) do if it.sku=="cluster1" then a.choice[it.key],a.mode,a.locate,a.rack500=it.id,1,it.key,it.sku end end
+hit("rack6_cluster");hit("cluster");turn("cluster",1)
 turn("hood",-1);hit("hood");hit("store120");hit("rack6_hood",1);hit("rack6_hood");hit("hood");turn("hood",1)
 assert(a.panels.hood==2)
 assert(a.panels.cluster==1 and a.panels.hood>0)

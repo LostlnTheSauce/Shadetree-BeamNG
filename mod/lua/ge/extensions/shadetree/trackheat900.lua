@@ -1,6 +1,6 @@
 -- Track heat: sustained lateral g and hot thin oil uncover the stock pickup.
 -- Starvation drops oil pressure and spins rod bearings through shadetree_health.
--- A baffled pan, bought here and hung by hand on the engine stand, holds oil
+-- A baffled pan, bought here and hung by hand on the engine, holds oil
 -- at the pickup. Brakes are owned by running600 (wear) and racing (fade).
 -- Owns business.trackheat900 only. Legacy saves are valid when the record is nil.
 local M={}
@@ -26,9 +26,29 @@ function M.valid(r)
  if type(r)~="table" or r.v~=1 then return false end
  for _,k in ipairs({"owned","fitted"}) do if r[k]~=nil and type(r[k])~="boolean" then return false end end
  if r.fitted and not r.owned then return false end
+ if r.phys180~=nil and r.phys180~=true or r.shelf180~=nil and r.shelf180~="oilPan" and r.shelf180~="oilPan2" then return false end
  if not int(r.events,0,1e9) or not num(r.seconds,0,1e9) or not num(r.dose,0,1) then return false end
  if not num(r.peakT,0,400) or not num(r.peakG,0,5) or not num(r.worst,0,100) then return false end
  return true
+end
+local function freight180(d)
+ if not (d.bay1000 and shadetree_bay1000 and shadetree_delivery170) then return end
+ return extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua")
+end
+-- Before 1.8.0 the pan that was not on the engine only existed as a menu
+-- choice. One is owed to the player, once.
+function M.migrate180(d)
+ local b=type(d)=="table" and type(d.business)=="table" and d.business
+ local r=b and b.trackheat900
+ if type(r)~="table" or r.phys180 then return end
+ r.phys180=true
+ if r.owned then r.shelf180=r.fitted and "oilPan" or "oilPan2" end
+ if r.fitted and type(d.bottom)=="table" then d.bottom.baffle180=true end
+ r.owned,r.fitted=nil,nil
+end
+-- The engine remembers which pan is bolted to it.
+function M.baffled180(d)
+ return type(d)=="table" and type(d.bottom)=="table" and d.bottom.baffle180==true
 end
 local function blank() return {v=1,events=0,seconds=0,dose=0,peakT=0,peakG=0,worst=0} end
 -- business table, then record: nil none yet, false damaged.
@@ -47,7 +67,8 @@ end
 function M.fitted(d)
  local _,r=book(d)
  local bt=type(d)=="table" and d.bottom
- return r and r.fitted==true and type(bt)=="table" and bt.pan==true and bolted(bt.panBolt) or false
+ M.migrate180(d)
+ return r~=false and type(bt)=="table" and bt.baffle180==true and bt.pan==true and bolted(bt.panBolt) or false
 end
 -- Pickup uncovers above this sustained g. Low level and thin oil lower it.
 local function threshold(d,T)
@@ -169,12 +190,12 @@ function M.fault(d)
  if live.s>.25 then return "Oil pressure dropping in the corner / lift" end
  if live.T and live.T>=275 then return "Oil over 275 °F / back off and cool down" end
  if r and r.events>0 and not M.fitted(d) then
-  return r.fitted and "Tighten the baffled pan bolts" or "Oil pressure flicker in long corners / baffled pan advised"
+  return M.baffled180(d) and "Tighten the baffled pan bolts" or "Oil pressure flicker in long corners / baffled pan advised"
  end
 end
 
 -- Laptop ---------------------------------------------------------------------
--- Rows 1 buy pan, 2 swap pan, 3 oil log, 4 clear log.
+-- Rows 1 buy pan, 2 pan on the engine, 3 oil log, 4 clear log.
 function M.rows(d)
  local b,r=book(d)
  if not b then return {} end
@@ -186,13 +207,13 @@ function M.rows(d)
   row("Track oil","Check garage records","The track oil record could not be read. Nothing will be changed.","Locked")
   return t
  end
- local owned,fitted=r and r.owned,r and r.fitted
- row("Baffled oil pan",owned and "On the shelf" or "Trap doors   /   windage tray   /   5 qt",
+ M.migrate180(d)
+ row("Baffled oil pan","Trap doors   /   windage tray   /   5 qt",
   "Hinged trap doors keep oil around the pickup in long corners. Holds about 1.25 g sustained instead of 0.88 g.",
-  owned and "Owned" or "Buy",nil,not owned and PRICE or nil)
- row("Pan on the engine   "..(fitted and "Baffled" or "Stock"),"Engine stand   /   pan off   /   swap by hand",
-  "With the engine on the stand and the pan removed, choose which pan goes back on. Then fit gasket, pan and tighten every bolt.",
-  not owned and "Buy the pan first" or fitted and "Swap to stock" or "Swap to baffled")
+  "Buy",nil,PRICE)
+ row("Pan on the engine   "..(M.baffled180(d) and "Baffled" or "Stock"),"Swap by hand",
+  "Take the pan off, carry the other one to the gasket, then tighten every bolt.","Overview",
+  {M.baffled180(d) and "Baffled pan on the engine." or "Stock pan on the engine."})
  local T=live.T and floor(live.T+.5)
  local lines={
   fmt("Oil now   %s   /   sustained %.2f g   /   pickup holds %.2f g",T and T.." °F" or "engine cold",live.g,threshold(d,live.T or 190)),
@@ -216,23 +237,14 @@ function M.buy(d,i)
   return true,fmt("Track oil   /   %d events   /   peak %d °F",r and r.events or 0,r and r.peakT or 0)
  end
  local old=b.trackheat900
- local cost
  local ok,done,msg=pcall(function()
   local n=old and clone(old) or blank()
   if i==1 then
-   if n.owned then return false,"Already on the shelf" end
    if b.economy and not (num(b.cash,PRICE,1e12)) then return false,"Insufficient cash" end
-   n.owned=true;cost=PRICE
-   b.trackheat900=n
-   return true,"Baffled oil pan on the shelf   /   swap it on the engine stand"
-  elseif i==2 then
-   if not n.owned then return false,"Buy the baffled pan first" end
-   if type(d.service)~="table" or d.service.stage~="stand" then return false,"Set engine on stand first" end
-   if type(d.bottom)~="table" or d.bottom.pan then return false,"Remove the oil pan first" end
-   n.fitted=not n.fitted or nil
-   b.trackheat900=n
-   return true,(n.fitted and "Baffled" or "Stock").." pan ready   /   fit gasket, pan and tighten the bolts"
-  end
+   local ship=freight180(d)
+   if not ship then return false,"Open your workshop first" end
+   return ship.orderUnit(d,"oilPan2")
+  elseif i==2 then return false,"Carry the other pan to the engine" end
   if not old then return false,"No log to clear" end
   if not confirm then armed=true;return true,"Press again to clear the oil log" end
   n.events,n.seconds,n.dose,n.peakT,n.peakG,n.worst=0,0,0,0,0,0
@@ -240,13 +252,6 @@ function M.buy(d,i)
   return true,"Oil log cleared"
  end)
  if ok and done and M.valid(b.trackheat900) then
-  if cost then
-   if shadetree_business and shadetree_business.post700 then
-    local cash,journal=b.cash,clone(b.journal)
-    local paid,result=pcall(shadetree_business.post700,d,b,"Baffled oil pan",-cost)
-    if not paid or result==false then b.cash,b.journal,b.trackheat900=cash,journal,old;return false,"Purchase rolled back" end
-   elseif b.economy then b.cash=b.cash-cost end
-  end
   return true,msg
  end
  b.trackheat900=old

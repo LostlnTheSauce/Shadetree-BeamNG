@@ -47,21 +47,21 @@ local function car(w,v,i) local d={health={damage={},shelf={},how097=v and {["s"
  for k=1,79 do d.health.damage[k]=0 end;d.health.damage[i]=w;return d end
 local function eq(a,b) assert(a==b,tostring(a).." wanted "..tostring(b)) end
 -- Rod shell, then crown, on both banks and at both stages.
-eq(W.cap(car(60,50,25),1),"rodCapWork1100Starved097");eq(W.cap(car(60,nil,25),1),"rodCapWork1100Worn510")
-eq(W.cap(car(60,10,25),1),"rodCapWork1100Worn510");eq(W.cap(car(40,40,25),1):find("Starved"),nil)
+eq(W.cap(car(60,50,25),1),"rodCapWork1100Starved097");eq(W.cap(car(60,nil,25),1),"rodCapWork1100_c2");eq(W.cap(car(80,nil,25),1),"rodCapWork1100_c3")
+eq(W.cap(car(60,10,25),1),"rodCapWork1100_c2");eq(W.cap(car(40,40,25),1):find("Starved"),nil)
 eq(W.piston(car(60,50,9),1),"pistonLeanB097");eq(W.piston(car(90,70,13),5),"pistonMelted097")
 eq(W.piston(car(90,nil,13),5),"pistonWorn510");eq(W.piston(car(30,30,13),5):find("097"),nil)
 assert(W.clean097(car(60,50,9),1) and not W.clean097(car(60,nil,9),1))
-eq(B.saddle(car(60,50,75)),"mainSaddleStarved097");eq(B.saddle(car(60,nil,75)),"mainSaddleWorn513")
+eq(B.saddle(car(60,50,75)),"mainSaddleStarved097");eq(B.saddle(car(60,nil,75)),"mainSaddle513Used080")
 eq(B.cap(car(60,50,75)),"mainCapWorkStarved097");eq(B.cap(car(60,50,75),true),"mainCapLooseStarved097")
 -- In hand and on the shelf.
 local d=car(0,nil,1)
 local item={k="piston",sku=7,rod=5,wear={{key="piston7",v={0,90},how097={s2=80}},{key="rod5",v={60,0},how097={s1=50}}}}
 local p,b=W.pair(d,item);eq(p,"pistonMelted097");eq(b,"bearingPairStarved097")
 item.wear[1].how097,item.wear[2].how097=nil,nil
-p,b=W.pair(d,item);eq(p,"pistonWorn510");eq(b,"bearingPairWorn510")
+p,b=W.pair(d,item);eq(p,"pistonWorn510");eq(b,"bearingPair_c2")
 eq(B.loose(d,{model="mainsSet",repair510={w=60,how097=50}},W),"mainsSetStarved097")
-eq(B.loose(d,{model="mainsSet",repair510={w=60}},W),"mainsSetWorn513")
+eq(B.loose(d,{model="mainsSet",repair510={w=60}},W),"mainsSet513Used080")
 for _,m in ipairs({"rodCapLoose1100Starved097","pistonLeanB097","mainsSetStarved097"}) do assert(W.visual(m),m) end
 """)
 src=Path('mod/lua/common/stgRepair510.lua').read_text(encoding='utf8')

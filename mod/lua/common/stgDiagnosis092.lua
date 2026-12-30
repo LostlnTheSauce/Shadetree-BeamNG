@@ -1,6 +1,7 @@
 -- Instrument hookups live only in the operator's hands. Never save a
 -- connection across engine swaps, customer tickets or new sessions.
 local M={}
+local lining=extensions and require("stgLining141") or dofile("mod/lua/common/stgLining141.lua")
 local fmt,min,max=string.format,math.min,math.max
 local points={earth="Battery –",posts="Battery +",charge="Alternator B+",block092="Block",
  bayMinus="Battery –",bayPlus="Battery +",bayEarth="Engine ground",bayAlt="Alternator B+"}
@@ -26,7 +27,8 @@ local function ready(S)
  elseif d.service.stage=="vehicle" then
   local s=circuit(d)
   if s.fitted.battery==0 or not s.links.positive or not s.links.ground or not s.links.starterCable then return "Open starter circuit" end
-  if s.charge<8 then return "A click, then silence" end
+  local cable=shadetree_systems and shadetree_systems.cable120
+  if s.charge<12 or cable and cable.quality(s)<.1 then return "A click, then silence" end
   if shadetree_undercar then
    local why=shadetree_undercar.blocked(d,"ignition")
    if why then return why end
@@ -87,8 +89,12 @@ local function voltage(S,k,v)
  if not s.links.ground then return end
  -- A crusted clamp only shows itself while the starter is pulling.
  local C=shadetree_systems.cable120
- local cranking=rpm>0 and rpm<450
- if k=="block092" then return rpm>0 and (cranking and (C and C.drop(s,"ground") or .1) or posts>13 and -.03 or 0) or 0 end
+ -- A relay can pull in even if the crank never moves. Prefer the live
+ -- starter signal over RPM so a stationary test shows the clamp loss.
+ local fire=v and v.fire270
+ local cranking=(fire and fire.cranking or not fire and rpm>0 and rpm<450)
+  and s.links.positive and s.links.starterCable and s.charge>=2
+ if k=="block092" then return cranking and (C and C.drop(s,"ground") or .1) or rpm>0 and posts>13 and -.03 or 0 end
  if k=="charge" and (not d.aux or d.aux.fitted.alt~=0) then
   if s.links.chargeCable and s.links.positive then return cranking and C and C.share(s,"positive")<1 and posts-C.drop(s,"positive") or posts end
   return shadetree_systems.generator091(d,rpm)
@@ -105,6 +111,7 @@ local function loose(m)
  m.black092,m.red092,m.select092,m.axle092,m.end092=nil,nil,nil,nil,nil
  m.customer092,m.engine092,m.serial092,m.bayPsi092,m.bayPeak092=nil,nil,nil,nil,nil
  m.hold092,m.checked092=nil,nil
+ m.probe141,m.mm141,m.dwell141=nil,nil,nil
 end
 M.release=loose
 local function stale(S,m)
@@ -127,13 +134,14 @@ end
 function M.use(S,k,v)
  local m=S.diagnosis
  stale(S,m)
+ if m.tool=="lining141" then return lining.use(S,k) end
  if m.tool=="meter" and points[k] then
   if m.black092 and customer(k)~=customer(m.black092) then loose(m) end
   pin(m,S)
   local red=m.select092=="red" or m.black092 and not m.select092
   if red then m.red092=k else m.black092=k end
   m.select092,m.checked092="red",nil
-  return true,m.red092 and (points[m.black092].." → "..points[m.red092].."   /   "..M.meter(S,v)) or "Black probe connected   /   E   Place red probe"
+  return true,m.red092 and (points[m.black092].." → "..points[m.red092].."   /   "..M.meter(S,v)) or "Black probe connected   /   E   Set down red probe"
  elseif m.tool=="remote092" and clips[k] then
   pin(m,S)
   if k=="trigger092" then m.black092=not m.black092 and k or nil
@@ -188,6 +196,10 @@ end
 local corners={"Front left","Front right","Rear left","Rear right"}
 function M.hint(S,k,v)
  local m=S.diagnosis
+ if m.tool=="lining141" and not (m.ttl and m.ttl>0) then
+  if k and k:match("^lining141_") then return "E   Measure at lining edge" end
+  return "Wheel off   /   Aim at pad edge or exposed shoe"
+ end
  if m.tool=="meter" then
   if k=="bayStart" then
    if S.bayTest30 and S.bayTest30.stall then return M.meter(S,v).."   /   Starter load" end
@@ -195,15 +207,15 @@ function M.hint(S,k,v)
   end
   local lead=m.select092=="red" and "red" or "black"
   local target=points[k] or (m.black092 and "contact" or "post, block or B+")
-  return M.meter(S,v).."   /   E   "..lead.." → "..target..(m.black092 and "   /   Wheel   Probe" or "")
+  return M.meter(S,v).."   /   E   "..lead.." → "..target..(m.black092 and "   /   Scroll   Probe" or "")
  elseif m.tool=="remote092" then
   if m.black092 and m.red092 then
-   return ready(S) or fmt("%d°   /   Wheel   Bump starter   /   E   Unclip",S.data.bottom.angle)
+   return ready(S) or fmt("%d°   /   Scroll   Bump starter   /   E   Unclip",S.data.bottom.angle)
   end
   return "E   Clip to "..(clips[k] or (not m.red092 and "battery +" or "starter S terminal"))
  elseif m.tool=="dial092" then
   if m.axle092 then
-   return fmt("%s   /   %.2f mm   /   Wheel   Pull or push   /   E   Detach",corners[m.axle092],m.end092 or 0)
+   return fmt("%s   /   %.2f mm   /   Scroll   Pull or push   /   E   Detach",corners[m.axle092],m.end092 or 0)
   end
   return "E   Zero on raised wheel or bare hub"
  elseif m.tool=="coolGauge" and (k=="bayFill" or m.bayPsi092) then
@@ -222,6 +234,7 @@ function M.tick(S,dt,v)
   local key=other=="bayPlus" and "battery" or other=="bayEarth" and "ground"
   if key and voltage(S,other,v) then note(S,key);m.checked092=true end
  end
+ if m.probe141 then m.dwell141=max(0,m.dwell141-dt) end
  if m.pulse092 then m.pulse092=max(0,m.pulse092-dt) end
  if m.bayPsi092 then
   if gaugeWhy(S) then loose(m);return end
@@ -345,7 +358,7 @@ function M.layout(S,t,at,tool,q,place,v)
   end
  end
  stale(S,m)
- if tool=="coolGauge" or tool=="oilGauge" then place("scale"..tool.."092",m.gaugePos,m.gaugeAxis) end
+ if tool=="lining141" then return lining.layout(S,t,m,place) end
  for _,k in pairs({m.red092,m.black092,m.axle092 and "play092_"..m.axle092,m.bayPsi092 and "bayFill"}) do
   if not t[k] or (m.axle092 and not shadetree_running600.raised092(S,m.axle092)) or (m.gaugePos-t[k]):length()>(customer(k) and tool=="meter" and 3.2 or 2) then loose(m);break end
  end
@@ -367,7 +380,6 @@ function M.layout(S,t,at,tool,q,place,v)
    place("plunger092",p+r*vec3(0,0,.001*min(1.5,m.end092 or 0)),r)
   end
   local fraction=tool=="vacuum" and (m.inHg092 or 0)/30 or (m.end092 or 0)/1.5
-  place("scale"..tool.."092",p,r)
   place("hand092",p+r*vec3(0,.032,.033),quatFromEuler(0,0,-(1.25-1.5*min(1,fraction))*math.pi)*r)
  elseif tool=="coolGauge" and m.bayPsi092 and t.bayFill then
   local delta=m.gaugePos-t.bayFill

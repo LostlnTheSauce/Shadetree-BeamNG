@@ -1,13 +1,14 @@
 -- Fluids belong to the engine. The bottles and their resting spots belong to the shop.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
 M.oil090=extensions and require("stgOil090") or dofile("mod/lua/common/stgOil090.lua")
 local basin=extensions and require("stgBasin070") or dofile("mod/lua/common/stgBasin070.lua")
 local wear513=extensions and require("stgServiceWear513")
 local up=vec3(0,0,1)
 local fittings={
- radiator={0,.65,-.313},thermostat={.06,.29,-.112},electricFan={0,.704,-.30},
+ radiator={0,.65,-.313},thermostat={0,.182,-.057},electricFan={0,.704,-.30},
  battery={.53,.31,-.06},fuelFilter={.413,.324,.024},regulator={.462,-.068,-.135},
- electricPump={.45,-.18,-.115}
+ electricPump={.45,-.205,-.115}
 }
 local ends={
  upperHose={.25,.598,-.117},lowerHose={-.238,.598,-.411},positive={.607,.31,-.011},
@@ -56,6 +57,7 @@ local function ready(d,k)
 end
 M.ready130=ready
 function M.use(S,k,delta)
+ local post=shadetree_battery130 and (k=="positive" or k=="ground")
  if shadetree_battery130 then k=shadetree_battery130.key(k) end
  local m,d=S.maintenance,S.data
  local b=d.bottom
@@ -143,7 +145,8 @@ function M.use(S,k,delta)
   return info(m,b.filter and "Clean oil filter fitted" or "Oil filter removed   K fit replacement")
  elseif k=="oilFill" or k=="coolantFill" then
   return false,"Take the jug from the fluid station"
- elseif fittings[k] or ends[k] or k=="charger" or shadetree_systems and shadetree_systems.cool550 and shadetree_systems.cool550.rubber(k) then
+ elseif fittings[k] or ends[k] or k=="charger" or k=="fanPlug186" or shadetree_systems and shadetree_systems.cool550 and shadetree_systems.cool550.rubber(k) then
+  if post then return shadetree_systems.turnTerminal142(d,k,delta) end
   local ok,msg=shadetree_systems.act(d,k,delta)
   if not ok then return false,msg end
   if k=="radiator" and d.systems.fitted.radiator==0 then b.coolant=0 end
@@ -152,6 +155,10 @@ function M.use(S,k,delta)
  return false,"Aim at a marker or the fluid station"
 end
 function M.jug350(S,k,p,r)
+ if shadetree_roadside170 then
+  local a,b=shadetree_roadside170.jug(S,k)
+  if a then return a,b end
+ end
  if S.loft130 then
   p=S.centre+S.rot*vec3(-4.23,k=="oilJug" and .61 or .90,.003)
   r=quatFromEuler(0,0,-math.pi/2)*S.rot
@@ -173,7 +180,7 @@ local function keep095(S)
  elseif h then
   S.hand095=nil
   if S.data.business and M.setDown095(S,{held=h.k,turn350=h.turn},h.eye,h.f,true) then
-   S.notice,S.noticeTime=(h.k=="basin" and "Catch basin" or "Jug").." set down beside you",2.4
+   S.notice170=(h.k=="basin" and "Catch basin" or "Jug").." set down beside you"
   end
  end
 end
@@ -186,7 +193,7 @@ function M.escape118(S,amount,inside)
  if shadetree_dipstick130 then shadetree_dipstick130.wet118(d,amount*inside) end
  if not S.loft130 or not S.out118 or not shadetree_dipstick130 or not basin.shown095(S) then return end
  if shadetree_dipstick130.lost095(S,S.out118,amount*(1-inside),d.bottom.coolant) then
-  S.notice,S.noticeTime="Coolant on the floor   /   Pads beside the jugs",3
+  S.notice170="Coolant on the floor"
  end
 end
 local function opened095(S,q)
@@ -217,7 +224,7 @@ local function opened095(S,q)
  if not out then return end
  sound("pour")
  if shadetree_dipstick130.lost095(S,out,h.left) then
-  S.notice,S.noticeTime="Coolant on the floor   /   Pads beside the jugs",3
+  S.notice170="Coolant on the floor"
  end
 end
 function M.position(S,spawn,move,q)
@@ -244,14 +251,33 @@ function M.position(S,spawn,move,q)
  if not shadetree_battery130 then place("charger",cart(.206,0,0),S.rot) end
  local filterSeat=at(-.243,-.218,-.395)
  place("oilAdapter143",filterSeat,q,"oilAdapter143")
+ -- The neck is part of the engine. A body pick sits on the elbow,
+ -- and fitting uses the exposed seat between the two threaded bosses.
+ local neck=shadetree_systems and d.loc and (d.loc.iron==0 or d.loc.dual==0)
+ if neck then
+  local s=d.systems or shadetree_systems.new()
+  local n=s.fitted.thermostat
+  local seat=at(unpack(fittings.thermostat))
+  t.thermostat=n>0 and at(0,.204,-.006) or seat
+  if n>0 then place("thermostat"..n,seat,q) end
+ end
  if v and shadetree_systems then
   if not shadetree_battery130 then t.charger=cart(.206,0,.075) end
   local s=d.systems or shadetree_systems.new()
   for k,o in pairs(fittings) do
-   local point=(k=="thermostat" and at or car)(unpack(o))
-   t[k]=point
-   local n=s.fitted[k]
-   if n>0 and not (k=="battery" and shadetree_battery130) then place(k..n,point,k=="thermostat" and q or cq) end
+   if k~="thermostat" then
+    local point=car(unpack(o))
+    t[k]=point
+    local n=s.fitted[k]
+    local mesh=k=="radiator" and n>0 and cond180.mesh("m4radiator"..n,cond180.unit(d,"radiator"..n))
+    if mesh and mesh~="m4radiator"..n then
+     place(mesh,point,cq,mesh)
+    elseif n>0 and k=="fuelFilter" then
+     -- Backed off by hand it hangs lower and turned, like the oil filter.
+     local turns=3-shadetree_systems.twist183(d)
+     place(k..n,point-cq*vec3(0,0,.003*turns),quatFromEuler(0,0,turns*1.8)*cq)
+    elseif n>0 and not (k=="battery" and shadetree_battery130) then place(k..n,point,cq) end
+   end
   end
   if s.fitted.radiator>0 then place("necks",cm,cq,"necks150") end
   local aux=d.aux and d.aux.fitted
@@ -260,7 +286,7 @@ function M.position(S,spawn,move,q)
    local fixed=k=="positive" or k=="ground" or k=="feed" or k=="upperHose" or k=="lowerHose"
    local frame,rot,point=fixed and cm or S.mount,fixed and cq or q,fixed and car or at
    t[k]=point(unpack(o))
-   if (k=="upperHose" and s.fitted.thermostat==0) or (k=="lowerHose" and not d.top.pump) then
+   if (k=="upperHose" and (not neck or s.fitted.thermostat==0)) or (k=="lowerHose" and not d.top.pump) then
     t[k]=nil
    elseif shadetree_systems.cool550 and shadetree_systems.cool550.bare(d,k) then
     t[k]=nil
@@ -273,6 +299,9 @@ function M.position(S,spawn,move,q)
    elseif s.links[k] and not (shadetree_battery130 and (k=="ground" or k=="positive")) and (k~="feed" or d.links.pump) then place(k,frame,rot) end
   end
   place("filterMount130",t.fuelFilter,cq)
+  if shadetree_installed and shadetree_installed.bayFuel192 then
+   for _,m in ipairs(shadetree_installed.bayFuel192(d)) do place(m,cm,cq,m) end
+  end
   if wear513 then wear513.service(d,s,t,cq,place) end
   if not s.links.feed or not d.links.pump then place("feedFree130",cm,cq) end
   if not s.links.feed then S.feedTip130=car(.381,.172,-.027) end
@@ -304,11 +333,13 @@ function M.position(S,spawn,move,q)
   shadetree_dipstick130.position(S,m,t,q,at,place)
  else
  t.oilFill=d.service.covers[1] and at(-.257,-.219,-.038) or at(.065,.118,-.115)
- t.coolantFill=v and car(.202,.65,-.082) or at(.043,.345,-.154)
+ t.coolantFill=v and car(.202,.65,-.082) or d.top and d.top.pump and at(.149,.371,-.338) or nil
  if m and m.held and d.bottom[m.held]<amounts[m.held] then
   local key=m.held.."Fill"
-  t[key]=t[key]+up*.15
-  place("funnel",t[key])
+  if t[key] then
+   t[key]=t[key]+up*.15
+   place("funnel",t[key])
+  end
  end
  place("oilMount1100",S.mount,q)
  local handle=at(-.276,.20,-.14+(m and m.stick and .108 or 0))
@@ -364,7 +395,7 @@ function M.placeJug(S,m,eye,f,commit)
  if not m or not m.held or m.pouring or not bay or not bay.portable350 then return end
  local ok,why=bay.portable350(S,m.held.."Jug",eye,f,m.turn350,commit)
  if ok then
-  if not commit then return true,"E   Set down    /    Wheel   Rotate"..(m.loose095 and S.loft130 and "" or "    /    Alt X   Return") end
+  if not commit then return true,"E   Set down    /    Scroll   Turn"..(m.loose095 and S.loft130 and "" or "    /    Alt X   Return") end
   m.held,m.turn350,m.loose095,S.hand095=nil,nil,nil,nil
   if shadetree_dipstick130 then shadetree_dipstick130.change(S,m) end
   return info(m,"Bottle set down")
@@ -379,7 +410,7 @@ function M.setDown095(S,m,eye,f,lost)
  flat=flat:length()>.05 and flat:normalized() or S.rot*vec3(0,1,0)
  for _,a in ipairs({0,.7,-.7,1.5,-1.5,math.pi}) do
   local at=eye+quatFromEuler(0,0,a)*flat*.55
-  local ray=(vec3(at.x,at.y,S.centre.z)-eye):normalized()
+  local ray=(vec3(at.x,at.y,(S.road170 and S.road170.floor or S.centre).z)-eye):normalized()
   if M.placeJug(S,m,eye,ray,true) then return true,"Set down beside you" end
  end
  m.held,m.turn350,m.loose095,S.hand095=nil,nil,nil,nil
@@ -394,6 +425,15 @@ end
 function M.swap095(S,m,id)
  if not S.loft130 or not S.data.business or not amounts[m.held] or id==m.held then return end
  local b,from,to=S.data.business,m.held.."Jug",id.."Jug"
+ local t=b.trunk170
+ if t and t[from] then
+  -- Swap committed locations rather than cloning the packed jug.
+  t[to],t[from]=t[from],nil
+  b.spots350=b.spots350 or {}
+  b.spots350[from],b.spots350[to]=spot095(S,to),nil
+  m.loose095=true
+  return
+ end
  local free,taken=spot095(S,from),spot095(S,to)
  b.spots350=b.spots350 or {}
  b.spots350[from],b.spots350[to]=taken,free
@@ -414,7 +454,7 @@ function M.act(S,eye,f,delta)
    if ok~=nil then return ok,msg end
   end
  end
- if delta~=0 and k~="filter" and not (k=="drain" and M.oil090.live(S.data)) and k~="charger" and k~="regulator" and k~="upperHose" and k~="lowerHose"
+ if delta~=0 and k~="filter" and not (k=="drain" and M.oil090.live(S.data)) and k~="charger" and k~="regulator" and k~="fuelFilter" and k~="upperHose" and k~="lowerHose"
   and k~="clipGround130" and k~="clipPositive130" then return false,"Use K" end
  return M.use(S,k,delta)
 end
@@ -428,7 +468,7 @@ local function label(S,k,session)
  local b=d.bottom
  if k=="pan" then return m.pan and "K   Empty and stow catch basin" or "K   Slide basin under sump" end
  if k=="dipstick" then return m.stick and string.format("Oil   %.1f / 5 qt    K return",b.oil) or "K   Read dipstick" end
- if k=="drain" then return b.drainOpen and "K   Refit sump plug" or "K   Remove sump plug" end
+ if k=="drain" then return b.drainOpen and "K   Fit sump plug" or "K   Remove sump plug" end
  if k=="petcock" then return b.petcockOpen and "K   Close coolant drain" or "K   Drain coolant" end
  if k=="filter" and M.oil090.live(S.data) then return M.oil090.prompt(S.data) end
  if k=="filter" then return b.filter and "K   Remove oil filter" or "K   Fit clean oil filter" end

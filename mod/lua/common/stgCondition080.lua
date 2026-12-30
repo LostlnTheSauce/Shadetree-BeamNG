@@ -54,13 +54,19 @@ function M.tin(d,bank)
  for i=1,79 do
   if (a[i] or 0)>M.knee then count=count+1 end
   if count>=20 then
-   return "cond080Tin"..(d.finish and d.finish.style or 1).."_"..bank
+   -- Both shop castings share the chrome shell, grommets and rim.
+   local style=d.finish and d.finish.style or 1
+   return "cond080Tin"..(style>=5 and 3 or style).."_"..bank
   end
  end
 end
 function M.deck(d,b)
  local t=d.top
- if not t or not t.head or (t.head[b] or 0)<=0 or not (t.gasket and t.gasket[b]) then return end
+ if not t or not t.head or (t.head[b] or 0)<=0 or not t.gasket then return end
+ if not t.gasket[b] then
+  if d.bottom and (d.bottom.coolant or 0)>0 then return "cond080Weep" end
+  return
+ end
  local w=damage(d,77+b)
  local leak=w>43 and "Seam" or w>M.knee and "Weep" or ""
  local old=M.age(d)<=M.weathered and "Weather" or ""

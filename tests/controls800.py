@@ -7,6 +7,7 @@ ge=Path('mod/lua/ge/extensions')
 actions=json.loads((ge/'core/input/actions/shadetree800.json').read_text())
 bindings={}
 vm=LuaRuntime()
+vm.execute('package.path="mod/lua/common/?.lua;"..package.path')
 for dev in ['keyboard','mouse']:
     for row in json.loads(Path(f'mod/settings/inputmaps/{dev}_shadetree800.json').read_text())['bindings']:
         assert row['action'] not in bindings
@@ -19,6 +20,9 @@ for key,spec in actions.items():
             vm.compile(spec[field])
             if key.startswith('stg160_roll'):
                 assert bindings[key]==key[-1] and "key160('"+key[-1]+"'," in spec[field]
+            elif key=='stg151_console':
+                assert bindings[key]=='ctrl shift f10' and spec['actionMap']=='STGSession'
+                assert field=='onDown' and 'shadetree_dev151.toggle()' in spec[field]
             else: assert key[7:] in spec[field]
 
 fixture="""

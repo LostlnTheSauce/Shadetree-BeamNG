@@ -1,4 +1,5 @@
 -- Detached engine components. All coordinates in metres from the carb pad.
+local aim130=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 local M={}
 local wear510=extensions and require("stgWear510")
 local top513=wear510 and require("stgTop513")
@@ -19,7 +20,7 @@ local drive={
  {"cam","camshaft","Camshaft",.31,-.21,0,.314,-.21}
 }
 local function selected(t)
- return (shadetree_engineering and shadetree_engineering.nextLabel(t,t.selected) or names[t.selected]).." x"..t.stock[t.selected].."   K at parts table"
+ return (shadetree_engineering and shadetree_engineering.nextLabel(t,t.selected) or names[t.selected]).." x"..t.stock[t.selected].."   E at the parts table"
 end
 function M.position(S,spawn,move,q)
  local d=S.data.service
@@ -27,6 +28,7 @@ function M.position(S,spawn,move,q)
  local points,labels,colors={},{},{}
  S.surgeryTargets,S.surgeryLabels,S.surgeryColors=points,labels,colors
  S.solids099=nil
+ S.bankSeats130={}
  local hidden=S.bench-up*30
  if (d.stage=="vehicle" and not shadetree_maintenance) or not S.centre or not t then
    for k in pairs(S.topModels or {}) do move(k,hidden,q) end
@@ -43,22 +45,23 @@ function M.position(S,spawn,move,q)
      S.topModels[k]=true
    end
  end
- local active=S.surgery and d.stage~="hoist" and d.index==0
+ local active=(S.surgery or S.carry and S.carry.kind<=2) and d.stage~="hoist" and d.index==0
  local engineAt=at
  -- Heads and manifolds can be grabbed anywhere on the casting.
  -- In the car only from above the fender, and never over a bolt behind it.
  local solids=(d.stage=="stand" or d.stage=="vehicle") and {} or nil
  if solids then solids.bay=d.stage=="vehicle" end
  S.solids099=solids
- local function solid(id,p,r,x,y,z,w,l,h)
-   if solids then
-     solids[#solids+1]={id=id,origin=p+r*vec3(x,y,z+h*.5),r*vec3(1,0,0),r*vec3(0,1,0),r*vec3(0,0,1),half={w*.5,l*.5,h*.5}}
-   end
+ local function seat(id,p,r,x,y,z,w,l,h,installed)
+   local box=aim130.box(p+r*vec3(x,y,z+h*.5),r,w,l,h)
+   box.id=id
+   S.bankSeats130[id]=box
+   if installed and solids then solids[#solids+1]=box end
  end
  local function mark(key,x,y,z,title,present,extra)
    if not active then return end
    points[key]=at(x,y,z)
-   labels[key]=title..(present and "   K remove" or "   K fit")..(extra or "")
+   labels[key]=title..(present and "   E remove" or "   E fit")..(extra or "")
    colors[key]=present and 3 or 0
  end
  for b=1,2 do
@@ -84,21 +87,20 @@ function M.position(S,spawn,move,q)
      put("exhaust"..b,"header",t.exhaust[b] and engineAt(s*.238,0,-.237),header)
    end
    if fitted then mark("exhaust"..b,s*.348,.16,-.153,label..bank,t.exhaust[b]) end
-   if fitted and t.exhaust[b] then
+   if active or fitted and t.exhaust[b] then
      local mesh=shadetree_accessories and shadetree_accessories.header(S.data,b)
      local x=shadetree_bounds1000 and mesh and shadetree_bounds1000[mesh..(b==1 and "Left" or "")]
      x=x or {x=.0633,y=b==1 and .062 or -.062,z=-.233,w=.1334,l=.634,h=.261}
-     solid("exhaust"..b,engineAt(s*.238,0,-.237),header,x.x,x.y,x.z,x.w,x.l,x.h)
+     seat("exhaust"..b,engineAt(s*.238,0,-.237),header,x.x,x.y,x.z,x.w,x.l,x.h,fitted and t.exhaust[b])
    end
-   if fitted and not d.covers[b] and t.gasket[b] then
-     solid("head"..b,at(s*.225,0,-.203),r,-.0165,0,0,.179,.61,.092)
+   if not d.covers[b] then
+     seat("head"..b,at(s*.225,0,-.203),r,-.0165,0,0,.179,.61,.092,fitted)
+     seat("gasket"..b,at(s*.225,0,-.207),r,-.0165,0,0,.179,.61,.004)
    end
    if not d.covers[b] then
      if not fitted then mark("gasket"..b,s*.224,-.12,-.206,"Head gasket"..bank,t.gasket[b]) end
-     if t.gasket[b] then
-       mark("head"..b,s*.217,.284,-.119,fitted and (shadetree_engineering and shadetree_engineering.installedLabel(t,"head"..b) or names[t.head[b]+5])..bank or "Head"..bank,fitted,
-         not fitted and "   "..selected(t) or "")
-     end
+     mark("head"..b,s*.217,.284,-.119,fitted and (shadetree_engineering and shadetree_engineering.installedLabel(t,"head"..b) or names[t.head[b]+5])..bank or "Head"..bank,fitted,
+       not fitted and "   "..selected(t) or "")
    end
    local start=(b-1)*8
    for j=1,8 do
@@ -117,7 +119,7 @@ function M.position(S,spawn,move,q)
      if active and fitted and not d.covers[b] then
        points[bolt]=seat+axis*vec3(0,0,.010)
        colors[bolt]=n
-       labels[bolt]="Head bolt "..shadetree_top.number117(i).."   "..({0,20,45,65})[n+1].." / 65 ft-lb   U / O"
+       labels[bolt]="Head bolt "..shadetree_top.number117(i).."   "..({0,20,45,65})[n+1].." / 65 ft-lb   Scroll"
        if not d.rockers[i] then
          -- Aim at the retainer, then the exposed stem tip. The spring
          -- register lives at the foot of the stem, clear of the pull target.
@@ -133,6 +135,25 @@ function M.position(S,spawn,move,q)
    end
  end
  at=engineAt
+ -- Split the drive into shallow regions at its actual depths. In particular,
+ -- the pump snout projects well past its ears and the timing cover narrows
+ -- beside the crank. A single bounding box hides the bolts on these edges.
+ if solids then
+   local function face(id,x,y,z,w,l,h)
+     local box=aim130.box(at(x,y,z),q,w,l,h)
+     box.id,box.drive140=id,true
+     solids[#solids+1]=box
+   end
+   if t.pump then
+     face("pump",0,.398,-.210,.141,.045,.141)
+     face("pump",0,.353,-.222,.302,.036,.079)
+   end
+   if t.balancer then face("balancer",0,.39,-.379,.14,.060,.14) end
+   if t.cover then
+     face("cover",0,.337,-.210,.212,.038,.184)
+     face("cover",0,.337,-.355,.126,.038,.122)
+   end
+ end
  -- Only expose the currently accessible drive layers. Offset moves the
  -- physical mark around the Y axis, relative to the fixed crank mark.
  local open=true
@@ -174,15 +195,16 @@ function M.position(S,spawn,move,q)
      local extra=""
      if key=="cam" then
        if on then title=shadetree_engineering and shadetree_engineering.installedLabel(t,"cam") or names[t.cam] else extra="   "..selected(t) end
-     elseif key=="camgear" and on then extra="   U / O teeth "..t.offset end
+     elseif key=="camgear" and on then extra="   Scroll teeth "..t.offset end
      local show=on or key=="cam" or
-       key=="camgear" and t.cam>0 or key=="crankgear" and t.cam>0 or
+       key=="camgear" and t.cam>0 or key=="crankgear" and S.data.bottom and S.data.bottom.crank or
        key=="chain" and t.camgear and t.crankgear or key=="seal" and t.chain or
        key=="cover" and t.chain or key=="balancer" and t.cover or
-       key=="pump" and t.balancer or key=="belt" and t.pump
+       key=="pump" and t.cover or key=="belt" and t.pump and t.balancer
      if show then mark(key,p[6],p[7],p[8],title,on,extra) end
-     if key=="crankgear" then open=not t.camgear and not t.crankgear
-     elseif key~="camgear" then open=not on end
+     if key=="crankgear" then open=not t.camgear
+     elseif key=="balancer" then open=not on and not t.pump
+     elseif key~="camgear" and key~="pump" then open=not on end
    end
  end
 end
@@ -201,7 +223,7 @@ function M.label(S,key)
   if key=="chain" then
    if d.top.chain then return shadetree_phase260.camLabel(d) end
    if d.bottom.angle%360~=shadetree_phase260.profile.dots then return "3/4 in / Turn crank dot up" end
-   return d.top.offset==0 and "Dots face / E fit chain" or "Dots off / Wheel on cam gear"
+   return d.top.offset==0 and "Dots face / E fit chain" or "Dots off / Scroll on cam gear"
   end
  end
  return S.surgeryLabels[key]

@@ -30,9 +30,9 @@ local function text(o,m)
 end
 function E.hint(S)
  local m,o=E.state(S)
- if m then return text(o,m).."   /   Wheel   Blade   /   E   Move bar" end
+ if m then return text(o,m).."   /   Scroll   Blade   /   E   Move bar" end
  o=held(S)
- if o and E.owned(S.data) then return "E   Lay straightedge on the face   /   Wheel   Turn" end
+ if o and E.owned(S.data) then return "E   Lay straightedge on the face   /   Scroll   Turn" end
 end
 function E.act(S,cmd,delta)
  local o=held(S)

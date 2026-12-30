@@ -82,6 +82,8 @@ local boxed098,keep098=0,{shadetree_carry1000,shadetree_bay1000,shadetree_delive
 shadetree_carry1000={ship090=function() boxed098=boxed098+1;return true end}
 shadetree_bay1000,shadetree_delivery170,d.bay1000=shadetree_bay1000 or {},shadetree_delivery170 or {},d.bay1000 or {}
 local aiRun=livePass()
+local q=aiRun.otherSplits
+assert(q.feet60>0 and q.feet60<q.ft330 and q.ft330<q.eighth and q.eighth<q.ft1000 and q.ft1000<aiRun.otherET and q.eighthSpeed>0 and aiRun.otherMPH>q.eighthSpeed)
 assert(aiRun.physical and aiRun.win and aiRun.otherET>15 and aiRun.otherET<16 and aiRun.otherRT>.4)
 assert(aiRun.payout==175 and b.cash==cash+175)
 assert(boxed098==1 and aiRun.prize098=="Street 268 camshaft","first win pays one part "..boxed098)

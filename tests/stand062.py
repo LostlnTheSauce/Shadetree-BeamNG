@@ -86,14 +86,23 @@ local function press(x)
  return R.use(S,"panel",0,save)
 end
 assert(not press(.016) and not S.live062)
+d.top.gasket[2]=false
+assert(press(.105) and S.live062)
+assert(run(30).rpm<270)
+for i=1,24 do R.tick(S,.03333) end
+assert(not S.live062 and S.notice:find("No fire"))
+d.top.gasket[2]=true
 assert(press(.105) and S.live062)
 assert(not press(.105) and S.live062)
+d.top.wiped140={Cover1=true}
 aim("panel")
 assert(not R.use(S,"panel",0,save) and S.live062)
 run(50)
+assert(d.top.wiped140 and d.top.wiped140.Cover1)
 assert(press(-.108) and S.live062.gas>.5)
 assert(run(6).rpm>1100)
 run(28)
+assert(not d.top.wiped140)
 assert(S.live062.gas==0)
 S.live062.elapsed=181
 assert(run(3).rpm>450)

@@ -8,6 +8,7 @@ local drive513=require("stgDrive513")
 local edge097=require("stgEdge097")
 M.edge097=edge097
 local cond080=require("stgCondition080")
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 M.tin080=cond080.tin
 local up=vec3(0,0,1)
 -- Only the parent needs placement bounds. Its appearance and children are
@@ -38,9 +39,10 @@ local function burnt097(w,left)
 end
 function M.beam056(id,w)
  local bent=(w or 0)>43
- return (id==6 and "conrod600" or "conrod")..(bent and "Bent056" or ""), (id==6 and .1524 or .14478)-(bent and .003 or 0)
+ local rod=id==6 and "conrod600" or "conrod"
+ return cond180.pick(rod,w,rod..(bent and "Bent056" or "")), (id==6 and .1524 or .14478)-(bent and .003 or 0)
 end
-function M.visual(model) return visuals[model] or top513.visual(model) or bottom513.visual(model) or service513.visual(model) or drive513.visual(model) or cond080.visual(model) end
+function M.visual(model) return visuals[model] or cond180.known(model) or top513.visual(model) or bottom513.visual(model) or service513.visual(model) or drive513.visual(model) or cond080.visual(model) end
 local function slot(d,i)
  local a=d.health and d.health.damage
  return a and a[i] or 0
@@ -67,16 +69,24 @@ local function faceSlot(i)
 end
 function M.worn(model,w)
  -- A cracked crown is the same threshold used by health.diagnostic.
- if model=="piston" and w>=85 or model~="piston" and w>43 then return model.."Worn510" end
- return cond080.used(model,w)
+ if model=="piston" and w>=85 and w<100 then return "pistonWorn510" end
+ if model=="piston" and w>=85 or model~="piston" and w>43 then return cond180.pick(model,w,model.."Worn510") end
+ return cond180.pick(model,w,cond080.used(model,w))
 end
 function M.valve(d,i,model) return M.worn(model,slot(d,faceSlot(i))) end
 function M.gasket(d,i) return M.worn("headSeal",slot(d,77+i)) end
 function M.bore(d,i) return slot(d,16+i)>55 end
+function M.score180(d,i) return cond180.pick("boreScore510",slot(d,16+i),"boreScore510") end
 -- The piston carries two independent values. Re-ringing a scored piston
 -- changes the ring lands only, never hides a cracked crown or skirt damage.
 local function pistonModel(rings,skirt)
  local leaking=(rings or 0)>43
+ -- Level 3 has stuck rings and a scored skirt but a whole crown. From 85 the
+ -- crown is cracked, and good rings must not look stuck.
+ if (skirt or 0)>=100 or (skirt or 0)>=75 and skirt<85 and leaking then
+  local worse=cond180.pick("piston",skirt)
+  if worse~="piston" then return worse end
+ end
  if (skirt or 0)>=85 then return leaking and "pistonCrackedRings513" or "pistonWorn510" end
  if (skirt or 0)>43 then return leaking and "pistonScuffedRings513" or "pistonScuffed513" end
  return leaking and "pistonRings513" or cond080.used("piston",math.max(rings or 0,skirt or 0))
@@ -96,7 +106,7 @@ function M.clean097(d,i)
  return w>43 and M.marked097(dose(d,8+i),w)
 end
 function M.shell097(model,w,v)
- if (w or 0)>43 and M.marked097(v,w) then return model.."Starved097" end
+ if (w or 0)>43 and (w or 0)<100 and M.marked097(v,w) then return model.."Starved097" end
  return M.worn(model,w)
 end
 function M.cap(d,i) return M.shell097("rodCapWork1100",slot(d,24+i),dose(d,24+i)) end
@@ -149,6 +159,7 @@ function M.head(S,item,p,q,key,show)
  local bank=item.bench130 or item.n
  local h=bank and S.data.heads1000 and S.data.heads1000["bench"..bank]
  if h and h.sku~=sku then h=nil end
+ if shadetree_spark and shadetree_spark.headPlugs140 then shadetree_spark.headPlugs140(h,bank,p,q,key,show) end
  if not sku or sku>8 and not h then return end
  local values=M.values(S.data,item,"head",sku)
  local open=item.open510 or {}
@@ -192,7 +203,7 @@ end
 local views={
  cover550={.66,.96,.045,true},radiator550={.80,-.12,.015},thermostat550={.22,.45,.021},
  waterPump={.38,.13,-.036,true},m4upperHoseFree150={.33,-.84,0,true},m4lowerHoseFree150={.28,-.82,0,true},
- cool550CoverSeal={.58,-.92,0,true},seal={.57,-.93,0,true},cool550Core={.59,-.95,0,true},cool550Wax={.18,-.55,.018},
+ cool550CoverSeal={.425,-.97,0,true},seal={.57,-.93,0,true},cool550Core={.59,-.95,0,true},cool550Wax={.18,-.55,.018},
  conrod={.246,-.26,.067},conrod600={.25,-.26,.070},
  cbBowl={.234,-.86,.023},cbSeal={.194,-.95,.002},cbPart={.136,-.93,.011},
  pushLoose530={.234,0,0,true},serviceSmall={.205,0,-.016},serviceBrake={.45,0,0},servicePad={.22,0,-.002},serviceDamper={.57,0,0},
@@ -210,6 +221,8 @@ function M.inspect(S,token,k,angle)
  if not start or start.token~=token then
   start={token=token,yaw=angle or 0,t=os.clock()};S.turn510=start
  end
+ local viewer=S.view140 and shadetree_bay1000 and shadetree_bay1000.inspect140
+ if viewer and (S.view140.pick or S.view140.reference) then return nil,nil,k=="lifter" and os.clock()-start.t>=.35 end
  local f=core_camera.getForward()
  local right=f:cross(up)
  if right:length()<.0001 then right=vec3(1,0,0) else right=right:normalized() end
@@ -237,6 +250,7 @@ function M.inspect(S,token,k,angle)
  -- Magnify just the firing end without crossing the simulator near plane.
  local p=core_camera.getPosition()+f*distance+right*.010-q*vec3(0,0,v[3]*(k=="plug" and 4 or 1))
  if k=="cam" then p=p+q*vec3(0,.3079,0) end
+ if viewer then p,q=viewer.pose(S,token,p,q,true) end
  return p,q,k=="lifter" and os.clock()-start.t>=.35
 end
 function M.loose(S,id,o,p,q,g,show)
@@ -246,8 +260,9 @@ function M.loose(S,id,o,p,q,g,show)
  local pressed=false
  if id==S.grip10 then
   local close,turn,push=M.inspect(S,o,k,o.yaw)
+  pressed=push
   if close then
-   p,q,pressed=close,turn,push
+   p,q=close,turn
    if k=="m4upperHoseFree150" or k=="m4lowerHoseFree150" then p=p-q*vec3(g.x,g.y,g.z+g.h*.5) end
   end
  end
@@ -267,14 +282,16 @@ function M.loose(S,id,o,p,q,g,show)
   show(part,M.mesh(S,part,top513.loose(S.data,o,M)),p,q)
  elseif k=="crank" or k=="oilPump" or k=="mainsSet" or k=="mainCap" then
   show(part,M.mesh(S,part,bottom513.loose(S.data,o,M,id==S.grip10 and S.inspect105)),p,q)
+ elseif k=="cool550CoverSeal" then
+  show(part,M.mesh(S,part,wear(S.data,o)>43 and "cool550CoverTorn" or k),p,q)
  elseif k=="ringPack" then
-  show(part,M.mesh(S,part,wear(S.data,o)>43 and "ringPackWorn513" or "ringPack"),p,q)
+  show(part,M.mesh(S,part,cond180.pick("ringPack",wear(S.data,o),wear(S.data,o)>43 and "ringPackWorn513" or "ringPack")),p,q)
  elseif k=="plug" then
   local model=shadetree_health.loosePlug512(S.data,o)
   if not model then return false end
   show(part,M.mesh(S,part,model),p,q)
   local object=S.objects and S.objects[part]
-  local zoom=id==S.grip10 and S.inspect105
+  local zoom=id==S.grip10 and S.inspect105 and not (S.view140 and (S.view140.reference or S.view140.pick))
   if zoom and object and S.plugZoom512~=object or not zoom and object and S.plugZoom512==object then
    local obj=scenetree.findObjectById(object)
    if obj then
@@ -292,7 +309,7 @@ function M.loose(S,id,o,p,q,g,show)
   show("rod"..id,M.mesh(S,"rod"..id,beam),p-q*vec3(0,0,length),q)
   show("bearing"..id,M.mesh(S,"bearing"..id,bearing),p-q*vec3(0,0,length),q)
  elseif k=="head" then
-  if o.cargo.n and o.cargo.sku<=8 and g and g.w and not (id==S.grip10 and edge097.state(S)) then
+  if o.cargo.n and o.cargo.sku<=8 and g and g.w and not (id==S.grip10 and S.inspect105 or S.view140 and S.view140.reference==o) then
    -- Rest on the long side so both the retainers and the combustion
    -- chambers can be reached. Keep the existing footprint centre.
    local base=p+q*vec3(g.x,g.y,g.z)
@@ -314,10 +331,23 @@ function M.loose(S,id,o,p,q,g,show)
    model=M.shell097(base,w,o.repair510 and o.repair510.how097 or n and dose(S.data,24+n))
   end
   -- The stain stays put while a sound cup is pressed.
-  if pressed and model~="lifterUsed080" then model=w>43 and "lifterWornPressed510" or "lifterPressed510" end
+  -- Worn bodies have their own pressed shape. A collapsed one has no travel left.
+  if pressed and model=="lifter" then model="lifterPressed510"
+  elseif pressed and w>43 and cond180.level(w)<4 then model=cond180.pick("lifterWornPressed510",w) end
   show(part,M.mesh(S,part,model),p,q)
  end
  return true
+end
+function M.inspectionNote140(S,o)
+ local k=kind(o)
+ if k=="head" and edge097.owned(S.data) then return "E   Straightedge" end
+ if k=="lifter" then
+  local a=S.turn510
+  if a and a.token==o and os.clock()-a.t>=.35 then
+   return wear(S.data,o)>43 and "Cup sinks under pressure" or "Cup holds firm"
+  end
+  return "Watch the pushrod cup"
+ end
 end
 function M.hint(S,o)
  local k=kind(o)
@@ -325,19 +355,13 @@ function M.hint(S,o)
  if S.inspect105 then
   local edge=k=="head" and edge097.hint(S)
   if edge then return edge end
-  if k=="lifter" then
-   local a=S.turn510
-   if a and a.token==o and os.clock()-a.t>=.35 then
-    return wear(S.data,o)>43 and "Cup sinks under pressure   /   Release to compare" or "Cup holds firm   /   Release to compare"
-   end
-   return "Watch the pushrod cup"
-  end
-  return "Wheel   Turn   /   Release to lower"
+  if k=="lifter" then return M.inspectionNote140(S,o) end
+  return "Scroll   Turn   /   Release to lower"
  end
- if k=="lifter" then return "E   Place   /   Hold Alt I   Press plunger" end
- if k=="pushLoose530" then return "E   Place on bench   /   Wheel over it to roll   /   Alt I   Inspect" end
+ if k=="lifter" then return "E   Set down   /   Hold Alt I   Press plunger" end
+ if k=="pushLoose530" then return "E   Set down on bench   /   Scroll over it to roll   /   Alt I   Inspect" end
  if k=="ringPack" then return "Set the piston down   /   E   Fit rings to piston" end
  if k=="mainsSet" then return "Crank out   /   E   Fit to the main saddles" end
- return "E   Place   /   Wheel   Turn   /   Alt I   Inspect"
+ return "E   Set down   /   Scroll   Turn   /   Alt I   Inspect"
 end
 return M

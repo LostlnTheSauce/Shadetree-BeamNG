@@ -3,6 +3,7 @@
 local M={}
 local order={19,20,21,22,23,24,25}
 local cars={[19]="353 Sport",[20]="353 four-speed",[21]="423 Sport",[22]="blown 423",[23]="423 four-barrel",[24]="boosted street car",[25]="strip car"}
+M.order,M.cars=order,cars
 local function heads(sku) return {{k="head",sku=sku},{k="head",sku=sku}} end
 local function kit(crank,rod,piston)
  local t={{k="crank",sku=crank}}

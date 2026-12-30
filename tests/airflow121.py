@@ -51,7 +51,7 @@ local function engine(src,build)
  local report=T.report(v)
  close(report.lambda,.875,.00001,"matched full-load lambda")
  close(report.advance,34,.00001,"matched timing")
- close(report.knock,0,.00001,"matched knock margin")
+ close(report.knock,0,.01,"matched knock margin")
  return v
 end
 

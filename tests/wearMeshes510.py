@@ -20,7 +20,7 @@ def mesh(name):
         t=np.fromstring(group.find('{*}p').text,sep=' ',dtype=int).reshape(-1,3,2)
         assert t.min()>=0 and len(t)==int(group.attrib['count']), name
         groups[key]=v[t[:,:,0]]
-        if name.endswith('510'):
+        if name.endswith('510') or name in ('cool550CoverTorn','cool550CoverSeal','cool550CamBox'):
             a,b,c=groups[key].transpose(1,0,2)
             cross=np.cross(b-a,c-a)
             assert np.all(np.linalg.norm(cross,axis=1)>1e-6), name
@@ -81,6 +81,21 @@ v,_=mesh('boreScore510')
 r=np.linalg.norm(v[:,:2],axis=1)
 assert r.min()>50.6*4.03/4 and r.max()<52*np.cos(np.pi/48)
 assert v[:,2].min()>-153 and v[:,2].max()<0
+# Both banks orient the same outside edge toward the plugs. Check there is
+# an actual break at the origin of the leak, with the opposite rail intact.
+for name in ('cool550CoverSeal','cool550CoverTorn'):
+    _,g=mesh(name)
+    for x in (54,59,65):
+        assert z_hit(g,[x,0])==(name=='cool550CoverSeal') and z_hit(g,[-x,0]),name
+        for y in (-35,35):
+            assert z_hit(g,[x,y]),name
+v,g=mesh('cool550CamBox')
+assert v[:,1].min()>-85 and v[:,1].max()<85 and abs(v[v[:,2].argmin(),1])<8
+# The wet edge must clear the roll at z=8 and the drips must reach down
+# the head wall at x=73. A trace entirely inside the cover is invisible.
+assert z_hit(g,[71,0]) and np.any((v[:,0]>71)&(v[:,2]>8))
+assert np.any((v[:,0]>73)&(v[:,2]<-45))
+print('PASS cover gasket tear, intact rail, wet lip and drip alignment')
 assert len(tested)==18
 print('PASS: 18 wear meshes, face winding, valve seats, plunger travel, fire ring gap, bearing surfaces, piston and bore clearance.')
 

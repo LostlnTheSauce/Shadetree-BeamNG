@@ -2,8 +2,9 @@
 -- A rod and piston travel through the deck as a unit. Installation includes
 -- matched bearings, pins and rings. Original caps and accessories stay local.
 local M={}
+local under180=extensions and require("stgUnder180") or dofile("mod/lua/common/stgUnder180.lua")
 M.phase={0,90,270,180}
-M.torque={mainBolt=90,rodBolt=45,panBolt=12}
+M.torque={mainBolt=90,rodBolt=45,panBolt=12,pumpBolt=40,pickupBolt=25}
 -- Shown at each stop, in ft-lb. The pan is only run tight.
 local shown={mainBolt={0,20,45,65},rodBolt={0,10,20,35}}
 function M.stop(k,n)
@@ -48,6 +49,15 @@ local crowns={[7]={4,1.55,7},[8]={4.03,1.43,7},[9]={4.03,1.43,3},[10]={4.03,1.13
 M.cranks,M.crowns,M.rods=cranks,crowns,rods
 local parts={"crank","pan","panSeal","pump","pickup","filter","frontSeal","rearSeal","flywheel"}
 local arrays={main=5,piston=8,rodCap=8,rodBolt=16,mainBolt=10,panBolt=8}
+-- 1.8.6: two bolts hold the oil pump to the rear main cap and one holds the
+-- pickup bracket. Saves without the list have them tight.
+local extra={pumpBolt=2,pickupBolt=1}
+local holds={pumpBolt="pump",pickupBolt="pickup"}
+function M.bolt186(b,k,i)
+ if not extra[k] then return b[k] and b[k][i] end
+ if not b[holds[k]] or i<1 or i>extra[k] then return end
+ return b[k] and b[k][i] or 3
+end
 local function number(n,l,h) return type(n)=="number" and n>=l and n<=h end
 local function int(n,l,h) return number(n,l,h) and n%1==0 end
 local function all(a,v)
@@ -127,6 +137,13 @@ function M.valid(b)
    if b.stock[i]~=math.min(b.stock[k[1]],math.floor(b.stock[k[2]]/8),math.floor(b.stock[k[3]]/8)) then return false end
  end
  for _,k in ipairs(parts) do if type(b[k])~="boolean" then return false end end
+ for k,n in pairs(extra) do
+   if b[k]~=nil then
+     if type(b[k])~="table" then return false end
+     for i in pairs(b[k]) do if not int(i,1,n) then return false end end
+     for i=1,n do if not int(b[k][i],0,3) then return false end end
+   end
+ end
  for k,n in pairs(arrays) do
    if type(b[k])~="table" then return false end
    for i in pairs(b[k]) do if not int(i,1,n) then return false end end
@@ -287,12 +304,18 @@ local function crank(d)
  if out and shadetree_health and shadetree_health.open096 then shadetree_health.open096(d,"crank") end
  return ok,msg
 end
+local named={mainBolt="Main bolt ",rodBolt="Rod bolt ",panBolt="Pan bolt ",pumpBolt="Oil pump bolt ",pickupBolt="Pickup bracket bolt"}
 local function torque(b,k,i,delta)
- local n=b[k][i]+delta
- if delta==0 then return false,"Use U or O on fasteners" end
+ local n=(M.bolt186(b,k,i) or 0)+delta
+ if delta==0 then return false,"Scroll to turn it" end
  if n<0 or n>3 then return false,"At limit" end
+ if extra[k] and not b[k] then
+   b[k]={}
+   for j=1,extra[k] do b[k][j]=3 end
+ end
  b[k][i]=n
- return true,k.." "..i.."   "..M.stop(k,n)
+ if extra[k] and all(b[k],3) then b[k]=nil end
+ return true,named[k]..(k=="pickupBolt" and "" or i).."   "..M.stop(k,n)
 end
 local rocked=setmetatable({},{__mode="k"})
 function M.act(d,key,delta)
@@ -310,7 +333,9 @@ function M.act(d,key,delta)
    return true,key..(delta<0 and " drained" or " filled")
  end
  local inCar=key=="turn" and shadetree_phase260 and d.service and d.service.stage=="vehicle"
- if not d.service or not inCar and d.service.stage~="stand" or not d.top then return false,"Use the engine stand" end
+ local below=under180.allows(d,key)
+ if key=="crank" and d.service and d.service.stage=="vehicle" and not b.pan then return false,"Pull the engine to lift the crankshaft" end
+ if not d.service or not inCar and not below and d.service.stage~="stand" or not d.top then return false,"Use the engine stand" end
  if key=="turn" then
    if not b.crank then return false,"Fit crankshaft first" end
    if b.wear>=100 and b.mainBolt[1]==3 then return false,"Crank jammed. Inspect the journals and main bearings." end
@@ -332,13 +357,17 @@ function M.act(d,key,delta)
  end
  local k,n=key:match("^(%a+)([1-9]%d?)$")
  local i=tonumber(n)
- if k and (not arrays[k] or i>arrays[k]) then return false,"Unknown part" end
- if delta~=0 and not M.torque[k] then return false,"Use K to fit or remove" end
+ local most=k and (arrays[k] or extra[k])
+ if k and (not most or i>most) then return false,"Unknown part" end
+ if delta~=0 and not M.torque[k] then return false,"E to fit or remove" end
  if key=="filter" then return toggle(b,key,"Oil filter") end
  if key=="flywheel" or key=="frontSeal" or key=="rearSeal" then
    if not b.crank then return false,"Fit crankshaft first" end
    if key=="frontSeal" and d.top.cover then return false,"Remove timing cover first" end
-   if key=="rearSeal" and b.flywheel then return false,"Remove flywheel first" end
+   if key=="rearSeal" and b.flywheel and not below then return false,"Remove flywheel first" end
+   if key=="flywheel" and not b.flywheel and d.bay1000 and shadetree_undercar and not shadetree_undercar.adopt186(d) then
+    return false,"No flywheel on the shelf   /   A loose one bolts on from under the car"
+   end
    return toggle(b,key,key)
  end
  if k=="panBolt" then
@@ -355,11 +384,19 @@ function M.act(d,key,delta)
  if key=="panSeal" then return toggle(b,key,"Pan gasket") end
  if key=="pickup" then
    if not b.pump then return false,"Fit pump first" end
+   if b.pickup and (b.pickupBolt or d.bay1000) and M.bolt186(b,"pickupBolt",1)>0 then return false,"Its bracket is bolted to the main cap" end
+   b.pickupBolt=not b.pickup and d.bay1000 and {0} or nil
    return toggle(b,key,"Pickup")
  end
  if key=="pump" then
    if b.pickup then return false,"Remove pickup first" end
+   if b.pump and b.pumpBolt and not all(b.pumpBolt,0) or b.pump and not b.pumpBolt and d.bay1000 then return false,"It is bolted to the rear main cap" end
+   b.pumpBolt=not b.pump and d.bay1000 and {0,0} or nil
    return toggle(b,key,"Oil pump")
+ end
+ if k=="pumpBolt" or k=="pickupBolt" then
+   if not b[holds[k]] then return false,"Fit the "..(k=="pumpBolt" and "oil pump" or "pickup").." first" end
+   return torque(b,k,i,delta)
  end
  if b.pump or b.panSeal then return false,"Remove pump and pan gasket" end
  if key=="crank" then return crank(d) end
@@ -375,7 +412,7 @@ function M.act(d,key,delta)
    return ok,msg
  end
  if k=="rodBolt" then
-   if not b.rodCap[math.ceil(i/2)] then return false,"Install rod cap first" end
+   if not b.rodCap[math.ceil(i/2)] then return false,"Fit rod cap first" end
    return torque(b,k,i,delta)
  end
  if not all(b.piston,false) then return false,"Remove all pistons first" end
@@ -384,7 +421,7 @@ function M.act(d,key,delta)
    return toggle(b.main,i,"Main cap "..i)
  end
  if k=="mainBolt" then
-   if not b.main[math.ceil(i/2)] then return false,"Install main cap first" end
+   if not b.main[math.ceil(i/2)] then return false,"Fit main cap first" end
    return torque(b,k,i,delta)
  end
  return false,"Unknown part"

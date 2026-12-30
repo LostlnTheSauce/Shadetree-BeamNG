@@ -2,7 +2,7 @@
 from pathlib import Path
 import zipfile,xml.etree.ElementTree as E,numpy as np,json
 from PIL import Image,ImageDraw,ImageFilter
-z=zipfile.ZipFile('beamng/content/vehicles/barstow.zip')
+z=zipfile.ZipFile('C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive/content/vehicles/barstow.zip')
 a=E.fromstring(z.read('vehicles/barstow/barstow.dae'))
 out=Path('mod/vehicles/barstow')
 pieces=[]

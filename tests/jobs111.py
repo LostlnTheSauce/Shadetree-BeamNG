@@ -26,7 +26,7 @@ if "--verify" in sys.argv:
     assert report["idle"]["rpm"]>400 and report["travel"]>5
     print("PASS Daily Driver jobs",report["idle"],"travel",report["travel"],"edge misses",report.get("edgeMiss",[]))
     raise SystemExit
-game=Path(os.environ.get("BEAMNG_HOME","beamng"))
+game=Path(os.environ.get("BEAMNG_HOME","C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive"))
 vm.globals().mathlib=(game/"lua/common/mathlib.lua").as_posix()
 vm.execute("""
 package.preload.ffi=function() return false end

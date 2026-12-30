@@ -53,7 +53,7 @@ function M.toggle()
  captions=not M.captions()
  pcall(jsonWriteFile,file,{captions=captions},true)
  M.clear()
- if ui_message then ui_message(captions and "Sound captions on" or "Sound captions off",3,"shadetree_captions095") end
+ require("stgSay193").say(captions and "Sound captions on" or "Sound captions off",3,"shadetree_captions095")
  return captions
 end
 function M.set118(on)
@@ -71,7 +71,7 @@ local function show()
  if text=="" then shown=nil;return end
  if text==shown and now-sent<2 then return end
  shown,sent=text,now
- if ui_message then ui_message("Sound   /   "..text,3,"shadetree_captions095") end
+ require("stgSay193").say("Sound   /   "..text,3,"shadetree_captions095")
 end
 -- level is 1 beside the source and falls with distance, like the cue itself.
 function M.heard(key,level)

@@ -108,6 +108,23 @@ function M.part(d,kind,id)
  return f(d,id)
 end
 
+-- Bare engines from a listing, a customer or an older garage never got loose
+-- copies of their internals. With no copy anywhere, the seat supplies its own
+-- part. A part that was taken off, pulled or issued always has a record.
+function M.unsupplied152(d,kind,id)
+ if kind~="shortblock" and kind~="surgery" or id=="filter" or id:match("^exhaust") then return false end
+ local p=M.part(d,kind,id)
+ if not p or p.on then return false end
+ local b=d.bay1000
+ if id=="belt" and b and b.issued090 and b.issued090.belt then return false end
+ for _,v in pairs(b and b.items or {}) do
+  local m=type(v)=="table" and v.minor
+  if m and m.kind==kind and m.id==id then return false end
+ end
+ local R=shadetree_parts and shadetree_parts.repair510
+ return not (R and R.missing(d,kind,id))
+end
+
 -- Every loose minor names a real part that is currently off the engine, once.
 function M.valid(d)
  local b=type(d)=="table" and d.bay1000

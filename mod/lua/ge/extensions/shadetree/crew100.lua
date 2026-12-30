@@ -4,7 +4,7 @@
 local M={}
 local N=extensions and require("stgNet100") or dofile("mod/lua/common/stgNet100.lua")
 local Y=extensions and require("stgSync100") or dofile("mod/lua/common/stgSync100.lua")
-local PROTO,BUILD=2,"1.2.0"
+local PROTO,BUILD=2,"1.9.6"
 local PORT=4460
 local z=vec3(0,0,1)
 local PREFS="settings/shadetree_multiplayer.json"
@@ -625,7 +625,7 @@ local function body(p,on)
  end
  if b then return b end
  b={};p.figure=b
- if not M.painted and loadJsonMaterialsFile then loadJsonMaterialsFile("/art/shapes/shadetree_grant/crew100.main.materials.json");M.painted=true end
+ if loadJsonMaterialsFile then require("stgPaint180").load() end
  local tag=("abc"):sub(p.id,p.id)
  for _,k in ipairs({"Body","ArmL","ArmR","LegL","LegR"}) do
   local o=createObject("TSStatic")

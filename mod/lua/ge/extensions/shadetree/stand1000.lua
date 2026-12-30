@@ -34,7 +34,7 @@ end
 local function sound(r)
  if r==nil then return true end
  if type(r)~="table" or not int(r.serial,1,2147483647) then return false end
- for k in pairs(r) do if k~="serial" then return false end end
+ for k,v in pairs(r) do if k~="serial" and not (k=="parked140" and v==true) then return false end end
  return true
 end
 function M.valid(d)
@@ -51,8 +51,19 @@ end
 function M.selected(d)
  if not M.valid(d) then return nil end
  local r=record(d)
- if not r or r.serial==d.serial or not find(d,r.serial) then return nil end
+ if not r or r.parked140 or r.serial==d.serial or not find(d,r.serial) then return nil end
  return r.serial
+end
+-- The project never leaves the rack array. Marking it parked keeps its
+-- exact slot (even beyond the three displays) without triggering walk-up.
+function M.park140(d,serial)
+ if not serial or M.selected(d)~=serial then return false end
+ record(d).parked140=true
+ return true
+end
+function M.parked140(d)
+ local r=record(d)
+ if r and r.parked140 and r.serial~=d.serial then return find(d,r.serial) end
 end
 function M.rows(d)
  local out={}
@@ -78,8 +89,8 @@ end
 -- the laptop. Mount either selection at the actual stand's rotating head.
 function M.target090(S,eye,f)
  if not S or not S.loft130 or not S.rear1000 or not S.centre or not S.data or not S.data.service
-   or S.truck700 or S.grip10 or S.hand or S.carry or S.spray or S.under or S.lifting or S.live062
-   or S.hoist140 or S.liftBase or S.settling or S.test806 or S.coach or S.cellOrigin or S.measure
+   or S.truck700 or S.grip10 or S.hand or S.carry or S.spray or S.under and shadetree_direct1000.tied192(S) or S.lifting or S.live062
+   or S.hoist140 or S.settling or S.test806 or S.coach or S.cellOrigin or S.measure
    or S.roll070 or S.crank060 or S.basin070 or S.maintenance or S.diagnosis or S.computer or S.tools
    or S.tripod070 or S.fluids1000 and S.fluids1000.held then return end
  local d=S.data
@@ -91,16 +102,24 @@ function M.target090(S,eye,f)
   local a=v:dot(f)
   return a>.05 and a<2.15 and (v-f*a):length()<r
  end
+ local main=S.primary1000 or d
+ local selected=M.selected(main)
+ local loaded=S.primary1000 or selected and shadetree_workshop and shadetree_workshop.onStand120 and shadetree_workshop.onStand120(selected)
+ -- Rubber grip on the aisle end of the first red engine cradle.
+ if hit(-5.28,-4.18,.566,.118) then
+  if loaded and selected then return -2,string.format("E   Return engine #%04d to rack",selected) end
+  local _,last=M.parked140(main)
+  if last then return -3,string.format("E   Remount engine #%04d",last.serial) end
+ end
+ if loaded then return end
  if shadetree_stand and shadetree_stand.roll070 then
   local x,y=shadetree_stand.roll070.coords(S)
   if hit(x,y-.435,.84,.115) then
-   if S.primary1000 then return 0,"E   Return engine to rack" end
    local n=M.selected(d)
    if n then return 0,string.format("E   Mount engine #%04d",n) end
    return -1,"E   Choose a rack engine"
   end
  end
- if S.primary1000 then return end
  for i=1,math.min(#d.rack,3) do
   if S.objects and S.objects["storedlongblock"..i] and hit(-5.28,-4.54+i*.86,.265,.235) then
    local e=d.rack[i]

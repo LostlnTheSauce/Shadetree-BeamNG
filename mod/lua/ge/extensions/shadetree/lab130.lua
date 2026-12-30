@@ -21,7 +21,7 @@ function M.project(d,plot)
    if p.efi then
     local ecu={a=p.efi.a,trims=p.efi.trims}
     local lambda=require("stgEfi120").step(ecu,q.rpm,1,false,true,0,0,q.boost)
-    x.psi,x.duty,x.afr=rounded(ecu.psi),rounded(ecu.duty),rounded(lambda*(d.tune and d.tune.fuel==4 and 9.8 or 14.7))
+    x.psi,x.duty,x.afr=rounded(ecu.psi),rounded(ecu.duty),rounded(lambda*14.7)
    end
   end
   series.points[#series.points+1]=x
@@ -54,7 +54,10 @@ function M.view(d)
   end
  end
  for _,r in ipairs(shadetree_rollers and shadetree_rollers.history() or {}) do
-  a.wheel[#a.wheel+1]={name=r.label.."  ·  "..r.date,points=r.points}
+  local gear=type(r.gear150)=="number" and r.gear150
+  local ratio=gear and type(r.gears)=="table" and r.gears[gear]
+  a.wheel[#a.wheel+1]={name=r.label.."  ·  "..r.date,points=r.points,
+   gear150=gear or nil,ratio150=rounded(ratio),final150=rounded(r.final150)}
  end
  if shadetree_turbo130 then a.turbo=shadetree_turbo130.reading(d) end
  return a

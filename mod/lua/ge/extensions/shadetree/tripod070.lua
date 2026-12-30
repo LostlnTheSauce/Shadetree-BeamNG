@@ -23,6 +23,12 @@ M.id=2071
 -- Kept in d.garage.lamp095, apart from the strict spot070 record.
 M.head095=2072
 local TILT,LOW,HIGH=.07,-.9,.5
+-- 1.5.0 low position for work under the car: the same stand let down until the
+-- head pivot is at DOWN. KNOB is the mast's own red clamp, TOP the resting
+-- height over the lowered heads.
+local DOWN,TOP=.45,.68
+local KNOB={y=-.068,z=.94,low=.234,r=.065}
+M.low150={z=DOWN,fill=DOWN+HEAD-BEAM.z,top=TOP,knob=KNOB}
 
 local function num(v) return type(v)=="number" and v==v and v>-math.huge and v<math.huge end
 local function bounds()
@@ -40,16 +46,22 @@ local function shown(S)
  local g=garage(S)
  return g and type(g.tripod)=="number" and g.tripod>0 and S.objects and S.objects.workTripod~=nil
 end
--- Tilt in radians and whether the lamp is off. Bad records read as new.
+-- Tilt in radians, whether the lamp is off and whether it is let down. Bad
+-- records read as new, and saves from before 1.5.0 stand at full height.
 local function head(S)
  local g=garage(S)
  local l=g and g.lamp095
- if type(l)~="table" then return BEAM.pitch,false end
- return num(l.pitch) and math.max(LOW,math.min(HIGH,l.pitch)) or BEAM.pitch,l.off==true
+ if type(l)~="table" then return BEAM.pitch,false,false end
+ return num(l.pitch) and math.max(LOW,math.min(HIGH,l.pitch)) or BEAM.pitch,l.off==true,l.low==true
 end
-local function setHead(S,pitch,off)
+local function setHead(S,pitch,off,low)
  local plain=math.abs(pitch-BEAM.pitch)<.001
- S.data.garage.lamp095=(off or not plain) and {pitch=not plain and pitch or nil,off=off or nil} or nil
+ S.data.garage.lamp095=(off or low or not plain) and {pitch=not plain and pitch or nil,off=off or nil,low=low or nil} or nil
+end
+-- Head pivot height and how far the mast is let down, 1 at full height.
+local function height(low)
+ local z=low and DOWN or BEAM.z
+ return z,z/BEAM.z
 end
 -- Footprint centre from the model origin and back.
 local function centre(x,y,a)
@@ -122,6 +134,29 @@ local function create(S)
  S.objects.tripodBeam=o:getID()
  return o
 end
+-- Two complete mast poses share their planted feet. The heads, fill and
+-- beam remain independent so a height change preserves aim and power.
+local function settle(S,x,y,a,low)
+ local id,last=S.objects.workTripod,S.lampMast150
+ local move=S.moveMast1500
+ if move and S.objects.lowTripod1500 and (not last or last.id~=id or last.low~=low or last.x~=x or last.y~=y or last.a~=a) then
+  local q=S.rot*quatFromEuler(0,0,a)
+  if not last or last.low~=low then
+   move(low and "workTripod" or "lowTripod1500",world(S,x,y,-32),q)
+  end
+  move(low and "lowTripod1500" or "workTripod",world(S,x,y),q)
+  S.lampMast150={id=id,low=low,x=x,y=y,a=a}
+ end
+ id,last=S.objects.tripodLamp,S.lampFill150
+ if last and last.id~=id then last=nil end
+ if id and (last and last.low or false)~=low then
+  local fill=scenetree.findObjectById(id)
+  if fill and fill.setPosition then fill:setPosition(world(S,x,y,low and M.low150.fill or HEAD)) end
+  -- A part left on the lowered heads drops if the laptop moved the light.
+  if low then S.wake10=true end
+ end
+ if not last or last.low~=low then S.lampFill150={id=id,low=low} end
+end
 -- Put the beam on the lamp heads. Cheap to call every frame: it only writes
 -- when the lamp moved or bay.lua rebuilt its point light.
 function M.light(S,x,y,a)
@@ -132,16 +167,18 @@ function M.light(S,x,y,a)
  local id=S.objects.tripodBeam
  local o=id and scenetree.findObjectById(id)
  if not o then S.beam070=nil;o=create(S) end
- local pitch,off=head(S)
+ local pitch,off,low=head(S)
+ local z=height(low)
+ settle(S,x,y,a,low)
  local idHeads=S.objects.heads095
  local h=S.lampPose095
- if idHeads and (not h or idHeads~=h.id or x~=h.x or y~=h.y or a~=h.a or pitch~=h.pitch) then
+ if idHeads and (not h or idHeads~=h.id or x~=h.x or y~=h.y or z~=h.z or a~=h.a or pitch~=h.pitch) then
   local model=scenetree.findObjectById(idHeads)
   if model then
-   local pos=world(S,x,y,BEAM.z)
+   local pos=world(S,x,y,z)
    local rot=S.rot*quatFromEuler(0,0,a)*quatFromEuler(-pitch,0,0)
    model:setPosRot(pos.x,pos.y,pos.z,rot.x,rot.y,rot.z,rot.w)
-   S.lampPose095={x=x,y=y,a=a,pitch=pitch,id=idHeads}
+   S.lampPose095={x=x,y=y,z=z,a=a,pitch=pitch,id=idHeads}
   end
  end
  local lamp=S.objects.tripodLamp
@@ -154,12 +191,12 @@ function M.light(S,x,y,a)
   return
  end
  local last=S.beam070
- if not last or last.x~=x or last.y~=y or last.a~=a or last.pitch~=pitch then
+ if not last or last.x~=x or last.y~=y or last.z~=z or last.a~=a or last.pitch~=pitch then
   local q=S.rot*quatFromEuler(0,0,a)
-  local p=world(S,x,y,BEAM.z)+q*vec3(0,-BEAM.out,0)
+  local p=world(S,x,y,z)+q*vec3(0,-BEAM.out,0)
   local r=quatFromDir(q*vec3(0,-math.cos(pitch),math.sin(pitch)),up)
   o:setPosRot(p.x,p.y,p.z,r.x,r.y,r.z,r.w)
-  last={x=x,y=y,a=a,pitch=pitch,off=last and last.off or false,fill=last and last.fill};S.beam070=last
+  last={x=x,y=y,z=z,a=a,pitch=pitch,off=last and last.off or false,fill=last and last.fill};S.beam070=last
  end
  if last.off~=off then
   o:setField("brightness",0,off and "0" or BEAM.power)
@@ -173,29 +210,46 @@ function M.light(S,x,y,a)
 end
 local function show(S,move,x,y,a)
  if not x then return end
- if S.objects.workTripod then move("workTripod",world(S,x,y),S.rot*quatFromEuler(0,0,a)) end
+ if S.objects.lowTripod1500 then S.moveMast1500=move
+ elseif S.objects.workTripod then move("workTripod",world(S,x,y),S.rot*quatFromEuler(0,0,a)) end
  local id=S.objects.tripodLamp
  local light=id and scenetree.findObjectById(id)
- if light and light.setPosition then light:setPosition(world(S,x,y,HEAD)) end
+ local _,_,low=head(S)
+ if light and light.setPosition then light:setPosition(world(S,x,y,low and M.low150.fill or HEAD));S.lampFill150={id=id,low=low} end
  M.light(S,x,y,a)
 end
 
--- The lamp heads first, then the mast and footprint centre to grab the stand.
+-- The height clamp first, then the lamp heads, then the mast and footprint
+-- centre to grab the stand. The clamp shares the heads' id, so the same key
+-- reaches switch095; lampPick150 tells the two apart.
 function M.station(S,eye,f)
+ if S then S.lampPick150=nil end
  if not S or S.tripod070 or not S.centre or not shown(S) or not eye or not f then return end
  local x,y,a=M.pose(S,garage(S),site(S))
  if not x then return end
  M.light(S,x,y,a)
- local lens=world(S,x,y,1.38)-eye
- local reach=lens:dot(f)
- if reach>.05 and reach<2.2 and (lens-f*reach):length()<.14 then
-  local _,off=head(S)
-  return M.head095,"WORK LIGHT",(off and "Switch on" or "Switch off").."   /   Wheel   Tilt"
+ local _,off,low=head(S)
+ local z,k=height(low)
+ local q=S.rot*quatFromEuler(0,0,a)
+ local origin=world(S,x,y)-eye
+ local function hit(dx,dy,dz,r)
+  local offset=origin+q*vec3(dx,dy,dz)
+  local reach=offset:dot(f)
+  return reach>.05 and reach<2.2 and (offset-f*reach):length()<r
+ end
+ -- Both red levers release the mast. At short range each lamp face
+ -- lies outside the central switch target, so include both housings.
+ if hit(0,KNOB.y,low and KNOB.low or KNOB.z,KNOB.r) or hit(0,-.058,z-.14,.042) then
+  S.lampPick150=true
+  return M.head095,"WORK LIGHT",low and "Raise the light" or "Lower the light"
+ end
+ if hit(0,0,z+.05,.14) or hit(-.16,0,z,.14) or hit(.16,0,z,.14) then
+  return M.head095,"WORK LIGHT",(off and "Switch on" or "Switch off").."   /   Scroll   Tilt"
  end
  local cx,cy=centre(x,y,a)
  for _,p in ipairs({{x,y},{cx,cy}}) do
   for _,h in ipairs({.6,1.0,1.4}) do
-   local v=world(S,p[1],p[2],h)-eye
+   local v=world(S,p[1],p[2],h*k)-eye
    local depth=v:dot(f)
    if depth>.05 and depth<2.2 and (v-f*depth):length()<.22 then return M.id,"WORK LIGHT","Pick up and move" end
   end
@@ -205,19 +259,59 @@ end
 -- Wheel on the lamp heads. The caller saves once the wheel has settled.
 function M.tilt095(S,delta)
  if not S or not shown(S) or S.tripod070 or delta==0 then return false end
- local pitch,off=head(S)
+ if S.lampPick150 then return false,"Aim at the lamp heads to tilt" end
+ local pitch,off,low=head(S)
  local new=math.max(LOW,math.min(HIGH,pitch+(delta>0 and TILT or -TILT)))
  if new==pitch then return false,delta>0 and "Light is as high as it tilts" or "Light is as low as it tilts" end
- setHead(S,new,off)
+ setHead(S,new,off,low)
  M.light(S)
  return true
 end
 function M.switch095(S,save)
  if not S or not shown(S) or S.tripod070 then return false end
+ if S.lampPick150 then return M.height150(S,save) end
  local old=S.data.garage.lamp095
- local pitch,off=head(S)
- setHead(S,pitch,not off)
+ local pitch,off,low=head(S)
+ setHead(S,pitch,not off,low)
  if save and not save() then S.data.garage.lamp095=old;return false,"Garage save failed   /   Light unchanged" end
+ M.light(S)
+ return true
+end
+
+-- Whatever sits on or hangs over the lowered heads. Raising the mast would run
+-- into it, and carrying the light off would leave it in the air.
+local obstacles
+local function loaded(S)
+ local _,_,low=head(S)
+ local x,y=M.pose(S,garage(S),site(S))
+ if not low or not x then return end
+ for k,o in pairs(obstacles(S)) do
+  if k~=S.grip10 and num(o.x) and num(o.y) and num(o.z) and num(o.w) and num(o.l) and o.z>TOP-.05 then
+   -- Same square footprint as the loose-part solver.
+   local yaw=num(o.yaw) and o.yaw or 0
+   local c,s=math.abs(math.cos(yaw))*.5,math.abs(math.sin(yaw))*.5
+   if math.abs(o.x-x)<.13+c*o.w+s*o.l and math.abs(o.y-y)<.13+s*o.w+c*o.l then return "Clear "..(o.label or "the top").." off the light first" end
+  end
+ end
+end
+-- The two laptop actions can run without a live station target. Refuse
+-- to move a loaded light before the laptop changes or saves the preset.
+function M.blocked1500(d)
+ local g=d and d.garage
+ if not (g and type(g.tripod)=="number" and g.tripod>0 and type(g.lamp095)=="table" and g.lamp095.low==true) then return end
+ local s=g.spot070
+ return loaded({data=d,loft130=type(s)=="table" and s.loft})
+end
+-- K on the height clamp. Tilt and the switch stay as they were.
+function M.height150(S,save)
+ if not S or not S.centre or not shown(S) or S.tripod070 then return false end
+ local why=loaded(S)
+ if why then return false,why end
+ local old=S.data.garage.lamp095
+ local pitch,off,low=head(S)
+ setHead(S,pitch,off,not low)
+ if save and not save() then S.data.garage.lamp095=old;return false,"Garage save failed   /   Light unchanged" end
+ S.surfaces10=nil
  M.light(S)
  return true
 end
@@ -231,11 +325,13 @@ function M.lift(S)
  if not S or not S.centre or not shown(S) then return false,"No work light out" end
  if S.tripod070 then return false,"Already carrying the work light" end
  if busy(S) then return false,"Hands full   /   set the part down first" end
+ local why=loaded(S)
+ if why then return false,why end
  local x,y,a=M.pose(S,garage(S),site(S))
  S.tripod070={a=a or 0,x=x,y=y,ok=true}
  -- The loose-part surfaces include the mast. Rebuild them without it.
  S.surfaces10=nil
- return true,"Work light in hand   /   K   Set down   /   Wheel   Turn"
+ return true,"Work light in hand   /   K   Set down   /   Scroll   Turn"
 end
 
 -- Equipment placed with the jugs and instruments, as footprints.
@@ -244,11 +340,11 @@ local function equipment(S,items)
  for k,p in pairs(b and type(b.spots350)=="table" and b.spots350 or {}) do
   local m=(k=="oilJug" or k=="coolantJug") and "m4"..k.."130" or "p5"..(k:gsub("_b$",""))
   local g=shadetree_bounds1000 and shadetree_bounds1000[m]
-  if g and type(p)=="table" then items["spot070_"..k]={x=p[1],y=p[2],z=p[3],yaw=p[4],w=g.w,l=g.l,h=g.h,sleep=true} end
+  if g and type(p)=="table" then items["spot070_"..k]={label=(k=="oilJug" or k=="coolantJug") and "the jug" or "the instrument",x=p[1],y=p[2],z=p[3],yaw=p[4],w=g.w,l=g.l,h=g.h,sleep=true} end
  end
  return items
 end
-local function obstacles(S)
+function obstacles(S)
  local items={}
  for k,v in pairs(S.data.bay1000 and S.data.bay1000.items or {}) do items[k]=v end
  return equipment(S,items)
@@ -342,7 +438,7 @@ function M.draw(S,move)
  if x then c.x,c.y=x,y end
  show(S,move,c.x,c.y,c.a)
  if x then outline(S,x,y,c.a,ok) end
- return "WORK LIGHT",ok and "K   Set down   /   Wheel   Turn   /   Esc   Put back" or (why or "Aim at clear floor").."   /   Esc   Put back"
+ return "WORK LIGHT",ok and "K   Set down   /   Scroll   Turn   /   Esc   Put back" or (why or "Aim at clear floor").."   /   Esc   Put back"
 end
 
 -- K sets down, the wheel turns. Re-solve at key down so the spot is the one
@@ -369,7 +465,12 @@ end
 -- Esc, leaving the bay or getting in the car: back where it last stood.
 -- bay.lua also calls this when the light is packed away, carried or not.
 function M.cancel(S,move)
- if S and not shown(S) then drop(S) end
+ if S and not shown(S) then
+  -- Packed away from under a part left on the lowered heads.
+  if S.lampFill150 and S.lampFill150.low then S.wake10=true end
+  S.lampFill150=nil
+  drop(S)
+ end
  if not S or not S.tripod070 then return false end
  S.tripod070=nil
  S.surfaces10=nil
@@ -377,12 +478,14 @@ function M.cancel(S,move)
  return true
 end
 
--- The mast stands in the way of loose parts. Tall, so nothing rests on it.
+-- The mast stands in the way of loose parts. Tall, so nothing rests on it. Let
+-- down, it ends at the heads and a part can pass over or be left on top.
 -- The tool chest goes in here too, so bay1000 has one list of floor equipment.
 function M.supports(S,box)
  F.supports(S,box)
  if not S or S.tripod070 or not shown(S) then return end
  local x,y=M.pose(S,garage(S),site(S))
- if x then box(x,y,0,.26,.26,3.8,"metal") end
+ local _,_,low=head(S)
+ if x then box(x,y,0,.26,.26,low and TOP or 3.8,"metal") end
 end
 return M

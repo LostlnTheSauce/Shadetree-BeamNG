@@ -23,11 +23,26 @@ assert(K.buy(d,1) and head()==0 and d.service.stage=="vehicle")
 assert(K.selected(d)==d.rack[1].serial and A.valid(d))
 S.primary1000=d
 S.data=assert(K.project(d))
-assert(head()==0 and not hit(-5.28,-3.68,.265))
+local function handle() return hit(-5.28,-4.18,.566) end
+assert(not head() and not hit(-5.28,-3.68,.265) and handle()==-2)
+S.grip10="part";assert(not head() and not handle());S.grip10=nil
 S.data.service.index=4
-assert(not head())
+assert(not head() and not handle())
 S.data.service.index=0
+local serial=S.data.serial
+S.data.spark.wires[8]=0
+assert(A.sparkAction(S.data,"plug8",-1))
 assert(K.commit(d,S.data))
+assert(not K.park140(d,serial+1) and K.park140(d,serial))
+d=reload_save(d)
+S.data,S.primary1000=d,nil
+assert(not K.selected(d) and handle()==-3 and head()==-1 and A.valid(d))
+assert(K.buy(d,K.parked140(d)))
+local x=assert(K.project(d))
+assert(x.serial==serial and A.plugSeat(x,8)==2 and C.bench290(x).serial==serial)
+-- Walking back to the car can leave a visible engine on the stand.
+shadetree_workshop={onStand120=function(n) return n==serial end}
+assert(not head() and handle()==-2)
 assert(A.valid(d))
 print("PASS physical rack choice, moved trunnion, grip, projection, rotation and return")
 """)

@@ -3,6 +3,7 @@
 -- rest, then restore the deformed cage. Never edit or respawn the host here.
 local M={}
 local main="stg350_panel"
+local still186=extensions and require("stgStill186") or dofile("mod/lua/common/stgStill186.lua")
 local serial=0
 local actors={}
 local function index(n,limit)
@@ -130,6 +131,8 @@ function M.prepare(id,v,cfg)
   v.flexbodies[i-1]=f
  end
  v.maxIDs.flexbodies=#s.flex
+ -- Its lamps and mirrors, unlit. Without this they are blank white.
+ v.glowMap=still186.glow()
  v.stgPanel350=token
  r.prepared,r.ready,r.frames,r.paintKey=id,nil,0,nil
 end

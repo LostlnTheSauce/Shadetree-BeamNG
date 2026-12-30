@@ -19,6 +19,38 @@ def plain(t):
 
 vm.globals().reload_save = lambda t: vm.table_from(
     json.loads(json.dumps(plain(t), allow_nan=False)), recursive=True)
+# A used pan and mount come home as themselves, dents and all.
+def used_parts():
+    vm.execute(src.split('\nvm.execute("""')[1].split("local function pick")[0]+"""
+local V,K=shadetree_bay1000,dofile("mod/lua/common/stgCond180.lua")
+local d=A.new();local b=B.ensure(d);b.economy=true;b.cash=9000;V.prepare(d);shadetree_coach600.ensure(d)
+local got,levels={},{}
+for w=1,12 do
+ for i=1,4 do for _,key in ipairs({"oilpan","mountL","mountR"}) do
+  take(d,i,key)
+  local t=Y.ticket400(d,i,key)
+  if t then
+   local new=t.model=="sump" and 189 or 24
+   assert(t.price<new,"cheaper than new")
+   local n=0;for _ in pairs(d.bay1000.items) do n=n+1 end
+   local cash=b.cash
+   assert(Y.pay400(d,t,true));assert(b.cash==cash-t.price)
+   assert(Y.unload400(d,1))
+   local m=0;local item
+   for _,v in pairs(d.bay1000.items) do m=m+1;if v.part090 and not got[v] then got[v]=true;item=v end end
+   assert(m==n+1 and item and item.model==t.model,"physical part on the shelf")
+   assert(item.part090.hurt180==K.yard(t.wear) and K.item(d,item)<=3 and not item.label:find("%%"))
+   levels[K.item(d,item)]=true
+   for id,v in pairs(d.bay1000.items) do if v==item then d.bay1000.items[id]=nil end end
+   assert(Y.valid(d) and V.valid(d))
+  end
+ end end
+ T.skip(d,168)
+end
+assert(levels[1] and levels[2] and levels[3],"rough and clean ones both turn up")
+print("PASS used pans and mounts from the yard")
+""")
+used_parts()
 vm.execute(src.split('\nvm.execute("""')[1].split("local function pick")[0]+"""
 local O,V,P,H=shadetree_ownership600,shadetree_bay1000,shadetree_performance,shadetree_parts120
 local function initial()
@@ -104,7 +136,11 @@ for pool=1,8 do
   end
   for _,k in ipairs({"clutch","gearbox","pressure","bearing","flywheel","bell","ratio","shaft","diff","converter"}) do
    for id in pairs(C.owned) do
-    if id:match("^"..k.."%d+$") then assert(id==k..C[k] and C[k]~=0,"free "..id) end
+    if id:match("^"..k.."%d+$") then 
+     -- With the carrier gone its pinion is still in the axle, ring gear beside it.
+     local n=k=="ratio" and C.ratio==0 and C.pinion186 or C[k]
+     assert(id==k..n and n~=0,"free "..id)
+ end
    end
   end
   for _,k in ipairs({"gearbox","diff","ratio"}) do

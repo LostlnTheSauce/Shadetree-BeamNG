@@ -12,7 +12,7 @@ local function repeat16(x)
 end
 local t=T.new()
 local s={index=0,stage="stand",covers={true,true},rockers=repeat16(true),rods=repeat16(true),lifters=repeat16(true)}
-local d={top=t,service=s,loc={iron=0,dual=8}}
+local d={top=t,service=s,loc={iron=0,dual=8},bottom={crank=true}}
 local n=0
 local function copy(a)
  if type(a)~="table" then return a end
@@ -59,7 +59,11 @@ for cam=1,5 do
  act("camgear",1,false)
  for j=1,#front do
    local k=front[j]
-   if j<7 then act(front[j+1],0,false) end
+   if j==2 then
+     act("balancer");assert(t.pump and not t.balancer)
+     act("cover",0,false)
+     act("balancer")
+   elseif j<7 then act(front[j+1],0,false) end
    if j==9 then
      act("cam",0,false)
      s.lifters=repeat16(false)
@@ -100,7 +104,8 @@ for b=1,2 do
  for i=base+1,base+8 do s.rockers[i],s.rods[i]=false,false end
  act("spring"..(base+1));act(key,0,false);act("spring"..(base+1))
  act(key);assert(t.stock[6]==b)
- act("gasket"..b);act(key,0,false);act("gasket"..b)
+ act("gasket"..b);t.selected=6;act(key);assert(not t.gasket[b])
+ act("gasket"..b,0,false);act(key);act("gasket"..b)
  t.selected=10;if b==1 then act(key,0,false) else assert(t.stock[10]==1) end
  t.stock[10]=1;act(key);assert(t.head[b]==2 and t.stock[10]==0)
  for i=base+1,base+8 do

@@ -24,7 +24,7 @@ local function loose(S,key)
  return p,(o.x<0 and "Shelf L" or "Shelf R")..(n+(dx<-.45 and -1 or dx>.45 and 1 or 0))
 end
 local lower={["rear crank seal"]="rearSeal",flywheel="flywheel",["front crank seal"]="frontSeal",["oil filter"]="filter",["oil pump"]="pump",pickup="pickup",["oil pickup"]="pickup",["oil pan gasket"]="panSeal",["oil pan"]="pan"}
-local front={["cam gear"]="camgear",["crank gear"]="crankgear",["timing chain"]="chain",["timing cover gasket"]="seal",["timing cover"]="cover",["water pump"]="pump",balancer="balancer",belt="belt"}
+local front={["cam gear"]="camgear",["crank gear"]="crankgear",["timing chain"]="chain",["timing cover gasket"]="seal",["timing cover"]="cover",["water pump"]="pump",balancer="balancer",belt="belt",["inner water pump belt"]="belt"}
 local bolt={["Main bolts"]="mainBolt",["Rod bolts"]="rodBolt",["Oil pan"]="panBolt"}
 local function target(S,g)
  if S.primary1000 and g.focus then
@@ -49,6 +49,32 @@ local function target(S,g)
   return (S.maintenanceTargets or {})[oil and "oilFill" or "coolantFill"],"Filler"
  end
  if g.looseKey then return loose(S,g.looseKey) end
+ if title=="Valvetrain" and g.focus then
+  local name=g.focus:match("^%a+")
+  local sku=({lifter=7,rod=12})[name]
+  local spare,skip=nil,{}
+  local R=shadetree_parts and shadetree_parts.repair510
+  for key,o in pairs(S.data.bay1000 and S.data.bay1000.items or {}) do
+   local m=o.minor
+   local matching=m and m.kind=="service" and m.id:match("^%a+")==name
+   if matching then skip[m.id]=true
+   elseif sku and o.repair510 and o.repair510.sku==sku then
+    local owner=R and R.owner090(S.data,o)
+    matching=not owner or owner==S.data.serial
+   end
+   if matching then
+    if S.grip10==key then return (S.serviceTargets or {})[g.focus],"Fit to V8" end
+    if not spare or key<spare then spare=key end
+   end
+  end
+  local pockets=S.tray140 or {}
+  if pockets[g.focus] and not skip[g.focus] then return pockets[g.focus],"Parts tray" end
+  for i=1,16 do
+   local key=name..i
+   if pockets[key] and not skip[key] then return pockets[key],"Parts tray" end
+  end
+  if spare then return loose(S,spare) end
+ end
  local i=tonumber(g.objective:match("%d+"))
  local b,cart,items,sys=S.bottomTargets or {},S.cartTargets or {},S.fixtures1000Targets or {},S.maintenanceTargets or {}
  if S.liftGuide and g.focus then
@@ -71,13 +97,16 @@ local function target(S,g)
  if title=="Crankshaft" or title=="Camshaft" then
   local id=title=="Crankshaft" and 3 or 1
   if S.carry and S.carry.kind==id then
-   g.objective=id==3 and "E   Seat the crank across the five main saddles." or "E   Slide the cam into the front bore."
+   g.objective=id==3 and "E   Fit the crank across the five main saddles." or "E   Slide the cam into the front bore."
    g.tip="Hold the part over the opening until the fit prompt appears."
    return id==3 and b.crank or (S.surgeryTargets or {}).cam or engine,"Blue stand"
   end
-  return cart[id] or S.handlingTargets and S.handlingTargets[id],S.loft130 and "Parts bench" or "Parts cart"
+  return cart[id] or S.handlingTargets and S.handlingTargets[id],cart.build142 and "Center workbench" or S.loft130 and "Parts bench" or "Parts cart"
  end
- if title=="Main caps" then return minor("crate_shortblock_main"..i,b) end
+ if title=="Main caps" then
+  if g.focus then return b[g.focus] or engine,"Fit to V8" end
+  return minor("crate_shortblock_main"..i,b)
+ end
  if title=="Rod caps" then
   -- Any cap fits any rod: point at the open seat, or at whichever cap is left.
   local all=S.data.bay1000 and S.data.bay1000.items or {}
@@ -119,7 +148,37 @@ local function target(S,g)
   end
   return at(1.535,6.83,1.16),"Piston rack"
  elseif title=="Head bench" then return at(.23,6.6,1.07),"Head cradles"
- elseif title=="Head gasket" then return minor("crate_surgery_gasket"..i,S.surgeryTargets or {})
+ elseif (title=="Head gasket" or title=="Cover gasket") and i then
+  -- Strips and sheets are interchangeable. Follow the physical part, even
+  -- after it changes shelf or the first one was fitted to the other bank.
+  local head=title=="Head gasket"
+  local sku=head and 11 or 20
+  local all=S.data.bay1000 and S.data.bay1000.items or {}
+  local spare,lid
+  local R=shadetree_parts and shadetree_parts.repair510
+  for k,o in pairs(all) do
+   local m=o.minor
+   if m and m.kind=="service" and m.id=="cover"..i then lid=k end
+   if not o.box170 and (o.repair510 and o.repair510.sku==sku or head and m and m.kind=="surgery" and m.id=="gasket"..i) then
+    local owner=R and R.owner090(S.data,o)
+    if (not owner or owner==S.data.serial) and (not spare or k==S.grip10 or spare~=S.grip10 and k<spare) then spare=k end
+   end
+  end
+  if not head and lid and lid==S.grip10 then
+   g.tip="Set the cover down with E, then pick up a gasket."
+  end
+  if spare and spare==S.grip10 then
+   if head then
+    g.tip="Aim at the flat face of the block and press E."
+    return (S.surgeryTargets or {})["gasket"..i] or engine,"Fit to V8"
+   end
+   g.tip="Aim at the loose cover and press E to seat the gasket."
+   if lid then return loose(S,lid) end
+  elseif spare then
+   local p,label=loose(S,spare)
+   if head and p and math.abs(all[spare].x-.73)<.19 and math.abs(all[spare].y-6.675)<.16 then label="Center workbench" end
+   return p,label
+  end
  elseif title=="Ready for the crane" or title=="On the chains" or title=="Engine out" or title=="Ready to lift" and S.loft130 then
   if S.loft130 then
    return at(2.73,3.89,1.19),"Red hoist control"

@@ -9,7 +9,12 @@ local names={
  belt="Water pump V-belt",pump="Water pump",balancer="Balancer",cover="Timing cover",seal="Cover gasket",
  chain="Timing chain",camgear="Cam gear",crankgear="Crank gear",cam="Camshaft"
 }
-local front={"belt","pump","balancer","cover","seal","chain"}
+-- The pump and damper mount on separate axes. Both sit ahead of the
+-- cover. The belt spans them, and both have to clear the cover.
+local front={
+ belt={{"pump","balancer"},{}},pump={{"cover"},{"belt"}},balancer={{"cover"},{"belt"}},
+ cover={{"chain"},{"pump","balancer"}},seal={{"chain"},{"cover"}},chain={{"camgear","crankgear"},{"cover","seal"}}
+}
 local sizes={head=2,gasket=2,exhaust=2,bolt=16,valve=16,spring=16,stock=11}
 local function int(x,lo,hi)
  return type(x)=="number" and x%1==0 and x>=lo and x<=hi
@@ -73,12 +78,12 @@ function M.valid(t)
  if t.skew230 and (type(t.skew230)~="table" or not int(t.skew230[1],0,960) or not int(t.skew230[2],0,960)) then return false end
  -- Cover and gasket both need the timing chain. The cover can be
  -- bolted on dry, with an oil leak once the engine is running.
- for j=1,#front-1 do
-   local inner=front[j]=="cover" and "chain" or front[j+1]
-   if t[front[j]] and not t[inner] then return false end
+ for key,layer in pairs(front) do
+   if t[key] then
+     for _,inner in ipairs(layer[1]) do if not t[inner] then return false end end
+   end
  end
- if t.chain and not (t.camgear and t.crankgear) then return false end
- if not t.camgear and t.offset~=0 or t.cam==0 and (t.camgear or t.crankgear) then return false end
+ if not t.camgear and t.offset~=0 or t.cam==0 and t.camgear then return false end
  for k,n in pairs(sizes) do
    local list=t[k]
    if type(list)~="table" then return false end
@@ -93,7 +98,7 @@ function M.valid(t)
  end
  for b=1,2 do
    local absent=t.head[b]==0
-   if absent and t.exhaust[b] or not absent and not t.gasket[b] then return false end
+   if absent and t.exhaust[b] then return false end
    for i=b*8-7,b*8 do
      if absent and (t.valve[i] or t.bolt[i]~=0) or t.spring[i] and not t.valve[i] then return false end
    end
@@ -174,7 +179,7 @@ end
 local function drive(d,k,delta)
  local t=d.top
  if k=="cam" then
-   if t.camgear or t.crankgear then return false,"Remove both sprockets" end
+   if t.camgear then return false,"Remove the cam gear" end
    for j=1,16 do if d.service.lifters[j] then return false,"Remove lifter "..j end end
    if t.cam~=0 then
      if d.spark and d.spark.dist then return false,"Remove the distributor at the back of the intake before pulling the cam" end
@@ -194,7 +199,7 @@ local function drive(d,k,delta)
  if k=="camgear" or k=="crankgear" then
    if k=="crankgear" and d.bottom and not d.bottom.crank and not t.crankgear then return false,"Fit crankshaft first" end
    if t.chain then return false,"Remove timing chain" end
-   if t.cam==0 then return false,"Fit camshaft first" end
+   if k=="camgear" and t.cam==0 then return false,"Fit camshaft first" end
    if delta~=0 then
      if not t.camgear then return false,"Fit cam gear first" end
      local n=t.offset+delta
@@ -203,14 +208,18 @@ local function drive(d,k,delta)
      if shadetree_phase260 then return true,shadetree_phase260.camLabel(d) end
      return true,n==0 and "Timing marks aligned" or "Timing offset "..n
    end
+   if k=="camgear" and shadetree_front1100 then
+     local why=shadetree_front1100.change(d,k)
+     if why then return false,why end
+   end
    if k=="camgear" then t.offset=0 end
    if shadetree_phase260 and k=="crankgear" and d.bottom and not t.crankgear then
      d.bottom.angle=shadetree_phase260.profile.dots
    end
    return toggle(t,k,names[k])
  end
- for i,key in ipairs(front) do
-   if key==k then
+ local layer=front[k]
+ if layer then
      local roots=d.performance and d.performance.roots
      if k=="balancer" and t.balancer and d.bay1000 and (not d.aux or d.aux.fitted.pulley~=0) then return false,"Remove crank pulley first" end
      if k=="balancer" and t.balancer and roots and roots.crank>0 then return false,"Remove blower crank pulley first" end
@@ -218,12 +227,13 @@ local function drive(d,k,delta)
        return false,"Lift off the alternator belt first"
      end
      if k=="belt" and d.bay1000 and d.aux and d.aux.fitted.fan~=0 then return false,"Unbolt and lift off the fan first" end
-     local outer,inner=front[i-1],front[i+1]
-     if k=="cover" then inner="chain" end
-     if k=="chain" and t.cover then return false,"Remove timing cover first" end
-     if outer and t[outer] then return false,"Remove "..names[outer] end
-     if inner and not t[inner] then return false,"Fit "..names[inner] end
+     for _,outer in ipairs(layer[2]) do
+       if t[outer] then return false,"Remove "..names[outer] end
+     end
      if k=="chain" and not (t.camgear and t.crankgear) then return false,"Fit both sprockets" end
+     for _,inner in ipairs(layer[1]) do
+       if not t[inner] then return false,"Fit "..names[inner] end
+     end
      if shadetree_front1100 then
        local why=shadetree_front1100.change(d,k)
        if why then return false,why end
@@ -237,12 +247,16 @@ local function drive(d,k,delta)
        return true,t.offset==0 and "Dots face / Turn crank once for #1 compression" or "Cam off / E lift chain to correct"
      end
      return toggle(t,k,names[k])
-   end
  end
  return false,"Unknown drive component"
 end
 
 -- What still holds a fitted head down, in the order it comes apart.
+local function attachedLead(d,b)
+ for lead,hole in ipairs(d.spark and d.spark.wires or {}) do
+  if hole>b*4-4 and hole<=b*4 then return "Disconnect lead "..lead.." from plug "..hole.." first" end
+ end
+end
 function M.held099(d,b)
  local t=d.top
  if d.loc.iron==0 or d.loc.dual==0 then return "Intake manifold is still on" end
@@ -255,13 +269,13 @@ function M.held099(d,b)
  end
  if rods>0 then return "Rockers and pushrods still in" end
  if bolts>0 then return bolts..(bolts==1 and " head bolt" or " head bolts").." still in" end
+ return attachedLead(d,b)
 end
 local function head(d,b)
  local t=d.top
  if d.loc.iron==0 or d.loc.dual==0 then return false,"Remove intake manifold" end
  if t.head[b]~=0 and shadetree_assembly and shadetree_assembly.seal118 and shadetree_assembly.seal118(d,b) then return false,"Take the intake gasket off this head first" end
  if t.exhaust[b] then return false,"Disconnect exhaust" end
- if not t.gasket[b] then return false,"Fit a head gasket" end
  local count=0
  for i=b*8-7,b*8 do
    if d.service.rods[i] or d.service.rockers[i] then return false,"Remove pushrods and rockers" end
@@ -274,6 +288,12 @@ local function head(d,b)
  -- the legacy whole-head rules.
  local H=d.heads1000~=nil and shadetree_heads1000
  if fitted then
+   local lead=attachedLead(d,b)
+   if lead then return false,lead end
+   if d.service and d.service.lay183 and d.service.lay183["c"..b] then return false,"Lift the valve cover gasket off the head first" end
+   if d.spark and d.spark.plugs then
+    for i=b*4-3,b*4 do if d.spark.plugs[i] then H=shadetree_heads1000 end end
+   end
    -- With valves lying loose in the garage, a half stripped head goes to the
    -- bench, which counts them one by one.
    local missing=d.parts and d.parts.empty510 or {}
@@ -289,6 +309,12 @@ local function head(d,b)
    if H then H.off(d,b,id) end
  else
    local id=t.selected
+   local hand=t.hand195
+   if H and hand and (t.stock[hand.id] or 0)>0 and H.other195 and H.other195(d,b,hand.id,hand.refit) then
+     id=hand.id;complete=id<=8
+     H.fitOther195(d,b,id,hand.refit)
+     H=nil
+   end
    local claim=H and d.heads1000["bench"..b]
    if not claim and (id<6 or t.stock[id]<1) then return false,"Select an owned head" end
    complete=id<=8
@@ -343,7 +369,7 @@ function M.act(d,k,delta)
  if bay and k=="pump" and t.pump and d.systems and d.systems.fitted.radiator>0 and d.systems.links.lowerHose then return false,"Release the lower radiator hose first" end
  if type(k)~="string" or not int(delta,-1,1) then return false,"Invalid top end action" end
  local kind,num=k:match("^(%a+)([1-9]%d?)$")
- if delta~=0 and kind~="bolt" and k~="camgear" then return false,"Use K here" end
+ if delta~=0 and kind~="bolt" and k~="camgear" then return false,"E at the part" end
  if names[k] then return drive(d,k,delta) end
  local i=tonumber(num)
  if not i or not sizes[kind] or kind=="stock" or i>sizes[kind] then return false,"Unknown top end target" end
@@ -361,7 +387,7 @@ function M.act(d,k,delta)
  if t.head[b]==0 then return false,"Fit head first" end
  if kind=="bolt" then
    if delta==0 then return false,"Use U / O to turn head bolt" end
-   local wrong=delta>0 and t.bolt[i]<3 and pinched(t,b,i)
+   local wrong=t.gasket[b] and delta>0 and t.bolt[i]<3 and pinched(t,b,i)
    local n=t.bolt[i]+delta
    if n>3 or n<0 then return false,"Head bolt at limit" end
    t.bolt[i]=n

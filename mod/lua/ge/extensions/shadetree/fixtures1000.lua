@@ -1,6 +1,7 @@
 -- Heads sit on the left of the worktop. From Scratch uses a numbered
 -- rack on the right. Other starts retain the optional component vises.
 -- Optional record d.fixtures1000 {bank=1|2, cyl=1..8}; nil means bank 1, cylinder 1.
+local aim130=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 local M={}
 local wear510=extensions and require("stgWear510")
 local top513=wear510 and require("stgTop513")
@@ -136,7 +137,7 @@ function M.position(S,spawn,move)
  end
  S.fixtures1000Models=S.fixtures1000Models or {}
  local function at(p) return S.centre+rot*local3(p[1],p[2],p[3]) end
- local function part(key,model,show,r)
+ local function part(key,model,show,r,point)
   key="fx_"..key
   local p=LAYOUT[key:sub(4)]
   S.fgMesh1000=S.fgMesh1000 or {}
@@ -146,7 +147,7 @@ function M.position(S,spawn,move)
   end
   if show and not S.objects[key] then spawn(key,model);S.fgMesh1000[key]=model end
   if S.objects[key] then
-   move(key,show and at(p) or hidden,r or rot)
+   move(key,show and (point or at(p)) or hidden,r or rot)
    S.fixtures1000Models[key]=true
    seen[key]=true
   end
@@ -160,24 +161,48 @@ function M.position(S,spawn,move)
  local function at118(b) return S.centre+rot*local3(HEADX,HEADY[b],.085) end
  local along=quatFromEuler(0,0,math.pi/2)*rot
  -- Head station.
+ -- 1.9.5: a head on the shelf that belongs to neither open bank still lies on a
+ -- cradle, also while the engine has its old heads on.
+ local first={}
  for b=1,2 do
-  part("cradle"..b,"fg10cradle",true,along)
   local sku=headSku(d,b)
   if b==2 and sku and headSku(d,1)==sku and d.top.stock[sku]==1 and not (d.heads1000 and d.heads1000.bench2) then sku=nil end
-  if reserved(S,"head",b) then sku=nil end
+  local c=S.carry
+  if reserved(S,"head",b) or c and c.kind==2 and (c.refit and c.n==b or c.id==sku and d.top.stock[sku]<2) then sku=nil end
+  first[b]=sku
+ end
+ local spare={}
+ local function left(sku)
+  local n=d.top.stock[sku] or 0
+  for b=1,2 do if first[b]==sku or spare[b]==sku then n=n-1 end end
+  if S.carry and S.carry.kind==2 and S.carry.id==sku then n=n-1 end
+  return n
+ end
+ if H and H.away195 and not H.away195(d) then
+  S.spare195=S.spare195 or {}
+  for b=1,2 do local was=S.spare195[b];if not first[b] and was and left(was)>0 then spare[b]=was end end
+  for b=1,2 do if not first[b] and not spare[b] then for sku=6,11 do if left(sku)>0 then spare[b]=sku;break end end end end
+  S.spare195[1],S.spare195[2]=spare[1],spare[2]
+ end
+ for b=1,2 do
+  part("cradle"..b,"fg10cradle",true,along)
   -- A head in hand is still counted on the rack until it is fitted or set down.
-  local carry=S.carry
-  if carry and carry.kind==2 and (carry.refit and carry.n==b or carry.id==sku and d.top.stock[sku]<2) then sku=nil end
-  local at=b==2 and sku and headSku(d,1)==sku and d.top.stock[sku]>=2 and 2 or 1
+  local sku=first[b] or spare[b]
+  local at=b==2 and sku and (first[1] or spare[1])==sku and d.top.stock[sku]>=2 and 2 or 1
   local values=wear510 and sku and wear510.values(d,{},"head",sku,at)
   part("head"..b,"head"..(sku and (sku-6)%3+1 or 1),sku~=nil,along)
-  S.cradles118[b]={full=sku~=nil,origin=at118(b),rot*vec3(1,0,0),rot*vec3(0,1,0),rot*vec3(0,0,1),half={.305,.10,.085}}
+  if first[b] and shadetree_spark and shadetree_spark.headPlugs140 then
+   local head=d.heads1000 and d.heads1000["bench"..b]
+   shadetree_spark.headPlugs140(head,b,at118(b)-rot*vec3(0,0,.023),along,"head"..b,
+    function(k,m,p,q) part(k,m,true,q,p) end)
+  end
+  S.cradles118[b]={full=sku~=nil,spare195=spare[b],origin=at118(b),rot*vec3(1,0,0),rot*vec3(0,1,0),rot*vec3(0,0,1),half={.305,.10,.085}}
   for s=1,8 do
-   local v=sku~=nil and H.has(d,b,s,"valve")
-   local sp=sku~=nil and H.has(d,b,s,"spring")
+   local v=first[b] and H.has(d,b,s,"valve") or spare[b] and spare[b]<=8 or false
+   local sp=first[b] and H.has(d,b,s,"spring") or spare[b] and spare[b]<=8 or false
    part("valve"..b.."_"..s,wear510 and wear510.face(values,s,"valve") or "valve",v)
    part("spring"..b.."_"..s,top513 and top513.head(values,s) or "spring",sp)
-   if sku then
+   if first[b] then
     local row=shadetree_heads160 and shadetree_heads160.quick(d)
     mark("valve"..b.."_"..s,row and fmt("Bank %d valves   K %s row",b,v and "remove" or "fit") or fmt("Bank %d valve %d   K %s%s",b,s,v and "remove" or "fit",v and "   /   Aim at the casting to lift the head" or ""))
     if v then mark("spring"..b.."_"..s,row and fmt("Bank %d springs   K %s row",b,sp and "remove" or "fit") or fmt("Bank %d spring %d   K %s%s",b,s,sp and "remove" or "fit",sp and "   /   Aim at the casting to lift the head" or "")) end
@@ -272,15 +297,17 @@ function M.target(S,eye,f)
   if depth>.05 and v:length()<=M.reach then
    local miss=(v-f*depth):length()
    if miss<(t.radius or M.radius) then
-    local s=miss/depth+depth*.004
-    if not score or s<score then best,score=t,s end
+    local s=miss/depth*aim130.weight(S,"bench",t.id,miss)+depth*.004
+    if not score or s<score or s==score and t.id<best.id then best,score=t,s end
    end
   end
  end
  -- Valves and springs keep their own marks. The rest of the casting lifts.
- if not best and not (S and (S.carry or S.grip10 or S.hand)) then
+ if not (S and (S.carry or S.grip10 or S.hand)) then
   local b,t=cradle(S,eye,f,true)
-  if b then return {id="head"..b,pos=eye+f*t,label="Cylinder head   /   E   Pick up"} end
+  if b and aim130.surface(S.cradles118[b],eye,f,best,M.reach) then
+   return {id="head"..b,pos=eye+f*t,label="Cylinder head   /   E   Pick up"}
+  end
  end
  return best
 end

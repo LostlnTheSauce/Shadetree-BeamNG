@@ -21,7 +21,7 @@ for _,r in ipairs(L.market(d)) do
   rows[#rows+1]=r
  end
 end
-assert(#rows==29,#rows)
+assert(#rows==34,#rows)
 local function count(x)
  local total,tags=0,{}
  for id,v in pairs(x.bay1000.items) do
@@ -210,6 +210,8 @@ S.data,S.grip10=d,nil
 d.systems=shadetree_systems.new()
 d.systems.charge=5
 d.systems.links.positive,d.systems.links.ground=false,false
+local function nuts() for i=1,2 do while P.level(d,"fixbayhold"..i)>0 do assert(P.turn(d,"fixbayhold"..i,-1)) end end end
+assert(not P.act(S,"maintenance","battery",0));nuts()
 assert(P.act(S,"maintenance","battery",0))
 local unit=S.grip10
 assert(unit=="unit_m4battery1")
@@ -232,6 +234,7 @@ S.maintenanceTargets={battery=eye+f}
 assert(F.project(S,spare,eye,f,true))
 assert(d.systems.charge==100 and d.systems.fitted.battery==1 and not S.grip10)
 local serial=spare.part090.serial
+nuts()
 assert(P.act(S,"maintenance","battery",0))
 local removed=d.bay1000.items[S.grip10]
 assert(removed.part090.serial==serial and not removed.part090.refund)
@@ -241,6 +244,7 @@ S.data,S.grip10=d,nil
 d.systems=shadetree_systems.new()
 d.systems.links.upperHose,d.systems.links.lowerHose=false,false
 shadetree_systems.cool550.seed(d,"radiator",89,1)
+for i=1,2 do for _=1,3 do assert(P.turn(d,"fixradiator"..i,-1)) end end
 assert(P.act(S,"maintenance","radiator",0))
 d.business.service600={job={n=109}}
 local ok,rad=F.install(S,"radiator")
@@ -284,6 +288,8 @@ assert(not F.project(S,paper,eye,f,true))
 local fresh=S.grip10
 S.grip10=nil
 d.systems.links.feed=false
+assert(not P.act(S,"maintenance","fuelFilter",0)) -- still screwed on
+for i=1,3 do assert(shadetree_systems.act(d,"fuelFilter",-1)) end
 assert(P.act(S,"maintenance","fuelFilter",0))
 local house=S.grip10
 S.grip10=nil
@@ -393,13 +399,20 @@ do
  S.data,S.grip10=d,grip
 end
 assert(not L.order(d,exchange))
-S.diagnosisTargets={bottle=eye+f}
-local _,why=P.target(S,full,eye,f)
+-- Bent over the open trunk, looking at the cradle.
+S.diagnosisTargets={}
+S.rot,S.centre=S.rot or Q,S.centre or vec3(0,0,0)
+local trunk186=shadetree_performance.wet186.frames(S).trunk
+local eye186=trunk186+S.rot*vec3(.1,-1.0,.95)
+local f186=(trunk186+S.rot*vec3(0,0,.111)-eye186):normalized()
+local _,why=P.target(S,full,eye186,f186)
 assert(why)
 S.grip10=nil
+assert(not P.act(S,"performance","bottle",0),"the clamps do not hold it")
+d.bay1000.stops120={fixbottle1=0,fixbottle2=0}
 assert(P.act(S,"performance","bottle",0))
 local old=d.bay1000.items[S.grip10]
-local _,_,row=P.target(S,old,eye,f)
+local _,_,row=P.target(S,old,eye186,f186)
 assert(P.fit(S,row))
 assert(d.performance.lb==1 and d.performance.refill,"magic refill")
 assert(P.act(S,"performance","bottle",0))
@@ -412,7 +425,7 @@ assert(P.reconcile(d,S) and not d.bay1000.items.unit_p5bottle)
 d=reload_save(d)
 S.data,S.inspect105,S.grip10=d,nil,"unit_p9exchange"
 assert(P.valid(d) and shadetree_performance.valid(d))
-local _,why,row=P.target(S,d.bay1000.items[S.grip10],eye,f)
+local _,why,row=P.target(S,d.bay1000.items[S.grip10],eye186,f186)
 assert(not why and P.fit(S,row))
 assert(d.performance.lb==10 and d.performance.bottle and not d.performance.refill)
 assert(P.reconcile(d,S) and #d.delivery170.orders==0)
@@ -450,11 +463,14 @@ assert(not station(S,eye,f,true))
 local trayId=S.grip10
 S.grip10=nil
 d.systems.links.ground,d.systems.links.positive=false,false
+nuts()
 assert(P.act(S,"maintenance","battery",0))
 assert(not station(S,eye,f,true))
 S.grip10=trayId
 assert(station(S,eye,f,true) and d.vehicle600.rear160)
 assert(not d.vehicle600.tray090.refund)
+assert(P.turn(d,"fixbaytray2",1) and not station(S,eye,f,true)) -- one bolt holds it
+assert(P.turn(d,"fixbaytray2",-1))
 assert(station(S,eye,f,true) and not d.vehicle600.rear160)
 assert(d.bay1000.items[S.grip10].part090.serial==tray.part090.serial)
 check(d)

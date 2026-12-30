@@ -4,6 +4,7 @@ from pathlib import Path
 from lupa.lua51 import LuaRuntime
 
 vm = LuaRuntime()
+vm.execute('package.path="mod/lua/common/?.lua;"..package.path')
 root = Path("mod/lua/ge/extensions/shadetree")
 vm.execute("""
 function vec3(x,y,z)
@@ -73,6 +74,9 @@ d.bolts[3]=3
 local M=shadetree_measure
 S.transfer={stage="stand"};S.mount=vec3(0,0,0)
 a[30],a[75]=75,80
+d.bottom.pan=true
+assert(M.toggle(S) and M.action(S,-1) and M.action(S,-1) and page.value=="--" and page.tip:find("pan"))
+M.stop(S);d.bottom.pan=false
 assert(M.toggle(S))
 assert(M.action(S,-1) and page.name:find("weights"))
 assert(M.action(S,-1) and not page.ok and page.name:find("Main"))

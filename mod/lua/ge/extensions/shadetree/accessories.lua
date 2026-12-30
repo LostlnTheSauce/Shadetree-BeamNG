@@ -1,4 +1,5 @@
 -- Project-owned, matched units. Never equip a paid part from the laptop.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
 local list={
  {"exhaust",2,"Shorty headers","auxShort",245,"Street pair   /   1 5/8 in","Better midrange for mild builds."},
@@ -57,7 +58,10 @@ local pump={{-.008,.066,.037},{.064,.066,.037}}
 -- Starter nose plate ears, heads forward. Manifold flange row between the
 -- ports, heads outboard; symmetric in Y so the bank 1 half-turn mirrors it.
 local starter={{.060,-.118,.018},{.056,-.118,-.050}}
-local manifold={{.033,-.238,0},{.033,-.102,0},{.033,.102,0},{.033,.238,0}}
+-- Seated on the flange face: 15 mm bosses on the casting, 10 mm plate on the
+-- tube headers. They used to float 2 cm out, showing threads when tight.
+local function studs(x) return {{x,-.238,0},{x,-.102,0},{x,.102,0},{x,.238,0}} end
+local manifolds={studs(.015),studs(.010),studs(.010)}
 local function hardware(k,n)
  if k=="pump" then return pump end
  if k=="starter" then return starter end
@@ -65,6 +69,8 @@ local function hardware(k,n)
   local y,r=n==2 and .047 or .024,n==2 and .031 or .021
   return {{r,y,0},{0,y,r},{-r,y,0},{0,y,-r}}
  end
+ -- 1.8.6: three bolts through the pulley hub into the face of the balancer.
+ if k=="pulley" then return {{0,-.0112,-.030},{.025981,-.0112,.015},{-.025981,-.0112,.015}} end
 end
 function M.belted230(d)
  local a=d.aux or fresh()
@@ -135,12 +141,12 @@ function M.parts120(d)
     parts[#parts+1]={kind="surgery",id="exhaust"..i,key=r[4]..i,model=r[4]..(i==1 and "Left" or ""),
      label=r[3].."   /   Bank "..i,title="Exhaust bank "..i,owned=owns(a,r) and not missing(a,r[4]..i),variant=n,bank=i,
      installed=d.top.exhaust[i] and a.fitted[i==1 and "left" or "right"]==n,
-     bolts=manifold,side=true,size="9/16",torque=30}
+     bolts=manifolds[n] or manifolds[1],side=true,size="9/16",torque=30}
    end
   else
    parts[#parts+1]={kind="service",id="aux"..k,key=r[4],model=r[4],label=r[3],title=by[k][1][3],
-    owned=owns(a,r) and not missing(a,r[4]),installed=a.fitted[k]==n,variant=n,bolts=hardware(k,n),forward=k=="fan" or k=="starter",
-    size=k=="fan" and "7/16" or k=="starter" and "9/16" or "1/2",torque=k=="fan" and 14 or k=="starter" and 50 or 20}
+    owned=owns(a,r) and not missing(a,r[4]),installed=a.fitted[k]==n,variant=n,bolts=hardware(k,n),forward=k=="fan" or k=="starter" or k=="pulley",
+    size=k=="fan" and "7/16" or (k=="starter" or k=="pulley") and "9/16" or "1/2",torque=k=="fan" and 14 or k=="starter" and 50 or k=="pulley" and 40 or 20}
   end
  end
  return parts
@@ -154,7 +160,7 @@ function M.rows(d)
   local active=h and ((a.fitted.left==n and d.top.exhaust[1] and 1 or 0)+(a.fitted.right==n and d.top.exhaust[2] and 1 or 0))
   local status=h and active>0 and active.."/2 installed" or a.fitted[k]==n and "Installed" or owns(a,r) and "On shelf" or "In stock"
   local selected=a.nextFit[k]==n
-  local guide=h and "Top end / K at each bank to swap." or "Service / K at the mount to swap."
+  local guide=h and "E at each bank to swap." or "E at the mount to swap."
   rows[i]={family=k,name=r[3],spec=r[6].."   /   "..status,tip=r[7].." "..guide,
    mounted=not h and (by[k][a.fitted[k]] and by[k][a.fitted[k]][3] or "Empty") or nil,
    nextPart=not h and by[k][a.nextFit[k]][3] or nil,
@@ -168,6 +174,7 @@ function M.rows(d)
    item.spec=r[6].."   /   "..(h and active>0 and active.."/2 installed" or where)
    item.tip=r[7].." "..(k=="pump" and "Release the carb union, then loosen both mount bolts. The fuel line comes with it."
     or k=="fan" and "Loosen the four hub bolts before lifting the fan."
+    or k=="pulley" and d.bay1000 and "Held to the balancer by three bolts."
     or k=="starter" and d.bay1000 and "Loosen both nose plate bolts before lifting the starter."
     or h and (d.bay1000 and "Loosen the four flange bolts, then lift each side by hand." or "Fit each side by hand at its matching bank.")
     or "Carry the part to its mount.")
@@ -199,7 +206,7 @@ function M.action(d,i)
    if b.economy then b.cash=b.cash-item.price end
    table.insert(b.journal,1,{name=r[3],spec=b.economy and ("-$"..item.price) or "Sandbox",tip="Replacement   /   "..item.part120})
    if #b.journal>40 then table.remove(b.journal) end
-   return true,r[3].." ordered   /   Check Deliveries"
+   return true,r[3].." ordered   /   See Coming to you on the laptop"
   end
   return true,r[3].."   /   "..item.location
  end
@@ -235,8 +242,8 @@ function M.service(d,id,delta,variant)
  local k=id:sub(4)
  local p=sockets[k]
  if not p or d.service.stage~="stand" and not (d.service.stage=="vehicle" and shadetree_maintenance) then return false,"Lower the engine first" end
- if delta~=0 then return false,"Use K at the mount" end
- if p[4] and not d.top[p[4]] then return false,"Refit the drive assembly first" end
+ if delta~=0 then return false,"E at the mount" end
+ if p[4] and not d.top[p[4]] then return false,"Fit the drive assembly first" end
  local a=d.aux or fresh()
  local n=a.fitted[k]
  local on=n>0
@@ -258,7 +265,7 @@ function M.service(d,id,delta,variant)
  a.fitted[k]=on and 0 or n
  d.aux=a
  if k=="pump" then M.line117(d) end
- return true,by[k][n][3]..(on and " on shelf   /   K fit "..by[k][a.nextFit[k]][3] or " fitted")
+ return true,by[k][n][3]..(on and " on shelf   /   E fit "..by[k][a.nextFit[k]][3] or " fitted")
 end
 function M.fit120(d,row,on)
  if row.id=="auxline230" then
@@ -300,16 +307,24 @@ function M.position(S,q,part,at,hidden)
   local pos=at(p[1],p[2],p[3])
   local available=not p[4] or d.top[p[4]]
   if available and S.service and (d.service.stage=="stand" or d.service.stage=="vehicle" and shadetree_maintenance) then S.serviceTargets["aux"..k]=pos end
-  if shadetree_parts120 and (k=="pump" or k=="fan" or k=="starter") then
+  local spun=shadetree_motion806 and shadetree_motion806.spin(S,k,q) or q
+  -- Bolted to the balancer, so it turns with the same crank angle.
+  if k=="pulley" and d.bottom then spun=quatFromEuler(0,-math.rad(S.angle806 or d.bottom.angle or 0),0)*q end
+  if shadetree_parts120 and (k=="pump" or k=="fan" or k=="starter" or k=="pulley") then
    local n=a.fitted[k]
    local show=available and n>0
-   local axis=shadetree_motion806 and shadetree_motion806.spin(S,k,q) or q
-   shadetree_parts120.hardware(S,{id="aux"..k,forward=k=="fan" or k=="starter",bolts=hardware(k,n)},show and pos or nil,axis,part,hidden)
+   shadetree_parts120.hardware(S,{id="aux"..k,forward=k=="fan" or k=="starter" or k=="pulley",bolts=hardware(k,n)},show and pos or nil,spun,part,hidden)
    if k=="pump" and (show or S.objects.svc_pumpBracket120) then part("pumpBracket120","pumpBracket120",show and pos or hidden,q) end
   end
   for n,item in ipairs(by[k]) do
    local visible=available and a.fitted[k]==n
-   if visible or S.objects["svc_"..item[4]] then part(item[4],item[4],visible and pos or hidden,shadetree_motion806 and shadetree_motion806.spin(S,k,q) or q) end
+   local shape=cond180.mesh(item[4],cond180.fitted(d,item[4]))
+   cond180.each(item[4],function(mesh)
+    local on=visible and mesh==shape
+    if on or S.objects["svc_"..mesh] then
+     part(mesh,mesh,on and pos or hidden,spun)
+    end
+   end)
   end
  end
  local held=S.grip10 and d.bay1000 and d.bay1000.items[S.grip10]
@@ -319,8 +334,8 @@ function M.position(S,q,part,at,hidden)
   S.serviceTargets.auxbelt230=at(-.123,.430,a.fitted.pulley==2 and -.195 or -.192)
  end
  local b=d.bay1000 and d.bay1000.mounted090
- local inner=b and b.belt and b.belt.wear>=70 and d.top.belt
- local outer=b and b.auxBelt and b.auxBelt.wear>=70 and M.belted230(d)
+ local inner=b and b.belt and b.belt.wear>=70 and d.top.belt and cond180.mesh("belt",3)=="belt"
+ local outer=b and b.auxBelt and b.auxBelt.wear>=70 and M.belted230(d) and cond180.mesh("auxBelt",3)=="auxBelt"
  if inner or S.objects.svc_crack091 then part("crack091","wear513PumpBelt",inner and at(0,.36,-.21) or hidden,q) end
  if outer or S.objects.svc_glaze091 then part("glaze091","wear513Belt",outer and S.mount or hidden,q) end
  local bp,bq=S.mount,q
@@ -334,7 +349,7 @@ function M.position(S,q,part,at,hidden)
   for b=1,2 do
    local s=b==1 and -1 or 1
    local fitted=d.top and d.top.exhaust[b]
-   shadetree_parts120.hardware(S,{id="exhaust"..b,side=true,bolts=manifold},fitted and at(s*.238,0,-.237) or nil,
+   shadetree_parts120.hardware(S,{id="exhaust"..b,side=true,bolts=manifolds[S.data.aux and S.data.aux.fitted[b==1 and "left" or "right"] or 1] or manifolds[1]},fitted and at(s*.238,0,-.237) or nil,
     b==1 and quatFromEuler(0,0,math.pi)*q or q,part,hidden)
   end
  end

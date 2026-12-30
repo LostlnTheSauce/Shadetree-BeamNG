@@ -22,7 +22,7 @@ for _,stage in ipairs({"stand","vehicle","hoist"}) do
  local t=ids(stage)
  for _,id in ipairs({9,12,13,14,20,26,29,30}) do assert(not t[id],stage.." still lists "..id) end
 end
-assert(ids("stand")[11]=="Calipers" and not ids("vehicle")[11])
+assert(not ids("stand")[11] and not ids("vehicle")[11])
 S.timingLight=true;assert(ids("vehicle")[13]=="Put timing light away");S.timingLight=nil
 S.coach={};assert(ids("vehicle")[30]=="Finish body work");S.coach=nil
 -- Each paint job picks its own tools. Finishing always clears the mode.
@@ -37,4 +37,4 @@ for i,mode in pairs({[5]=2,[6]=3,[7]=1,[8]=4}) do
  assert(off and not S.coach and d.vehicle600.mode==1)
 end
 """)
-print("PASS short toolbox, calipers on the stand, body work started and finished from the laptop")
+print("PASS short toolbox, body work started and finished from the laptop")

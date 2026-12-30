@@ -2,6 +2,7 @@
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 vm=LuaRuntime();vm.execute("function vec3()return {} end")
+vm.execute('package.path="mod/lua/common/?.lua;"..package.path')
 src=Path('mod/lua/ge/extensions/shadetree')
 for name in ('business','service','undercar','garage290','rollers'):
     vm.globals()['shadetree_'+name]=vm.execute((src/(name+'.lua')).read_text(encoding='utf8'))

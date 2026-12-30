@@ -22,13 +22,14 @@ local function car(d)
  local b=tab(d) and tab(d.business)
  return b and tab(b.car500)
 end
+local track186=extensions and require("stgTrack186") or dofile("mod/lua/common/stgTrack186.lua")
 local function running(d)
  local v=tab(d) and tab(d.vehicle600)
  return v and tab(v.running)
 end
 local function owns(r,k)
  local t=r and tab(r.track)
- return t~=nil and tab(t.own)~=nil and t.own[k]==true
+ return t~=nil and tab(t.own)~=nil and t.own[k]==true,t~=nil and tab(t.own)~=nil and t.own[k]==true and track186.fitted(r,k)
 end
 local function rpm(r)
  local x=r and tab(r.track) and r.track.launch
@@ -44,13 +45,16 @@ function M.capability(d)
  elseif (c.converter or 0)==0 then cap.transbrake="Fit a torque converter"
  elseif (c.shaft or 0)==0 then cap.transbrake="Fit the driveshaft"
  else cap.transbrake=true end
- if not owns(r,"lineLock") then cap.lineLock="Order the line lock"
+ local paid,on=owns(r,"lineLock")
+ if not paid then cap.lineLock="Order the line lock"
+ elseif not on then cap.lineLock="Bolt the line lock on"
  elseif (tab(r.parts) and r.parts.master or 0)==0 or tab(r.loose) and r.loose.master then cap.lineLock="Fit the master cylinder"
  elseif r.fluid==false then cap.lineLock="Fill the master cylinder"
  elseif tab(r.air) and (r.air[1] or r.air[2]) then
   cap.lineLock="Bleed "..(r.air[1] and r.air[2] and "both front brakes" or r.air[1] and "front left" or "front right")
  else cap.lineLock=true end
- cap.twoStep=owns(r,"twoStep") or "Order the two-step"
+ paid,on=owns(r,"twoStep")
+ cap.twoStep=on or paid and "Bolt the two-step on" or "Order the two-step"
  cap.manual=c~=nil and type(c.gearbox)=="number" and c.gearbox>=1 and c.gearbox<=3
  cap.rpm=rpm(r)
  return cap
@@ -140,8 +144,8 @@ end
 -- Packet for stgRace120.set. Hardware the GE side can't vouch for is off.
 function M.packet(d)
  local cap=M.capability(d)
- return {v=M.version,mode=M.mode(d),brake=cap.transbrake==true,lock=cap.lineLock==true,
-  launch=cap.twoStep==true and cap.rpm or 0,manual=cap.manual==true}
+ return {v=M.version,mode=M.mode(d),brake=cap.transbrake==true,lock=cap.lineLock==true and track186.works(d,"lineLock"),
+  launch=cap.twoStep==true and track186.works(d,"twoStep") and cap.rpm or 0,manual=cap.manual==true}
 end
 function M.command(d)
  local p=M.packet(d)

@@ -25,14 +25,15 @@ assert(got==1)
 assert(not F.keep420(d,{frame=42}))
 shadetree_workshop.save800=function()return true end
 ui_message=function()end
+local rails={"rails"}
+local function cost() for _,r in ipairs(F.status(S,d).rows or {}) do if r.id=="rails" then return r.price end end end
 for _,score in ipairs({4,5}) do
  F.scan(S,v)
  F.sample420(9,assert(S.scan420),{frame="x"},{frame=score})
  assert(F.status(S,d).action and F.damaged(d,"frame"))
- assert(F.hire(S,d,0,function()return true end) and F.damaged(d,"frame") and F.status(S,d).price>0)
- assert(F.hire(S,d,F.status(S,d).price,function()return true end))
- assert(not a.damage420 and F.status(S,d).action)
- F.hire(S,d,0,function()return true end)
+ assert(F.hire(S,d,0,function()return true end) and F.damaged(d,"frame") and cost()>0)
+ assert(F.hire(S,d,cost(),function()return true end,rails))
+ assert(not a.damage420 and not F.status(S,d).action)
  assert(not F.status(S,d).price and F.status(S,d).text:find("straight"))
 end
 a.damage420={frame="legacy"}
@@ -42,9 +43,9 @@ print("PASS four- and five-point captured rails quoted and repaired, legacy quot
 assert(F.keep420(d,{frame="rails",bumper_F="dent",glass_F="cracks",other="body"}))
 a.impact410={frame=8,bumper_F=1}
 if F.status(S,d).action then assert(F.hire(S,d,0,function()return true end)) end
-local q=assert(F.status(S,d).price);assert(q>0)
-assert(not F.hire(S,d,q,function()return false end) and a.damage420.frame and a.impact410.frame)
-assert(F.hire(S,d,q,function()return true end))
+local q=assert(cost());assert(q>0)
+assert(not F.hire(S,d,q,function()return false end,rails) and a.damage420.frame and a.impact410.frame)
+assert(F.hire(S,d,q,function()return true end,rails))
 assert(not a.damage420.frame and a.damage420.bumper_F and a.damage420.glass_F and a.damage420.other)
 F.done(d,"bumper_F")
 assert(not a.damage420.bumper_F and a.damage420.glass_F and a.damage420.other)

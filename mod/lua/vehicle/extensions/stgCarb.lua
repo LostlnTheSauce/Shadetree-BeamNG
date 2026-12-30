@@ -58,7 +58,14 @@ local function worst(a,k)
  for i=1,8 do w=math.max(w,a[i+k]) end
  return loss(w)
 end
-local function wear(a,i,n) a[i]=math.min(100,a[i]+n) end
+-- Runtime only, independently reset on project exit.
+local lab={wear=1,cool=1,drain=1}
+function M.lab151(w,c,b)
+ lab.wear=math.max(0,math.min(100,w))
+ lab.cool=math.max(0,math.min(5,c))
+ lab.drain=math.max(0,math.min(10,b))
+end
+local function wear(a,i,n) a[i]=math.min(100,a[i]+n*lab.wear) end
 local function tune()
  return stgPerformance and stgPerformance.tuning and stgPerformance.tuning() or {}
 end
@@ -125,8 +132,9 @@ local function service(m,e,dt,rpm,oilC,pressure,heat,live)
  local impact=math.max(knock,lean)
  local gasket=loss(math.max(a[78],a[79]))
  local rings=worst(a,0)
- m.oil=math.max(0,m.oil-dt*rings*(.0009+.007*speed))
- m.coolant=math.max(0,m.coolant-dt*gasket*(.06+.59*speed))
+ local link=m.bridge170
+ m.oil=math.max(0,m.oil-math.max(0,dt*rings*(.0009+.007*speed)-(link and link.ringLoss or 0)))
+ m.coolant=math.max(0,m.coolant-math.max(0,dt*gasket*(.06+.59*speed)-(link and link.headLoss or 0)))
  local age=dt*(.00032+speed*speed*.0045+load*.0011)
  -- A light idle and a hard pull at the same low gallery pressure do
  -- different damage. Oil-film loss and combustion heat act on loaded
@@ -146,9 +154,9 @@ local function service(m,e,dt,rpm,oilC,pressure,heat,live)
  -- What did the harm, in wear points, for the three failures a teardown can
  -- tell apart. The project files each against the parts it reached.
  local how=m.how097 or {0,0,0,0};m.how097=how
- how[1]=how[1]+dt*starve*3
- how[2]=how[2]+(lean>=knock and dt*abuse*1.1 or 0)
- how[3]=how[3]+dt*hot*2.4
+ how[1]=how[1]+lab.wear*dt*starve*3
+ how[2]=how[2]+lab.wear*(lean>=knock and dt*abuse*1.1 or 0)
+ how[3]=how[3]+lab.wear*dt*hot*2.4
  if stgSmoke and stgSmoke.stress then stgSmoke.stress(m,dt,rpm,oilC,load,rich,starve,hot,abuse) end
  for i=1,8 do
   local k=.85+(i*7%9)*.04
@@ -269,10 +277,11 @@ local function support(m,e,dt,rpm,running,temp)
  local on=(electrics.values.ignitionLevel or 0)>=2
  local cranking=(e.starterEngagedCoef or 0)>0
  local connected=p[3]>0
- local wired=connected and p[21]~=0
+ local contact=p[21] or 1 -- Legacy packets predate the clamp resistance field.
+ local wired=connected and contact~=0
  local spin=wired and s.charge>=12 and (.36+.64*clip((s.charge-12)/16)) or 0
  -- Crust between post and clamp starves the starter while the battery holds up.
- local carry=wired and p[21]<1 and p[21] or 1
+ local carry=wired and contact<1 and contact or 1
  local sag=2+1.85*(1-spin)
  if carry<1 then spin=carry<.1 and 0 or spin*carry;sag=sag*(.15+.85*carry) end
  -- A grossly advanced distributor loads the starter on each compression pulse.
@@ -294,6 +303,7 @@ local function support(m,e,dt,rpm,running,temp)
   s.spin091=(s.spin091 or 0)+dt
   outer,inner,slip=drive091.ratios(p[25],p[26],rpm,clip((100-s.charge)/50+(lights and .65 or 0)+clip(electrics.values.throttle_input or 0)*.5),s.spin091)
  end
+ s.labOuter,s.labInner=outer,inner
  -- Native prop channel follows the same shaft as the water pump.
  -- Retain a short coast through intermittent contact and starter release.
  local driven=p[8]~=0 and p[18]==1 and p[9]~=0
@@ -312,7 +322,7 @@ local function support(m,e,dt,rpm,running,temp)
  local boost=(p[11]>0 or m.efi~=nil) and on and connected and s.charge>2 and not dry
  local current=(cranking and spin>0 and .54*(1+spin-loaded) or 0)+(on and .036 or 0)+(lights and .042 or 0)+(blower and .095 or 0)+(boost and .04 or 0)
  -- Compressed shop time. A high-reserve battery drains and recharges more slowly.
- if connected then s.charge=100*clip((s.charge+dt*((charging and .43 or 0)-current)/(p[3]==2 and 1.46 or 1))/100) end
+ if connected then s.charge=100*clip((s.charge+dt*((charging and .43 or 0)-current*lab.drain)/(p[3]==2 and 1.46 or 1))/100) end
  ammeter(s,not connected and 0 or charging and .05+(100-s.charge)*.012 or -current*3,dt)
  s.volts=connected and (charging and 14.2 or 11.6+s.charge*.011-(cranking and wired and sag or 0)) or 0
  if s.charge<=0 then s.volts=0 end
@@ -326,12 +336,12 @@ local function support(m,e,dt,rpm,running,temp)
  local feed=not dry and p[20]~=0 and p[10]>0 and p[13]<=85 and (rpm>15 or boost)
  s.psi=feed and math.max(0,p[14]-math.max(0,demand-capacity)*11) or 0
  -- Float bowls absorb transient demand. Sustained starvation stumbles.
- if dry or m.fire and m.fire.open then
+ if dry or m.fire and m.fire.open or not m.efi and (p[10]==0 or p[13]>85 or p[20]==0) then
   s.bowl=0;s.prime=true
  elseif feed then
   local delivery=m.fire and not boost and clip(rpm/245) or 1
   s.bowl=clip(s.bowl+dt*math.min(.6*delivery,(capacity-demand)*1.6))
- elseif p[10]==0 or p[13]>85 then s.bowl=0 end
+ end
  local starvation=clip((.4-s.bowl)/.4)+clip((3.9-p[14])*.85)*demand
  local flood=clip((p[14]-7)/2)*(1-.6*throttle)
  local weak=math.max(starvation,flood)
@@ -475,9 +485,9 @@ local function speedParts(m,e,config)
  s.blower=nil
  local lastTurbo=s.turbo
  s.turbo=nil
- if #a==20 and super and not super.isExisting and super.updateFixedStep and not (e.turbocharger and e.turbocharger.isExisting) then
+ if (#a==20 or #a==22) and super and not super.isExisting and super.updateFixedStep and not (e.turbocharger and e.turbocharger.isExisting) then
   local solver=require("stgTurbo130")
-  local cfg={unpack(a,14,20)}
+  local cfg={unpack(a,14,22)}
   if not (cfg[1]==62 or cfg[1]==76 or cfg[1]==88) or cfg[2]<4 or cfg[2]>14 or cfg[7]<=0 then return end
   local original=super.updateFixedStep
   driver,superBefore=super,original
@@ -497,7 +507,9 @@ local function speedParts(m,e,config)
   local original=super.updateFixedStep
   superBefore=original
   s.solver=solver
-  s.belt=math.max(s.belt or 0,a[23])
+  -- Settings that change bring their own belt, fresh or worn or none at all.
+  s.belt=math.max(s.beltIn==a[23] and s.belt or 0,a[23])
+  s.beltIn=a[23]
   s.soak=s.soak or 0
   s.blower={psi=0,ratio=1}
   superUpdate=function(dt)
@@ -648,7 +660,7 @@ local function speed(m,e,dt,rpm,running,coolC)
  -- lean or knocking. Boost or nitrous on top still does it in seconds.
  local pace=overload<=0 and .25 or 1
  if s.abuse>1.4 and m.how097 and fromLean then
-  m.how097[4]=m.how097[4]+pace*dt*detonation^2*(a[11]==1 and 1.3 or 4.7)
+  m.how097[4]=m.how097[4]+lab.wear*pace*dt*detonation^2*(a[11]==1 and 1.3 or 4.7)
  end
  local crack,steam=0,math.max(loss(h[78]),loss(h[79]))
  for i=1,8 do
@@ -679,7 +691,11 @@ local function speed(m,e,dt,rpm,running,coolC)
  end
  s.miss=(s.miss or 0)+dt*math.max(s.float,crack*.15,s.knock*.14)
  if s.miss>.119 and e.ignitionCutTime<=0 then e:cutIgnition(.021+.058*s.float);s.miss=0 end
- if s.knock>.28 and s.sound<.23 and s.cue==0 then m.clip=3;m.volume=30;m.pitch=114;s.sound=.39 end
+ -- 1.9.4: heard from the first light rattle, well before it wears anything, and
+ -- louder and quicker the harder it pings.
+ if s.knock>.06 and s.sound<.23 and s.cue==0 then
+  m.clip=3;m.volume=math.floor(16+58*math.min(.5,s.knock));m.pitch=114;s.sound=.62-.4*math.min(.6,s.knock)
+ end
 end
 local function efiReport(m)
  local s=m.efi
@@ -710,6 +726,7 @@ local function native(m,key)
  if not m.shown096 or n~=m.shown096[key] then m.native096[key]=n end
  return m.native096[key]
 end
+local fluid170
 local function sample(e,dt)
   local m=meter
   local rpm=math.max(0,e.outputAV1*9.549296586)
@@ -717,6 +734,7 @@ local function sample(e,dt)
   local running=rpm>=450 and (e.starterEngagedCoef or 0)<=0 and fault>=0 and m.wear<100
   if m.fire and (m.fire.blocked or (electrics.values.ignitionLevel or 2)<2) then running=false end
   local t=e.thermals or {}
+  local link=fluid170 and fluid170.begin(m,t,dt)
   local nativeOil=t.oilTemperature or native(m,"oiltemp") or 85
   local nativeCool=t.coolantTemperature or native(m,"watertemp") or 86
   local load=clip(rpm/5500)
@@ -724,15 +742,30 @@ local function sample(e,dt)
   -- GE restores its own seep while running, so this is the only drain.
   if running and m.flags%4>=2 then m.oil=math.max(0,m.oil-dt*M.seep(rpm)) end
   local supply=(m.flags%2==1 and 0 or clip((m.oil-.7)/2.35))*(1-.85*pickup)
+  -- Bits above 16 are eighths of the oil a loose pump or pickup never delivers.
+  supply=supply*(1-.9*math.min(7,math.floor(m.flags/16))/8)
+  if link then supply=math.min(supply,1-link.starve) end
   local excess=support(m,e,dt,rpm,running,nativeCool)
   -- Spin-down or a driven crank on a closed circuit is not first fire.
   if m.fire and (m.fire.noFuel or m.support.prime or m.support.charge<2 or m.support.config[3]==0) then running=false end
   local flow=clip(m.coolant/65)
+  local prevHot=m.hotOil
   local heating=running and (.38+1.9*load) or 0
-  m.heat=math.min(110,math.max(0,m.heat+dt*(heating*(1-flow)+excess-.02*m.heat)))
+  m.heat=math.min(110,math.max(0,m.heat+dt*(heating*(1-flow)+excess-.02*lab.cool*m.heat)))
   m.hotOil=math.min(110,math.max(0,m.hotOil+dt*(heating*(1-supply)-.014*m.hotOil)))
   local oilC=nativeOil+m.hotOil+.47*m.heat
   local coolC=nativeCool+m.heat
+  if link and link.r and t.coolantTemperature and t.oilTemperature then
+    -- The native solver owns heat capacity, radiator efficiency and cooling.
+    -- Feed only excess heat from the workshop's belt, pump and pickup faults.
+    -- Never add the entire accumulated temperature again on the next frame.
+    local added=dt*(math.max(0,excess)-.02*(lab.cool-1)*math.max(0,nativeCool-85))
+    local friction=math.max(0,m.hotOil-prevHot)*.65
+    t.coolantTemperature=math.min(180,nativeCool+added)
+    t.oilTemperature=nativeOil+friction
+    oilC,coolC=t.oilTemperature,t.coolantTemperature
+    link.ot,link.ct=oilC,coolC
+  end
   local viscosity=math.max(.33,math.min(2.25,1+(88-oilC)*.015))
   local psi=math.min(68,(20+.013*rpm)*viscosity)*clip(rpm/650)*supply*(1-.007*m.wear)
   if m.damage then
@@ -760,14 +793,14 @@ local function sample(e,dt)
   local milk=m.support and m.support.config and math.floor((m.support.config[24] or 0)/2)/10 or 0
   local overheat=clip(math.max((coolC-115)/23,(oilC-140)/25))
   local shaking=m.flags%8>=4 and clip((rpm-2400)/2600) or 0
-  local stress=m.flags>=8 and clip((rpm-5300)/1100) or 0
+  local stress=m.flags%16>=8 and clip((rpm-5300)/1100) or 0
   local severity=math.max(starvation,overheat,shaking*.68,stress*.55,running and milk*.06 or 0)
   if running and severity>0 then
     m.exposed=m.exposed+dt*severity
     if m.exposed>2.5 then
       -- Heat takes the head gaskets first. The lower end follows if you keep going.
       local lower=math.max(starvation,overheat*.3,shaking*.68,stress*.55,milk*.06)
-      m.wear=math.min(100,m.wear+dt*lower*(1.35+9*load*load))
+      m.wear=math.min(100,m.wear+dt*lab.wear*lower*(1.35+9*load*load))
     end
   else
     m.exposed=math.max(0,m.exposed-2*dt)
@@ -777,14 +810,25 @@ local function sample(e,dt)
   speed(m,e,dt,rpm,running,coolC)
   if running and m.damage and m.rating and e.combustionTorque then
     load052=load052 or require("stgLoad052")
-    load052.step(m,e,dt,rpm,overheat,starvation)
+    load052.step(m,e,dt*lab.wear,rpm,overheat,starvation)
   else m.load052=nil end
+  if link then fluid170.finish(m,link,dt,running and starvation or 0,overheat) end
   m.dash096={psi=psi,cool=coolC}
   m.elapsed=m.elapsed+dt
   if m.elapsed>=.125 then
     m.elapsed=m.elapsed%.125
     obj:queueGameEngineLua(string.format("if shadetree_workshop and shadetree_workshop.vitals then shadetree_workshop.vitals(%d,%d,%.1f,%.1f,%.1f,%.1f,%.4f,%.2f,%.3f,%q%s) end;if shadetree_workshop and shadetree_workshop.signal806 then shadetree_workshop.signal806(%d,%.3f,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f) end",
-      obj:getID(),m.serial,rpm,psi,oilC*1.8+32,coolC*1.8+32,m.oil,m.coolant,m.wear,packet(m,psi,rpm),((m.support or m.speed) and string.format(",%q",report(m)) or "")..speedReport(m)..efiReport(m),obj:getID(),electrics.values.throttle or electrics.values.throttle_input or 0,m.serial,m.rev or 0,m.dose056 or 0,unpack(m.how097 or {0,0,0,0})))
+      obj:getID(),m.serial,rpm,psi,oilC*1.8+32,coolC*1.8+32,m.oil,m.coolant,m.wear,packet(m,psi,rpm),((m.support or m.speed) and string.format(",%q",report(m)) or "")..speedReport(m)..efiReport(m),obj:getID(),electrics.values.throttle or electrics.values.throttle_input or 0,m.serial,m.rev or 0,m.dose056 or 0,unpack(m.how097 or {0,0,0,0}))..(link and fluid170.command(m,link,obj:getID()) or ""))
+    if M.watch151 then
+     local sp=m.support or {}
+     local torque=e.combustionTorque or 0
+     local mix=m.efi and m.efi.lambda or tune().lambda
+     local v=electrics.values
+     local g=powertrain.getDevice("gearbox")
+     local a={obj:getID(),m.serial,torque,mix or -1,sp.labOuter or -1,sp.labInner or -1,v.wheelspeed or 0,g and g.gearRatio or 0,v.throttle or 0}
+     for i,n in ipairs(a) do if type(n)~="number" or n~=n or math.abs(n)>1e8 then a[i]=0 end end
+     obj:queueGameEngineLua("if shadetree_dev151 then shadetree_dev151.sample("..table.concat(a,",")..") end")
+    end
     m.dose056=nil;m.how097=nil
   end
   -- Native combustion stutter gives an audible cue before shutdown.
@@ -948,7 +992,7 @@ function M.restoreRating130(e)
 end
 function M.rating130(e,serial,flags,rating)
  M.restoreRating130()
- if not serial or not flags or flags>=4 or not e or not e.maxTorqueRating or e.maxTorqueRating<=0 then
+ if not serial or not flags or flags%16>=4 or not e or not e.maxTorqueRating or e.maxTorqueRating<=0 then
   return
  end
   -- Calibrated for the balanced forged V8. Do not stack on uprated devices.
@@ -956,7 +1000,7 @@ function M.rating130(e,serial,flags,rating)
   applied130=math.max(base130,type(rating)=="number" and math.min(1240,rating) or math.min(780,base130*1.4))
   e.maxTorqueRating=applied130
 end
-function M.set(value,disconnected,profile,offset,serial,oil,coolant,wear,flags,health,systems,performance,physics,efi,rating,fireConfig)
+function M.set(value,disconnected,profile,offset,serial,oil,coolant,wear,flags,health,systems,performance,physics,efi,rating,fireConfig,pan170,rad170)
   local e=powertrain.getDevice("mainEngine")
   if not e then return end
   M.rating130(e,serial,flags,rating)
@@ -966,6 +1010,7 @@ function M.set(value,disconnected,profile,offset,serial,oil,coolant,wear,flags,h
   starterPower(e,1)
   if serial then
     if not meter or meter.serial~=serial then
+      if fluid170 then fluid170.unbind(meter) end
       meter={elapsed=0,hotOil=0,heat=0,serial=serial,pulse=0,exposed=0}
     end
     meter.rating=rating
@@ -989,7 +1034,12 @@ function M.set(value,disconnected,profile,offset,serial,oil,coolant,wear,flags,h
     end
     if health~=false then decode(meter,health) end
     meter.oil,meter.coolant,meter.wear,meter.flags=oil,coolant,wear,flags
+    if pan170~=nil and e.thermals and e.thermals.debugData then
+      fluid170=fluid170 or require("stgFluids170")
+      fluid170.bind(meter,e.thermals,pan170,rad170,v and v.data and v.data.mainEngine)
+    end
   else
+    if fluid170 then fluid170.unbind(meter) end
     detach();meter=nil
   end
   if not disconnected or owner~=e then restore() end

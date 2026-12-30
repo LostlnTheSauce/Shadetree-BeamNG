@@ -23,6 +23,6 @@ assert build.count(before)==1
 vm.execute(build.replace(before,"""
  assert(d.performance.plate and d.performance.line and E.installed(d))
  assert(not shadetree_performance.use(d,"plate",0))
- assert(A.valid(d) and not Z.fault(d))
+ assert(A.valid(d) and not Z.fault(d) and A.fault(d)==0)
  """+before))
 print("PASS wet plate, solenoids, bottle, line, feed tee, switch, EFI, turbo fit, removal guard and reload")

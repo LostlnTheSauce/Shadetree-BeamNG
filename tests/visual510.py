@@ -7,6 +7,10 @@ for name in ("shortblock", "surgery", "service", "handling", "fixtures1000", "ba
     src = Path("mod/lua/ge/extensions/shadetree", name + ".lua")
     vm.globals()["shadetree_" + name] = vm.execute(src.read_text(encoding="utf8"), name=str(src))
 vm.execute("""
+worn180=function(m,b)
+ local base=require("stgCond180").known(m)
+ return base and (base==b or base==b.."513" or base==b.."1100") or m==b.."Worn510" or m==b.."Worn513"
+end
 local V=require("stgWear510")
 local B,K=shadetree_bay1000,shadetree_shortblock
 local d=shadetree_assembly.new()
@@ -42,9 +46,9 @@ local overlap=K.lift(d,5,510)
 assert(overlap==0)
 show()
 local m=S.objects
-assert(m.top_valve5=="valveInstalled250_4Worn510" and m.top_valve6=="valveInstalled250_3")
-assert(m.svc_lifter5=="lifterWorn510" and m.top_gasket1=="headSealWorn510")
-assert(m.bt_boreScore3=="boreScore510" and m.bt_piston3=="pistonWorn510" and m.bt_rodCap3=="rodCapWork1100Worn510")
+assert(worn180(m.top_valve5,"valveInstalled250_4") and m.top_valve6=="valveInstalled250_3")
+assert(worn180(m.svc_lifter5,"lifter") and worn180(m.top_gasket1,"headSeal"))
+assert(m.bt_boreScore3=="boreScore510" and worn180(m.bt_piston3,"piston") and worn180(m.bt_rodCap3,"rodCapWork1100"))
 show()
 assert(replacements==0)
 for _,n in ipairs({35,67,78,11,19,27}) do a[n]=0 end
@@ -118,37 +122,37 @@ local function loose()
  end))
  return m.partr1
 end
-assert(loose()=="lifterWorn510")
+assert(worn180(loose(),"lifter"))
 S.inspect105=true
-assert(loose()=="lifterWorn510")
+assert(worn180(loose(),"lifter"))
 S.turn510.t=S.turn510.t-1
-assert(loose()=="lifterWornPressed510" and V.hint(S,o):find("sinks"))
+assert(worn180(loose(),"lifterWornPressed510") and V.hint(S,o):find("sinks"))
 assert((positions.partr1.q*vec3(0,0,1)):dot(f)<-.7)
 S.inspect105=nil
-assert(loose()=="lifterWorn510" and o.repair510.w==88)
+assert(worn180(loose(),"lifter") and o.repair510.w==88)
 o.repair510.w=0
 S.inspect105=true
 assert(loose()=="lifter")
 S.turn510.t=S.turn510.t-1
 assert(loose()=="lifterPressed510" and V.hint(S,o):find("firm"))
 o={model="valve",repair510={sku=3,w=88}}
-assert(loose()=="valveWorn510")
+assert(worn180(loose(),"valve"))
 assert((positions.partr1.q*vec3(0,0,1)):dot(f)>.8)
 o={model="rodCap",repair510={sku=2,w=88}}
-assert(loose()=="rodCapLoose1100Worn510")
+assert(worn180(loose(),"rodCapLoose1100"))
 o={model="headSeal",repair510={sku=11,w=88}}
-assert(loose()=="headSealWorn510")
+assert(worn180(loose(),"headSeal"))
 o={model="piston",cargo={k="piston",sku=7,rod=5,wear={{key="piston7",v={0,88}},{key="rod5",v={89}}}}}
-assert(loose()=="pistonWorn510" and m.bearingr1=="bearingPairWorn510")
+assert(worn180(loose(),"piston") and worn180(m.bearingr1,"bearingPair"))
 local arr={0,0,0,0,0,0,88,0,0,0,0,0}
 o={model="head1",cargo={k="head",sku=6,n=1,wear={{key="head6",v=arr}}}}
-assert(loose()=="head1" and m.partr1Face5=="valveInstalled250_4Worn510")
+assert(loose()=="head1" and worn180(m.partr1Face5,"valveInstalled250_4"))
 S.carry={kind=2,id=6,n=1,refit=true}
 S.grip10=nil
 d.top.stock[6]=1
 h.shelf.head6={{at=1,v=arr}}
 shadetree_handling.position(S,spawn,move)
-assert(m.carry_head1Face5=="valveInstalled250_4Worn510" and m.carry_head1Face6=="valveInstalled250_3")
+assert(worn180(m.carry_head1Face5,"valveInstalled250_4") and m.carry_head1Face6=="valveInstalled250_3")
 assert((positions.carry_head1.q*vec3(0,0,1)):dot(f)>.98)
 S.carry.angle=math.pi
 shadetree_handling.position(S,spawn,move)
@@ -232,6 +236,11 @@ for bank=1,2 do
  for i=bank*8-7,bank*8 do
   d.service.rods[i]=false;d.service.rockers[i]=false;d.top.bolt[i]=0
  end
+ -- A real head cannot leave with its plug leads still connected.
+ assert(shadetree_top.held099(d,bank):find("Disconnect lead"))
+ for lead,hole in ipairs(d.spark.wires) do
+  if hole>bank*4-4 and hole<=bank*4 then d.spark.wires[lead]=0 end
+ end
  local wear=H.new(d).damage
  local slot=32+(bank-1)*4+3
  wear[slot]=86;wear[slot+8]=12
@@ -263,7 +272,7 @@ for bank=1,2 do
   return shown
  end
  local key="part"..id
- assert(project()[key.."Face5"]=="valveInstalled250_"..(bank==1 and 4 or 5).."Worn510")
+ assert(worn180(project()[key.."Face5"],"valveInstalled250_"..(bank==1 and 4 or 5)))
  local pose=S.pose805[key]
  local q=quat(pose.a,pose.b,pose.c,pose.w)
  local p=vec3(pose.x,pose.y,pose.z)

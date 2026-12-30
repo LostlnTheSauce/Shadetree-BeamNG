@@ -44,7 +44,12 @@ for _,hz in ipairs({15,20,30,60,75,144,240}) do
  for _,a in ipairs({{"feet60",18.288},{"ft330",100.584},{"eighth",201.168},{"ft1000",304.8},{"quarter",402.336}}) do
   local exact=math.sqrt((a[2]+.178)/2)
   assert(math.abs(p[a[1]]-(exact-rollout))<.003)
-  assert(math.abs(p[a[1].."Speed"]-exact*4/.44704)<.01)
+  if a[1]=="quarter" then
+   local entry=math.sqrt((a[2]+.178-20.1168)/2)
+   assert(math.abs(p.quarterSpeed-20.1168/(exact-entry)/.44704)<.025)
+   assert(math.abs(p.lineMph-exact*4/.44704)<.01 and p.lineMph>p.quarterSpeed)
+   assert(math.abs(p.mph60-(26.8224/4-rollout))<.003)
+  else assert(math.abs(p[a[1].."Speed"]-exact*4/.44704)<.01) end
  end
 end
 jsonReadFile=function()return {pb={},runs={true,"invalid",{},-1,{quarter=-1}}} end
@@ -108,6 +113,7 @@ R.onUpdate(0,.1)
 assert(p.light==4)
 for i=1,140 do y=y+(i==1 and 1.5 or 3); R.onUpdate(0,.1) end
 assert(p.state=='results' and slip.pb.lane=='Left' and #slip.runs==1)
+assert(slip.pb.lineMph and slip.pb.mph60 and slip.pb.mph60<=p.feet60)
 assert(not p.expanded)
 slow=true
 R.onUpdate(0,.05)
@@ -127,4 +133,30 @@ assert(R.status().state=="foul" and #R.history()==1)
 R.onVehicleResetted(44)
 assert(not R.enabled())
 print("PASS Freeroam tree, green, measured splits, history and PB")
+-- 1.8.3: a fouled run is still on the strip's books when the next one is chosen
+-- from behind the line.
+for _,book in ipairs({{currentPhase=3,timersStarted=true},{currentPhase=4,isDisqualified=true,timersStarted=true},{currentPhase=1,reactionTimeInvalid=true}}) do
+ for k in pairs(racer) do racer[k]=nil end
+ for k,n in pairs(book) do racer[k]=n end
+ racer.lane=2;x,y,slow=0,-12,true
+ assert(R.toggle())
+ for i=1,20 do R.onUpdate(0,.1);assert(R.status().state=="approach",R.status().message) end
+ while y<-.04 do y=math.min(-.04,y+.2);R.onUpdate(0,.1);assert(R.status().state~="foul") end
+ -- The strip clears itself at the beams, and its own tree runs the pass.
+ for k in pairs(racer) do racer[k]=nil end
+ racer.currentPhase,racer.lane=1,2
+ for i=1,12 do R.onUpdate(0,.1) end
+ assert(R.status().state=="stage" and not R.status().own)
+ racer.currentPhase=2;R.onUpdate(0,.1);assert(R.status().state=="countdown")
+ -- A real red light still counts.
+ racer.isDisqualified=true;R.onUpdate(0,.1);assert(R.status().state=="foul")
+ R.cancel()
+end
+-- It never clears: our tree runs the pass instead of leaving the car waiting.
+racer.isDisqualified,racer.currentPhase,racer.timersStarted=nil,3,true
+y=-5;assert(R.toggle());y=-.04
+for i=1,12 do R.onUpdate(0,.1) end
+assert(R.status().state=="countdown" and R.status().own)
+R.cancel()
+print("PASS rematch after a foul")
 """)

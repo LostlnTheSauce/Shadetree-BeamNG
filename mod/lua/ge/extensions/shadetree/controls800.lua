@@ -123,7 +123,9 @@ function M.keySheet099(where)
    {L("cycle"),"Rotate the part you are holding"},
    {L("store"),"Drop the part or put the tool away"},
    {L("drop"),"Drop what you are holding"},
-   {L("inspect"),"Hold to look closely"},
+   {L("inspect"),"Hold to inspect. Scroll turns the part"},
+   {L("tight"),"Inspecting   /   Spin, tilt, zoom"},
+   {L("loose"),"Inspecting   /   Compare with loose part"},
    {L("hands"),"Empty hands"}}},
   {id="foot",name="Tools",rows={
    {L("wheel"),"Toolbox: tools, sizes, jobs, lights"},
@@ -139,6 +141,7 @@ function M.keySheet099(where)
    {"W A S D","Roll, when you are on the creeper"},
    {L("pause"),"Off the creeper, back, or pause"}}},
   {id="car",name="In the car",rows={
+   {keyLabel("stg151_console","ctrl shift f10"),"Developer console (solo)"},
    {keyLabel("stg353_gauges","ctrl shift x"),"Engine gauges on or off"},
    {keyLabel("stg353_timer","ctrl shift j"),"Quarter-mile timer, stopped"},
    {keyLabel("stg353_rollers","alt k"),"Chassis dyno, parked on the rollers"},
@@ -185,6 +188,12 @@ local function bound(k)
   return core_input_bindings.getControlForAction(k)
  end
 end
+-- The headlamp standing and on the creeper. Under the car the work is close
+-- enough for the standing lamp to bleach zinc bolt heads. No ray cast: the
+-- lamp keeps a fixed offset and never reacts to what the player looks at.
+local LAMP={ahead=.26,up=.065,power="2.6"}
+local CLOSE={ahead=.09,up=.02,power="1.5"}
+local close150,blend150=false,0
 local function lampOff()
  if light140 then
   local o=scenetree.findObjectById(light140)
@@ -196,7 +205,19 @@ local function lightStep()
  if not light140 then return end
  local o=scenetree.findObjectById(light140)
  if not o or o:getName()~="STG353_headlamp140" then light140=nil;return end
- o:setPosition(core_camera.getPosition()+core_camera.getForward()*.26+vec3(0,0,.065))
+ local ahead=LAMP.ahead+(CLOSE.ahead-LAMP.ahead)*blend150
+ local up=LAMP.up+(CLOSE.up-LAMP.up)*blend150
+ o:setPosition(core_camera.getPosition()+core_camera.getForward()*ahead+vec3(0,0,up))
+end
+-- The offset follows the creeper camera down. Brightness is written once per
+-- change. Tracked with the lamp off too, so it switches on right for the pose.
+local function lampPosture(on,dt)
+ local step=math.min(tonumber(dt) or 0,.05)*4
+ blend150=on and math.min(1,blend150+step) or math.max(0,blend150-step)
+ if on==close150 then return end
+ close150=on
+ local o=light140 and scenetree.findObjectById(light140)
+ if o and o:getName()=="STG353_headlamp140" then o:setField("brightness",0,(on and CLOSE or LAMP).power) end
 end
 local function switchLamp()
  if light140 then lampOff();return true end
@@ -205,7 +226,7 @@ local function switchLamp()
  o:registerObject("STG353_headlamp140")
  scenetree.MissionGroup:addObject(o)
  light140=o:getID()
- o:setField("brightness",0,"2.6")
+ o:setField("brightness",0,(close150 and CLOSE or LAMP).power)
  o:setField("radius",0,"2.35")
  o:setField("color",0,"0.92 0.97 1 1")
  o:setField("castShadows",0,"0")
@@ -220,6 +241,7 @@ local function stopLook()
  mouseUse140,mouseStore140=nil,nil
  canvas.showCursor()
 end
+M.lamp151=switchLamp
 function M.onMouseLocked(locked)
  mouseLocked=locked
  if not locked then stopLook() end
@@ -236,22 +258,25 @@ local function toggleLook(mode,quiet)
  if not canvas or not canvas.hideCursor or not canvas.showCursor then return false end
  lookCanvas=canvas
  canvas.hideCursor()
- if lookCanvas and ui_message and not quiet then
+ if lookCanvas and not quiet then
   local hints=bound("stg800_tight")=="button0" and bound("stg800_loose")=="button1" and "LMB   Interact     RMB   Put away     " or ""
-  ui_message("Mouse look     "..hints..M.label("pause").."   Release",3,"stgLook")
+  require("stgSay193").say("Mouse look     "..hints..M.label("pause").."   Release",3,"stgLook")
  end
  return lookCanvas~=nil
+end
+local function background()
+ return Engine and Engine.isProgramFocused and Engine.isProgramFocused()==false
 end
 local function refresh(off,dt)
  now=now+(tonumber(dt) or 0)
  local mode=not off and state()
- if not mode then lampOff();stopLook();release("use");release("tight");release("loose");gated=false end
+ if not mode then lampOff();close150,blend150=false,0;stopLook();release("use");release("tight");release("loose");gated=false end
  if not mode and not next(maps) and not next(filters) and not wheel then return end
  local W=shadetree_workshop
  local s,panel
  if mode and W then s,panel=W.input800() end
  local session=not not mode
- local busy=session and mode.busy()==true
+ local busy=session and (mode.busy()==true or (shadetree_dev151 and shadetree_dev151.opened()==true) or false)
  local foot=session and walking() and not busy
  if sheet099 and (not session or busy or (walking() and "foot" or "car")~=sheet099) then closeKeys() end
  if wheel and (not s or wheel~=s.tools or not foot) then
@@ -259,14 +284,29 @@ local function refresh(off,dt)
   clearWheel()
  end
  local menu=not not (panel or (s and (s.tools or s.computer or s.supplies)))
- local free=foot and not menu
+ -- Alt-Tab can swallow native key-up events without closing the workshop.
+ -- Keep the session and equipment, release only momentary inputs and look.
+ local unfocused=foot and background()
+ local free=foot and not menu and not unfocused
+ if unfocused then
+  if s and s.inspect105 and shadetree_wrench105 then shadetree_wrench105.press(s,"inspect",false) end
+  if wheel and wheel.picker and wheel.picker.view140 then
+   wheel.picker.view140.look=false
+   wheel.picker.view140.inspect=false
+  end
+ end
+ if s and not walking() and s.posture155 and shadetree_posture155 then
+  -- The old unicycle camera may never update again after getting in.
+  shadetree_posture155.release(s)
+ end
  if lookCanvas and (not free or not canLook(s,panel)) then stopLook() end
  if light140 and (not session or not walking() or not s) then lampOff() end
+ lampPosture(not not (s and s.posture155 and s.posture155.roll),dt)
  local lifting=not not (s and s.hoist140)
  local gate=busy or wheel~=nil or menu or lifting
  if gated and not gate then settle=now+SETTLE end
  gated=session and gate
- if shadetree_wrench105 and (not free or not s or lifting) then shadetree_wrench105.release(s) end
+ if shadetree_wrench105 and (not foot or menu or not s or lifting) then shadetree_wrench105.release(s) end
  if not (free and s) or lifting then mouseUse140,mouseStore140=nil,nil;release("use");release("tight");release("loose") end
  block("Session",session)
  block("Career",session and not mode.sandbox())
@@ -293,7 +333,7 @@ local right901,recovered901
 -- A native event owns the entire frame, including bursts of multiple notches.
 local wheelSent=false
 local function sizeWheel(W,s,z)
- if s and s.inspect105 and (s.grip10 or s.carry or s.crank060) and not s.computer and not s.supplies and W.sandbox1000 then
+ if s and s.inspect105 and (s.hand or s.grip10 or s.carry or s.crank060) and not s.computer and not s.supplies and W.sandbox1000 then
   return W.sandbox1000("scroll",z>0 and 1 or -1)==true
  end
  if not s or s.bare10 or s.hand or s.grip10 or s.carry or s.computer or s.supplies or not W.sandbox1000 then return false end
@@ -303,7 +343,7 @@ function M.onPreRender()
  lightStep()
  local sent=wheelSent
  wheelSent=false
- if sent or not maps.Hands or wheel or now<settle or not ui_imgui or not core_input_bindings then return end
+ if sent or not maps.Hands or wheel or now<settle or background() or not ui_imgui or not core_input_bindings then return end
  local io=ui_imgui.GetIO()
  local z=tonumber(io.MouseWheel) or 0
  if z==0 or io.WantCaptureMouse or io.WantTextInput or io.KeyShift or io.KeyCtrl or io.KeySuper then return end
@@ -363,7 +403,7 @@ end
 -- Saving only the open toolbox state avoids recapturing after a map change,
 -- another overlay or a focus loss during ordinary walking.
 local function resumeView(view,s)
- if not view or not s or not walking() or s.tools or s.computer or s.supplies then return end
+ if not view or not s or not walking() or s.tools or s.computer or s.supplies or background() then return end
  local W=shadetree_workshop
  local session,panel=W.input800()
  local mode=state()
@@ -403,7 +443,7 @@ function M.pick(kind,tool,size,setting)
   local item
   for _,t in ipairs(wheel.picker.items) do if t.id==tool then item=t end end
   if not item or not item.sizes[size] or item.torque and not wheel.picker.settings[setting] then return false end
- elseif kind~=2 and kind~=3 and kind~=4 and kind~=5 and kind~=6 and kind~=7 and kind~=8 and kind~=9 and kind~=10 and kind~=11 and kind~=12 and kind~=13 then return false end
+ elseif kind~=2 and kind~=3 and kind~=4 and kind~=5 and kind~=6 and kind~=7 and kind~=11 and kind~=13 then return false end
  local view=wheel.picker.view140
  clearWheel()
  W.cancel800()
@@ -411,23 +451,16 @@ function M.pick(kind,tool,size,setting)
  if kind==1 then ok=W.sandbox1000("equip112",{tool=tool,size=size,setting=setting})
  elseif kind==2 then ok=W.sandbox1000("hands",1)
  elseif kind==7 then ok=switchLamp()
- elseif kind>=8 then
+ elseif kind==13 then shadetree_radio900.cycle(1);ok=true
+ elseif kind==11 then
   local msg
   local P=shadetree_posture155
-  if kind==10 then
-   s.zoom155=({[32]=24,[24]=44,[44]=32})[s.zoom155 or 32] or 32
-   ok,msg=true,"Lean zoom   /   "..s.zoom155.." degrees"
-  elseif kind==12 then ok,msg=W.worklight155()
-  elseif kind==13 then shadetree_radio900.cycle(1);ok=true
-  elseif P then
+  if P then
    if view then view.lean=false end
    if s.lean105 then shadetree_wrench105.press(s,"lean",false) end
-   if kind==11 then ok,msg=P.unstick(s)
-   elseif view and view.low and (kind==8 or view.low=="creeper") then ok,msg=P.set(s,nil)
-   elseif kind==9 and not s.under and not (s.data and s.data.service and s.data.service.stage=="vehicle") then ok,msg=false,"Use the creeper beside the installed engine"
-   else ok,msg=P.set(s,kind==8 and "crouch" or "creeper") end
+   ok,msg=P.unstick(s)
   end
-  if msg and ui_message then ui_message(msg,2,"stgView155") end
+  if msg then require("stgSay193").say(msg,2,"stgView155") end
  else
   W.returnProbe()
   if kind==6 then return true end
@@ -442,7 +475,7 @@ function M.pick(kind,tool,size,setting)
   else
    if view and view.inspect then view.inspect=false;ok=M.input("inspect",0)
    else ok=M.input("inspect",1) end
-   if s.inspect105 and ui_message then ui_message("Inspection on   /   "..M.label("pause").." to return",3,"stgInspect") end
+   if s.inspect105 then require("stgSay193").say("Inspection on   /   "..M.label("pause").." to return",3,"stgInspect") end
   end
  end
  resumeView(view,s)
@@ -461,6 +494,11 @@ local function press(key)
  held[key]=true;pressed[key]=now
 end
 function M.input(key,value)
+ if shadetree_dev151 and shadetree_dev151.opened() then
+  if key=="pause" and value~=0 then shadetree_dev151.close() end
+  return true
+ end
+ if value~=0 and background() then return false end
  if key=="cycle" or key=="sizeWheel" then
   value=tonumber(value) or 0
   if value==0 then return false end
@@ -487,9 +525,9 @@ function M.input(key,value)
   elseif value==0 then return shadetree_wrench105.press(s,key,false) end
   if mode and walking() and not mode.busy() and s and not s.hoist140 and not panel and not wheel then
    local ok=shadetree_wrench105.press(s,key,true)
-   if not ok and key=="lean" and ui_message then
+   if not ok and key=="lean" then
     local rolling=s.posture155 and s.posture155.roll
-    ui_message(rolling and "Exit the creeper before leaning over the engine" or "Step closer to the engine on its stand or in the car",2,"stgLean")
+    require("stgSay193").say(rolling and "Exit the creeper before leaning over the engine" or "Step closer to the engine on its stand or in the car",2,"stgLean")
    end
    return ok
   end
@@ -503,6 +541,13 @@ function M.input(key,value)
  if key=="keys" then return value~=0 and showKeys(mode) end
  if key=="pause" and value~=0 and sheet099 then closeKeys();return true end
  local W=shadetree_workshop
+ if value~=0 and (key=="tight" or key=="loose") and not (wheel or gated or mode.busy()) and now>=settle and walking() then
+  local s,panel=W.input800()
+  if s and s.inspect105 and not (panel or s.tools or s.computer or s.supplies or s.hoist140) and shadetree_bay1000 and shadetree_bay1000.inspect140 then
+   if held[key] or now-(pressed[key] or -1)<PRESS then return false end
+   if shadetree_bay1000.inspect140.click(s,key) then press(key);return true end
+  end
+ end
  -- In hands-free look, click to handle parts. Rebound buttons, legacy
  -- controls and the normal cursor camera retain their original actions.
  if key=="tight" and value==0 and mouseUse140 then
@@ -596,7 +641,7 @@ function M.input(key,value)
   -- An empty-handed click puts the equipped wrench away. Held parts,
   -- diagnostic tools and dedicated service modes keep their own return path.
   if s and s.rear1000 and not s.bare10 and W.sandbox1000 and
-    not (s.hand or s.carry or s.fluids1000 and s.fluids1000.held or s.under or s.coach or s.maintenance or
+    not (s.hand or s.carry or s.fluids1000 and s.fluids1000.held or s.under and shadetree_direct1000.tied192(s) or s.coach or s.maintenance or
       s.service or s.surgery or s.shortblock or s.ignition or s.timingLight or s.diagnosis or s.spray or s.measure or s.orbit) and
     W.sandbox1000("hands",1) then return true end
   return W.putAway800()

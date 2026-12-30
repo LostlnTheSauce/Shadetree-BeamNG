@@ -5,6 +5,7 @@ from pathlib import Path
 from lupa.lua51 import LuaRuntime
 
 lua=LuaRuntime()
+lua.execute('package.path="mod/lua/common/?.lua;"..package.path')
 source=Path("mod/lua/ge/extensions/shadetree/workshop.lua").read_text(encoding="utf8")
 lua.execute('''
 local mt={}
@@ -157,6 +158,18 @@ assert(not M.switchScenario(9))
 assert(M.close800())
 assert(not M.home800('settings/shadetree_home800_other.json'))
 assert(M.home800(p).z==0)
+-- A short hop out and back in must not leave the old BeamNG tires active.
+autoBay800(2);assert(S)
+S.under={}
+local swap=false
+shadetree_undercar={blocked=function()return "Driveshaft missing" end}
+shadetree_chassis={wheelsOnly142=function()return swap end,fit=function()return swap end}
+walking=false;autoBay800(.016);assert(S and not M.rebind)
+walking=true;autoBay800(.016)
+swap=true
+assert(not M.close800(),"ordinary workshop exit must still honor the missing shaft")
+walking=false;autoBay800(.016)
+assert(not S and M.rebind==25 and refresh>0)
 print("PASS automatic bay, protected builds, pin isolation, station routing, tool stow, prompts and wheel cancellation")
 ''')
 

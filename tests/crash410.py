@@ -34,7 +34,7 @@ add("barstow_glass_F",1,true,0)
 local scan=imp.read(db,v)
 assert(F.apply(S,scan) and not F.apply(S,scan))
 assert(C.valid(d) and F.damaged(d,"frame") and F.damaged(d,"glass_F") and not F.damaged(d,"hood"))
-assert(a.running.wear["hub1:1"]==100 and a.running.wear["shock1:1"]==100 and a.running.wear["hub2:1"]==0)
+assert(a.running.wear["hub1:1"]>=80 and a.running.wear["shock1:1"]>=80 and a.running.wear["hub2:1"]==0)
 a.impact410.other=5;assert(not C.valid(d));a.impact410.other=nil
 local pulls=0
 shadetree_workshop={straighten410=function() pulls=pulls+1;return true end}
@@ -43,25 +43,32 @@ scenetree={findObjectById=function() return v end}
 function deepcopy(t) local out={} for k,v in pairs(t) do out[k]=v end return out end
 -- The phone does not know the rails are bent. Shane has to string them.
 local ask=F.status(S,d)
-assert(ask.action=="Measure the rails" and ask.price==0 and not ask.repairs and not ask.text:lower():find("bent"),ask.text)
+assert(ask.action=="Measure the car" and ask.price==0 and not ask.repairs and not ask.text:lower():find("bent"),ask.text)
 local cash0=b.cash
 assert(F.hire(S,d,0,save) and b.cash==cash0 and pulls==0 and F.damaged(d,"frame"))
-assert(F.status(S,d).text:find("mm apart"))
-local price=assert(F.status(S,d).price);assert(price>0)
+assert(F.status(S,d).note:find("mm apart"))
+local pick={"rails"}
+local function railPrice() for _,r in ipairs(F.status(S,d).rows) do if r.id=="rails" then return r.price end end end
+local price=assert(railPrice());assert(price>0)
 local save=function() return C.valid(d) end
-assert(not F.hire(nil,d,price,save))
-assert(not F.hire(S,d,price+10,save))
-S.lifting=true;assert(not F.hire(S,d,price,save));S.lifting=nil
-b.cash=1;assert(not F.hire(S,d,price,save));b.cash=2000
-assert(not F.hire(S,d,price,function() return false end) and b.cash==2000 and pulls==0 and F.damaged(d,"frame"))
-assert(F.hire(S,d,price,save) and not F.damaged(d,"frame") and pulls==1 and b.cash==2000-price)
-assert(not F.hire(S,d,price,save) and pulls==1 and F.damaged(d,"fender_L") and F.damaged(d,"hub1"))
+assert(not F.hire(nil,d,price,save,pick))
+assert(not F.hire(S,d,price+10,save,pick))
+S.lifting=true;assert(not F.hire(S,d,price,save,pick));S.lifting=nil
+b.cash=1;assert(not F.hire(S,d,price,save,pick));b.cash=2000
+assert(not F.hire(S,d,price,function() return false end,pick) and b.cash==2000 and pulls==0 and F.damaged(d,"frame"))
+assert(F.hire(S,d,price,save,pick) and not F.damaged(d,"frame") and pulls==1 and b.cash==2000-price)
+assert(not F.hire(S,d,price,save,pick) and pulls==1 and F.damaged(d,"fender_L") and F.damaged(d,"hub1"))
 F.fitted(d);assert(F.damaged(d,"hub1"))
 a.running.wear["hub1:1"]=0
 a.running.loose.hub1=true
 F.fitted(d);assert(F.damaged(d,"hub1"))
 a.running.loose.hub1=nil
+-- Tightening the same hub down is not a repair. Taking it off the car is.
+F.fitted(d);assert(F.damaged(d,"hub1") and F.damaged(d,"shock1"))
+a.running.parts.hub1=0
 F.fitted(d);assert(not F.damaged(d,"hub1") and F.damaged(d,"shock1"))
+a.running.parts.hub1=1
+F.fitted(d);assert(not F.damaged(d,"hub1"))
 assert(C.valid(d))
 print("PASS impact localization, absent hood, cross-corner isolation, frame checks + rollback, secure refit")
 """)

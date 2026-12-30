@@ -45,7 +45,7 @@ function Q(w) return {x=0,y=0,z=0,w=w or 1} end
 """
 
 vm = LuaRuntime()
-vm.execute(VEC + SCENE + "local M={fitout095={stored=function()return false end}};local S={objects={},centre=vec3(0,0,0)}\nlocal folder=''\nlocal showroom\n"
+vm.execute(VEC + SCENE + "local M={fitout095={stored=function()return false end}};local link1000={};local S={objects={},shapes130={},centre=vec3(0,0,0)}\nlocal folder=''\nlocal showroom\n"
            + part(shop, "local function spawnProp(", "local function slot(") + """
 spawnProp("cable")
 local o=scenetree.findObjectById(S.objects.cable)

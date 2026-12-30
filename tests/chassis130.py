@@ -68,19 +68,21 @@ c.gearbox=1
 assert(M.configure(cfg,d) and not cfg.vars["$gear_1"])
 print('PASS both rear kits, loose bolts, wrong tools, native damping, race ratios and legacy settings')
 """)
-vm=fixture("undercar500","remove('shaft');hit('diff');hit('ratio')","""
+vm=fixture("undercar500","remove('shaft');rearOut()","""
 local T=shadetree_tools1000
 assert(not S.inspect105 and M.scroll130("crossBolt1"))
 remove("shaft")
 assert(T.select(d,"combo","1/2"));hit("crossBolt1",-1,false)
-assert(T.current(d).size=="1/2" and not c.cross130)
-assert(T.select(d,"combo","9/16"))
-hit("crossBolt1",-1);hit("cross",0,false);hit("transJack",0,false)
-assert(c.cross130==2)
+assert(T.current(d).size=="1/2" and not c.cross160)
+assert(T.select(d,"combo","5/8"))
+hit("crossBolt1",-1);hit("cross",0,false)
+assert(c.cross160==2)
 S.inspect105=true;hit("cross",0,false);S.inspect105=nil
-hit("crossBolt2",-1);hit("cross")
-hit("caseBolt1",-1);hit("gearbox",0,false)
-hit("caseBolt2",-1);hit("gearbox")
+hit("crossBolt2",-1);hit("transJack",0,false);hit("cross",0,false);turn("mount",-1);hit("cross")
+assert(T.select(d,"combo","3/4"))
+for j=1,3 do hit("caseBolt"..j,-1) end
+hit("gearbox",0,false)
+hit("caseBolt4",-1);hit("gearbox")
 turn("housing",-1);hit("bell")
 for _,k in ipairs({"bearing","pressure","clutch","flywheel"}) do remove(k) end
 d.business.economy=false
@@ -89,8 +91,8 @@ for _,k in ipairs({"flywheel","clutch","pressure","bearing","bell","gearbox"}) d
 assert(c.flywheel==3 and c.gearbox==3)
 drop()
 for _,k in ipairs({"bearing","pressure","clutch","flywheel"}) do remove(k) end
-buy("gearbox6");buy("converter4")
-fit("converter");fit("bell");hit("rack_gearbox");hit("gearbox",0,false);hit("rack_gearbox")
+buy("gearbox6");buy("converter4");buy("plate1")
+fit("plate");fit("converter");fit("bell");hit("rack_gearbox");hit("gearbox",0,false);hit("rack_gearbox")
 turn("housing",-1);hit("bell");remove("converter");buy("converter2")
 for _,k in ipairs({"converter","bell","gearbox","shaft"}) do fit(k) end
 hit("transJack")

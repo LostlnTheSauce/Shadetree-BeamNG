@@ -86,7 +86,7 @@ local board=rows(4)
 c=d.business.career500
 assert(d.business.rep500==0 and c.v==1 and #c.offers==3 and #c.ads==4 and #c.jobs==0)
 assert(#board==5 and board[1].action=="Refresh" and board[5].action=="Pass on these")
-for i=2,4 do assert(board[i].action=="Accept job" and board[i].lines and #board[i].lines==6 and board[i].lines[3]:find("parts allowance") and board[i].lines[4]:find("Parts cost")) end
+for i=2,4 do assert(board[i].action=="Accept job" and board[i].lines and board[i].work511.range=="Sandbox" and not table.concat(board[i].lines):find("Parts cost") and not board[i].spec:find("book")) end
 local again=rows(4)
 for i=1,5 do assert(again[i].name==board[i].name and again[i].spec==board[i].spec) end
 assert(#rows(5)==14 and #rows(6)==2)
@@ -132,7 +132,7 @@ local slot=spec.fix[1]
 local cyl=slot-56
 board=rows(4)
 assert(board[2].name==spec.who.."   /   "..spec.vehicle)
-local quoted=tonumber(board[2].spec:match("^%$(%d+)"))
+local quoted=math.floor(((spec.hours+.4)*60+spec.parts*1.25)/5+.5)*5
 local cash=d.business.cash
 act(4,2,true,"dropped off")
 assert(#d.rack==1 and #c.jobs==1 and d.business.cash==cash)
@@ -361,7 +361,7 @@ for _,o in ipairs(c.offers) do if o.k==2 then fo=o end end
 local fj=C.job(d,fo.n,2,fo.cap)
 act(4,fi,true)
 local fleet=c.jobs[#c.jobs]
-assert(fleet.k==2 and fleet.quote==math.floor((fj.hours*(60*1.2)+fj.parts*1.25)/5+.5)*5)
+assert(fleet.k==2 and fleet.quote==math.floor(((fj.hours+.4)*(80*1.2)+fj.parts*1.25)/5+.5)*5)
 
 -- Heavy work and the restoration open up at higher levels.
 d.business.rep500=320
@@ -379,7 +379,7 @@ for _,o in ipairs(c.offers) do if o.k==1 then assert(o.cap==3) end end
 assert(c.offers[1].k==3)
 act(4,(find(4,function(r) return r.spec:find("Restoration",1,true) end)),true)
 local walt=c.jobs[#c.jobs]
-assert(c.mail.resto==3 and walt.k==3 and #walt.fix==3 and walt.quote==math.floor((13.5*78+129*1.25+450)/5+.5)*5)
+assert(c.mail.resto==3 and walt.k==3 and #walt.fix==3 and walt.quote==math.floor((13.9*105+129*1.25+450)/5+.5)*5)
 rows(4)
 for _,o in ipairs(c.offers) do assert(o.k~=3) end
 
@@ -450,7 +450,7 @@ local function customer(fleet)
  c.offers[1].n,c.offers[1].cap=9,1
  if fleet then b.rep500=120;c.mail.fleet=2 end
  local n,r=row(d,"Accept job",fleet and "County" or "Ana Ruiz")
- assert(n and (not fleet or r.lines[6]:find("stand sweep")))
+ assert(n and (not fleet or r.lines[5]:find("stand sweep")))
  assert(C.buy(d,n,4))
  assert(C.valid(d) and K.selected(d))
  return reload_save(d)
@@ -459,7 +459,7 @@ local d=customer()
 local b=d.business
 local x=K.project(d)
 local jr=C.bench290(x)
-assert(jr.fix[1]==35 and jr.extra==67 and jr.quote==265 and jr.bonus==185)
+assert(jr.fix[1]==35 and jr.extra==67 and jr.quote==375 and jr.bonus==230)
 local z=H.diagnostic(x,3)
 assert(z.source=="Carburetor" and z.percent>40)
 local g=C.guide290(x)
@@ -474,7 +474,7 @@ assert(K.commit(d,x) and row(d,"Work on engine","Ana"))
 x.health.damage[35]=28
 assert(K.commit(d,x) and row(d,"Work on engine","Follow-up"))
 local i,r=row(d,"Deliver","Ana")
-assert(i and r.tip:find("tick") and r.tip:find("185") and r.tip:find("4 rep"))
+assert(i and r.tip:find("tick") and not r.tip:find("$230",1,true) and r.tip:find("4 rep"))
 local skipped=reload_save(d)
 assert(C.buy(skipped,i,4))
 assert(skipped.business.cash==b.cash+jr.quote and skipped.business.rep500==b.rep500+8-4)

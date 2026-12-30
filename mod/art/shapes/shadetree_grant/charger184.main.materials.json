@@ -1,0 +1,77 @@
+{
+ "stg_orange184": {
+  "name": "stg_orange184",
+  "mapTo": "stg_orange184",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.93,
+     0.33,
+     0.012,
+     1
+    ],
+    "metallicFactor": 0.1,
+    "roughnessFactor": 0.3169,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ },
+ "stg_amber184": {
+  "name": "stg_amber184",
+  "mapTo": "stg_amber184",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     0.62,
+     0.2,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.4,
+    "emissive": true,
+    "emissiveFactor": [
+     1,
+     0.5,
+     0.12
+    ]
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ },
+ "stg_press184": {
+  "name": "stg_press184",
+  "mapTo": "stg_press184",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.035,
+     0.115,
+     0.26,
+     1
+    ],
+    "metallicFactor": 0.1,
+    "roughnessFactor": 0.42,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
+   },
+   {},
+   {},
+   {}
+  ],
+  "class": "Material"
+ }
+}

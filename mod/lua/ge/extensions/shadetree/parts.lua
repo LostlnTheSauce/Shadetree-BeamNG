@@ -3,18 +3,26 @@ local M={}
 local R=extensions and require("stgRepair510") or dofile("mod/lua/common/stgRepair510.lua")
 M.repair510=R
 M.lifterWear510=R.lifterWear
-function M.releaseCustomer(d,engine,S)
+function M.releaseCustomer(d,engine,S,completed)
  R.transfer(engine,d)
+ local kept={}
  -- The stand and the car share the shop floor. Collect only the ticket's
  -- own takeoffs, leaving the player's parcels, loose stock and other jobs.
  local function collect(x)
   for id,v in pairs(x.bay1000 and x.bay1000.items or {}) do
    if engine.serial and R.owner090(d,v)==engine.serial then
-    x.bay1000.items[id]=nil
-    if S and S.data==x then
-     if S.grip10==id then S.grip10=nil end
-     if S.core510==v then S.core510=nil end
-     S.dirtyBench1000,S.visualChange=true,true
+    local r=v.repair510 or v.cb065
+    if completed and r and r.w>=55 then
+     if v.cb065 then r.owner090,r.paid093=nil,nil
+     else r.used,r.refund090=true,nil end
+     kept[r.tag]=true
+    else
+     x.bay1000.items[id]=nil
+     if S and S.data==x then
+      if S.grip10==id then S.grip10=nil end
+      if S.core510==v then S.core510=nil end
+      S.dirtyBench1000,S.visualChange=true,true
+     end
     end
    end
   end
@@ -22,7 +30,9 @@ function M.releaseCustomer(d,engine,S)
  S=S or shadetree_workshop and shadetree_workshop.input800 and shadetree_workshop.input800()
  collect(d)
  if S and S.primary1000==d and S.data and S.data~=d then collect(S.data) end
- return true
+ local count=0
+ for _ in pairs(kept) do count=count+1 end
+ return true,nil,count
 end
 local fmt=string.format
 local products={
@@ -32,10 +42,10 @@ local products={
  [14]={"Rear main seal",12,"crankSeal","Expose the crank flange behind the flywheel.","Factory fit",0,0},
  [15]={"Oil pan gasket",14,"sumpSeal","Remove the pan and lift its old gasket. Fit to the bare rail.","Factory fit",0,0},
  [16]={"Timing cover gasket",12,"timingSeal","Expose the timing cover flange and lift out the old gasket.","Factory fit",0,0},
- [17]={"Water pump",48,"waterPump","Release the hoses, belt and four pump bolts. Check the pump vent.","Factory fit",0,0},
+ [17]={"Water pump assembly",48,"waterPump","Release the hoses, belt and four pump bolts. Check the pump vent.","Factory fit",0,0},
  [18]={"Upper radiator hose",18,"m4upperHoseFree150","Loosen the radiator clamp with a screwdriver. Lift the hose by its bend.","Factory fit",0,0},
  [19]={"Lower radiator hose",22,"m4lowerHoseFree150","Loosen the lower radiator clamp. Take the rubber section below the alternator.","Factory fit",0,0},
- [20]={"Valve cover gasket",14,"cool550CoverSeal","One bank. Set the removed valve cover down and fit this to its lip.","Factory fit",0,0},
+ [20]={"Valve cover gasket",14,"cool550CoverSeal","One bank. Peel the old gasket from the removed cover before seating the new one on the lip.","Factory fit",0,0},
  [21]={"Intake gasket",16,"seal","One bank. Set a removed intake gasket down to exchange it for this replacement.","Factory fit",0,0},
  [22]={"Radiator repair core",82,"cool550Core","Disconnect both hoses. Set the leaking radiator down and fit this core to its tanks.","Factory fit",0,0},
  [23]={"Thermostat insert",15,"cool550Wax","Set the removed thermostat housing down. Fit this valve to the housing.","Factory fit",0,0},
@@ -43,7 +53,7 @@ local products={
  {"Rod bearing pair",18,"bearingPair","Remove and refit the rod cap at the journal.","Oil clearance %.4f in",.0018,.000041},
  {"Intake valve",26,"valve","Remove spring and odd-numbered valve, then install.","Stem clearance %.4f in",.0012,.00004},
  {"Exhaust valve",29,"valve","Remove spring and even-numbered valve, then install.","Stem clearance %.4f in",.0016,.00004},
- {"Valve springs  /  pair",34,"spring","Remove both springs on one cylinder before fitting either.","Seat force %.0f lb",105,-.47},
+ {"Stock valve springs (pair)",34,"spring","Remove both springs on one cylinder before fitting either.","Seat force %.0f lb",105,-.47},
  {"Spark plug",6,"plug","Disconnect the lead and remove the plug before fitting.","Electrode gap %.3f in",.035,0},
  {"Hydraulic lifters  /  pair",42,"lifter","Remove both lifters on one cylinder before fitting either.","Plunger travel loss %.4f in",0,.00042},
  {"Timing chain",68,"chain","Expose the timing drive and refit the chain.","Stretch %.2f%%",0,.017},
@@ -123,7 +133,7 @@ function M.move(d,i,fromBin)
   local take=removeUsed(src,i-#products)
   dst.used[#dst.used+1]=take
  end
- if R.enabled(d,1) then R.migrate(d);return true,"Check Deliveries" end
+ if R.enabled(d,1) then R.migrate(d);return true,"See Coming to you on the laptop" end
  return true,fromBin and "Moved to active engine stock" or "Stored in garage bins"
 end
 function M.rows(d,fromBin)
@@ -137,11 +147,12 @@ function M.rows(d,fromBin)
    if i==2 then rows[i].mesh="rodCap" end
    rows[i].alder510=getCurrentLevelIdentifier and getCurrentLevelIdentifier()=="west_coast_usa" or nil
    local fit=({[3]="Intake side. Remove the rocker and spring to reach the valve.",[4]="Exhaust side. Remove the rocker and spring to reach the valve.",[1]="Set the removed piston down and fit rings to its crown.",[2]="Fit at the exposed rod journal.",[5]="Fit the springs individually.",[6]="Fit and tighten in an empty plug hole.",[7]="Two lifters. Fit each to its empty bore.",[9]="Pull the crank and aim at an exposed main saddle."})[i] or v[4]
-   rows[i].tip=fit..(rows[i].alder510 and " Delivery between the doors or pickup at Alder Auto Parts." or " Delivery between the garage doors.")
+   rows[i].tip=fit
    if i==6 and shadetree_career500 and shadetree_career500.sponsor510 and shadetree_career500.sponsor510(d) then
     rows[i].price=0;rows[i].spec="Rae covers one plug"
    end
    rows[i].action="Order"
+   if i==22 then rows[i].price,rows[i].action,rows[i].tip=nil,"Locked","Radiators are sold complete." end
   end
  end
  for j,r in ipairs(p.used) do

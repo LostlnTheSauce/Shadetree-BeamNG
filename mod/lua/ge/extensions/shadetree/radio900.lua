@@ -26,7 +26,7 @@ local levels={"Normal","Background","Low","Loud"}
 local mode,live,clip,wait,shop
 local tail,amPreset=0,false
 M.heard,M.running,M.captions,M.toggleCaptions,M.setCaptions=L.heard,L.running,L.captions,L.toggle,L.set118
-local function note(s) if ui_message then ui_message(s,4,"shadetree_radio900") end end
+local function note(s) require("stgSay193").say(s,4,"shadetree_radio900") end
 function M.mode()
  if mode==nil then
   mode=0
@@ -70,7 +70,7 @@ end
 function M.aimed(S)
  local jug=S and S.fluids1000
  if jug and (jug.held or jug.pouring) then return false end
- if not S or not S.centre or not S.rot or S.hand or S.carry or S.grip10 or S.orbit or S.coach or S.under or S.diagnosis
+ if not S or not S.centre or not S.rot or S.hand or S.carry or S.grip10 or S.orbit or S.coach or S.under and shadetree_direct1000.tied192(S) or S.diagnosis
   or S.spray or S.maintenance or S.measure or S.bench900 or S.computer or S.supplies or S.tools or S.truck700 or S.road or S.test806
   or not (gameplay_walk and gameplay_walk.isWalking() and core_camera and core_camera.getForward) then return false end
  local r=L.place(S)-core_camera.getPosition()
@@ -82,11 +82,34 @@ local function setting(S)
  local t=S.data and S.data.business and S.data.business.decor500
  return t and t.stereo160 or 1
 end
+-- The set on the bench: the dial lights up while it plays, the pointer sits on
+-- the station and the volume knob follows the setting.
+local spot184={["AM 353"]=.044,Blues=.1025,Surf=.122}
+local turn184={[2]=-105,[3]=-35,[1]=35,[4]=105}
+function M.draw(S,spawn,move)
+ if not S.loft130 or not S.rot then return end
+ local on=M.station(S)
+ local level=S.data and shadetree_business and setting(S) or 1
+ local key=on..level..tostring(S.centre)
+ if S.radio184==key and S.objects.radio118 then return end
+ S.radio184=key
+ local out=S.rot*vec3(1,0,0)
+ local base=S.centre+S.rot*vec3(6.47,4.62,.900)
+ local function at(x,y,z) return base+S.rot*vec3(y,-x,z) end
+ local face=quatFromDir(out,vec3(0,0,1))
+ local function put(k,m,p,q) if not S.objects[k] then spawn(k,m) end;move(k,p,q or face) end
+ put("radio118","radio184",base)
+ put("radioLit118","radioLit184",on=="Off" and base-vec3(0,0,40) or base)
+ put("radioNeedle118","radioNeedle184",at(spot184[on] or S.needle184 or .044,-.063,.140))
+ S.needle184=spot184[on] or S.needle184
+ local a=math.rad(on=="Off" and -135 or turn184[level] or 0)
+ put("radioVolume118","radioVolume184",at(.048,-.0585,.066),quatFromDir(out,S.rot*vec3(0,-math.sin(a),0)+vec3(0,0,math.cos(a))))
+end
 function M.hint(S)
  if not M.aimed(S) then return end
  local s=M.station(S)
  if s=="Off" then return "RADIO","K   Turn on" end
- return "RADIO   /   "..s,"K   Next station   /   Wheel   Volume "..levels[setting(S)]:lower()
+ return "RADIO   /   "..s,"K   Next station   /   Scroll   Volume "..levels[setting(S)]:lower()
 end
 -- K steps through off, AM 353, Blues and Surf. The wheel sets the saved volume.
 function M.use(S,delta)

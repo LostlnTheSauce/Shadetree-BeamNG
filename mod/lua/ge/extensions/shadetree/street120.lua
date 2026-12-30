@@ -67,6 +67,12 @@ function M.fit120(d,row,on)
   if d.spark.coil then return false,"Remove the original coil first" end
   if d.top.head[1]==0 and d.top.head[2]==0 then return false,"Fit a cylinder head first" end
  end
+ local B=key=="coil" and shadetree_parts120 and shadetree_parts120.bay186
+ if B then
+  local why=not on and B.block(d,"coil")
+  if why then return false,why end
+  B.fitted(d,"coil",on)
+ end
  s[key]=on
  return true,row.label..(on and " fitted" or " removed")
 end
@@ -75,7 +81,7 @@ local function location(d,i)
  if i<=2 then return shadetree_parts120 and shadetree_parts120.location(d,r[1]) or "In stock" end
  if M.variant(d)==i-1 and d.loc.filter==0 then return "Installed" end
  for _,order in ipairs(d.delivery170 and d.delivery170.orders or {}) do
-  for _,piece in ipairs(order.pieces) do if piece.model==r[3] then return "Deliveries   /   ST-"..order.id end end
+  for _,piece in ipairs(order.pieces) do if piece.model==r[3] then return "Coming to you   /   ST-"..order.id end end
  end
  for _,o in pairs(d.bay1000 and d.bay1000.items or {}) do
   if o.model==r[3] then return o.y>6.63 and o.z>.15 and "Back shelves" or o.z<.1 and "Shop floor" or "In bay" end

@@ -161,6 +161,11 @@ function C.validItem(o)
   (r.side==1 or r.side==2) and (r.float==false or wear(r.float)) and (r.pump==false or wear(r.pump)))
 end
 local faultIds={"jets1","pump1","valve1","seal1"}
+-- Uninitialized fitted circuits have factory defaults. Inspecting them must not create save state.
+function C.inspect151(d,write)
+ local k=body(d)
+ if k then return k,get(d,k,write) or new() end
+end
 function C.read(d,s)
  local h=get(d,body(d))
  if h and s==117 then return math.max(h.jets1 or 0,mate(h,1) or 0) end
@@ -279,7 +284,7 @@ function C.buy(d,i)
   else box.pieces[#box.pieces+1]={item=v,label=v.label,model=v.model} end
  end
  if b.economy then shadetree_business.post700(d,b,a[1],-a[2]) end
- return true,"ST-"..box.id.."   /   Check Deliveries for arrival or switch to pickup"
+ return true,"ST-"..box.id.."   /   See Coming to you on the laptop"
 end
 local function release(S,o)
  local B=shadetree_bay1000
@@ -829,7 +834,7 @@ local function customerUse(S,t,delta,o)
  return ok,msg
 end
 function C.bay(S,eye,f,cmd,delta)
- if not S.rear1000 or S.hand or S.carry or S.truck700 or S.test806 or S.hold or S.driver105 or S.under or S.coach or S.spray or S.diagnosis or S.maintenance or S.bench900 or S.hoist140 or S.orbit or S.measure then return end
+ if not S.rear1000 or S.hand or S.carry or S.truck700 or S.test806 or S.hold or S.driver105 or S.under and shadetree_direct1000.tied192(S) or S.coach or S.spray or S.diagnosis or S.maintenance or S.bench900 or S.hoist140 or S.orbit or S.measure then return end
  if cmd and cmd~="scroll" and cmd~="wheelFallback" and cmd~="use" then return end
  local v=S.data.bay1000.items[S.grip10]
  local r=v and v.cb065
@@ -841,14 +846,14 @@ function C.bay(S,eye,f,cmd,delta)
    if not cmd then return v.label,"E twice   Scrap" end
   end
   if cmd=="use" then return false,"Release inspect to place" end
-  if not cmd then return v.label,r.single and "4x loupe   /   Wheel   Turn   /   Release Alt I to place" or "Wheel   Turn   /   Release Alt I to place" end
+  if not cmd then return v.label,r.single and "4x loupe   /   Scroll   Turn   /   Release Alt I to place" or "Scroll   Turn   /   Release Alt I to place" end
   return
  end
  if r and cmd and cmd~="use" then return end
  local t=C.target(S,eye,f,r)
  if not t then
   if r and not cmd and not (shadetree_surface280 and shadetree_surface280.wash(S,eye,f,false)) then
-   return v.label,r.kind=="bowl" and "E   Place   /   On bench, lift float or pump" or "E   Place or fit   /   Alt I   Inspect"
+   return v.label,r.kind=="bowl" and "E   Set down   /   On bench, lift float or pump" or "E   Set down or fit   /   Alt I   Inspect"
   end
   return
  end
@@ -864,9 +869,7 @@ function C.bay(S,eye,f,cmd,delta)
  local h=get(d,body(d)) or new()
  local held=h["turn"..t.i]
  if t.kind=="bolt" then
-  local stage=held:sub(t.j,t.j)
-  local label="Bowl bolt "..t.j.."   /   "..stage.." of 3"
-  return label,"Wheel   Loosen / tighten   /   3/8 in"
+  return shadetree_tools1000.panel194(S,"carb065","bowl"..t.i.."_"..t.j,tonumber(held:sub(t.j,t.j)))
  end
  if t.kind=="bowl" then
   if t.i==1 and d.links and d.links.fuel then return "Primary fuel bowl","Release fuel union   /   5/8 in" end
@@ -876,11 +879,8 @@ function C.bay(S,eye,f,cmd,delta)
  if t.kind=="valve" and h.valve1 then
   local stage=h.valveThread or 3
   local tools=shadetree_tools1000
-  local fit=tools and tools.feedback111 and tools.feedback111(S,"carb065","valve",stage)
-  local title="Power valve   /   "..(stage==3 and "Tight" or stage==0 and "Loose" or stage.." / 3 turns")
-  if stage==0 then return title,"E   Lift"..(fit=="fit" and "   /   Wheel up   Seat" or "") end
-  if fit~="fit" then return title,"Needs 1 in wrench" end
-  return title,stage==3 and "Wheel down   Loosen" or "Wheel down   Loosen   /   Up   Seat"
+  local why=stage==0 and tools.feedback111(S,"carb065","valve",0)~="fit" and "E   Lift" or nil
+  return tools.panel194(S,"carb065","valve",stage,{why=why,tip=stage==0 and "E   Lift   /   Scroll up to tighten"})
  end
  if t.kind=="jets" or t.kind=="calibrate" then
   local tune=d.tune or shadetree_tune.new()
@@ -888,8 +888,12 @@ function C.bay(S,eye,f,cmd,delta)
   if t.kind=="calibrate" then return "Jet pair   /   "..size,"Screwdriver + wheel   Select pair size" end
   if t.j==1 and not h["jets"..t.i] or t.j==2 and not mate(h,t.i) then return "Jet well","Empty" end
   local depth=level(h,t.i,t.j)
-  return "Main jet   "..size,depth==0 and "E   Lift   /   Wheel up   Seat" or
-   depth==1 and "Screwdriver   /   Wheel down   Loosen   /   Up   Seat" or "Screwdriver   /   Wheel down   Loosen"
+  local tools=shadetree_tools1000
+  local why=depth==0 and tools.feedback111(S,"carb065","jet",0)~="fit" and "E   Lift" or nil
+  local title,tip=tools.panel194(S,"carb065","jet",depth==2 and 3 or depth,{name="Main jet "..size,why=why,
+   tip=depth==0 and "E   Lift   /   Scroll up to tighten"})
+  -- A jet has two turns, so one turn is half way along the three bars.
+  return depth==1 and title.."   +" or title,tip
  end
  return name,h[t.kind..t.i] and "E   Lift out" or "Empty seat"
 end

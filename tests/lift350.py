@@ -37,7 +37,7 @@ for _,yaw in ipairs({0,1.43,-2.55}) do
  B.bag120(d)
  local gear=R.ensure(d)
  local centre=vec3(-209.85,-28.45,120.92)
- local S={loft130=true,rear1000=true,data=d,centre=centre,bench=centre+vec3(-1,3,.9),mount=centre+vec3(0,1,.9),rot=Q,pos={},underTargets={},id=17,objects={}}
+ local S={loft130=true,rear1000=true,data=d,centre=centre,bench=centre+vec3(-1,3,.9),mount=centre+Q*vec3(0,1,.9),rot=Q,pos={},underTargets={},id=17,objects={}}
  local function at(x,y,z) return centre+Q*vec3(x,y,z or 0) end
  local v={pos=centre,moving=false}
  function v:getVelocity()return vec3(self.moving and 1 or 0,0,0) end

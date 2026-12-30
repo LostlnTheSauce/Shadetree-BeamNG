@@ -1,4 +1,5 @@
 -- 353 native vehicle package. The engine nodes, motor and drivetrain stay stock.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
 local chassisProfile
 local slot="stg400_installed"
@@ -74,7 +75,7 @@ function M.apply(v,d,work,standProject)
   v:setMeshAlpha(on and 1 or 0,k,false)
   if mask and not on then
    mask.off[#mask.off+1]=k
-   if k=="sg4_filter" or k=="sg4_filterOpen" or k=="sg4_m4fuelFilter1" or k=="sg4_m4fuelFilter2" then
+   if k:find("clubFilter",1,true) or k=="sg4_filter" or k=="sg4_filterOpen" or k=="sg4_m4fuelFilter1" or k=="sg4_m4fuelFilter2" then
     mask.filters[k]=true
     mask.check[#mask.check+1]=k
    elseif k=="barstow_engbay_radsupport" or k:match("m4battery%d$") or
@@ -93,6 +94,15 @@ function M.apply(v,d,work,standProject)
  local aDrive=d.aux and d.aux.fitted or {fan=1,pulley=1}
  -- Only touch our 353 props. Beam's deform/break flags still take precedence.
  local fan=active and not d.customer090 and aDrive.fan~=0 and d.top.pump
+ -- 1.8.0: a broken unit has its own driving copy. Cars spawned from an
+ -- older build do not carry the copies and keep the plain ones.
+ local broke,copies=d.customer090 and {} or cond180.road(d),{}
+ for _,b in pairs(a.vdata.flexbodies or {}) do
+  local base=b.mesh and b.mesh:match("^sg4_(.+_c%d)$")
+  if base then copies[base]=true end
+ end
+ for k,n in pairs(broke) do if not copies[k.."_c"..n] then broke[k]=nil end end
+ if broke.auxFan or broke.auxClutch then fan=false end
  local pulleys=active and aDrive.pulley~=0 and d.top.balancer
  v:queueLuaCommand(string.format([[
    for _,p in pairs(v.data.props or {}) do
@@ -107,7 +117,17 @@ function M.apply(v,d,work,standProject)
  ]],tostring(not fan),tostring(not pulleys)))
  for _,b in pairs(a.vdata.flexbodies or {}) do
    local k=b.mesh
-   if k=="barstow_engbay_radsupport" and shadetree_battery130 then
+   local base,level
+   if k then base,level=k:match("^sg4_(.+)_c(%d)$") end
+   if base then
+     local fits=broke[base]==tonumber(level)
+     local on=fits and active
+     if base:match("^m4battery") and shadetree_battery130 then on=fits and not work and not rear end
+     if base:match("^aux") then on=on and d.top.pump end
+     set(k,on)
+   elseif k and k:sub(1,4)=="sg4_" and broke[k:sub(5)] then
+     set(k,false)
+   elseif k=="barstow_engbay_radsupport" and shadetree_battery130 then
      -- The original battery and coolant overflow bottle share this mesh.
      set(k,not (work or native))
    elseif k and k:sub(1,11)=="sg4_rear160" then
@@ -120,7 +140,7 @@ function M.apply(v,d,work,standProject)
      set(k,active and not native)
    elseif k=="barstow_radiator_stock" or k=="barstow_radiator_performance" then
      local n=d.systems and d.systems.fitted.radiator or 1
-     set(k,d.service.stage~="vehicle" or (active and (not native or n==1)))
+     set(k,d.service.stage~="vehicle" or (active and (not native or n==1 and not broke.m4radiator1)))
    elseif stock[k] then
      set(k,active and not native)
    end
@@ -133,6 +153,14 @@ function M.customer(v,job)
  local d=shadetree_assembly.new()
  d.aux=shadetree_accessories.new()
  d.systems=shadetree_systems.new()
+ if type(job.look142)=="table" and job.physical090 and shadetree_finish then
+  -- The service view draws the owner's covers, cleaner and individual
+  -- plug leads. Bay 2 checks still identify the native 353 by its casting.
+  local f=shadetree_finish.ensure(d)
+  for k,n in pairs(job.look142) do if shadetree_finish.options[k] then f[k]=n end end
+  f.block=1
+  if not shadetree_finish.valid(d) then d.finish=nil end
+ end
  if job.physical090 then
   d.customer090=true
   shadetree_coach600.engine090.mask(d,job)
@@ -183,9 +211,11 @@ local function finish(d)
 end
 local function cover(f)
  if f.style==3 then return "coverChrome" end
+ if f.style>=5 then return "clubCover"..f.style end
  return "cover"..(f.style==2 and "" or "S"..f.style).."P"..f.cover
 end
 local function trim(raw,f)
+ if f.air>=5 and (raw=="lid" or raw=="filter") then return (raw=="lid" and "clubLid" or "clubFilter")..f.air end
  if raw=="lid" then return ({"lid","lidChrome","lidOpen","lidBlack"})[f.air] end
  if raw=="filter" and f.air==3 then return "filterOpen" end
  if (raw=="iron" or raw=="dual") and f.intake==2 then return raw.."Bright" end
@@ -219,24 +249,64 @@ local function roots(d)
  if b.upper>0 then out["r6Snout"..b.upper]=true end
  if b.idler then out.r6Idler=true end
  if b.belt and b.wear<100 then out["r6Belt"..b.crank..b.upper]=true end
- if b.adapter then out.r6Adapter=true end
+ if b.adapter then out["r6Adapter"..(b.size==3 and "3" or "")]=true end
  if b.second then out.r6Front=true end
  if b.adapter and d.loc.quad==0 then out.r6Rear=true end
  if b.rail then out.r6Rail=true end
- if b.scoop then out.r6Scoop=true end
+ if b.scoop then out["r6Scoop"..(b.size==3 and "3" or "")]=true end
  return out
+end
+-- With a carb on top of a blower the plain engine's lines do not reach. Each
+-- has its own shape here: at = the end that is worked, far = the end that stays
+-- on the pump line, the firewall or the distributor.
+local function lines192(d)
+ local b=d.performance and d.performance.roots
+ if not b or not b.adapter or d.loc.quad~=0 then return end
+ local one=b.size==3
+ local s=one and "177" or ""
+ local y=one and 0 or -.116
+ local W196=shadetree_performance and shadetree_performance.wet186
+ return {
+  fuel=b.rail and not one and {mesh=W196 and W196.riseFront(d)>0 and "blowFuelRail196" or "blowFuelRail",at=vec3(.179,.070,.205),far=vec3(.200,.362,.030),fixed=true}
+   or {mesh=one and "blowFuel177" or "blowFuelRear",at=vec3(.132,y+.134,.257),far=vec3(.200,.362,.030)},
+  throttle={mesh="blowThrottle"..s,at=vec3(.166,y,.232),far=vec3(.210,-.409,.112)},
+  vacuum={mesh="blowVac"..s,at=vec3(.125,y-.143,.237),far=vec3(.048,-.315,-.054)}
+ }
+end
+M.lines192=lines192
+local lineShapes={"blowFuelRail","blowFuelRail196","blowFuelRear","blowFuel177","blowThrottle","blowThrottle177","blowVac","blowVac177"}
+local function placeLines(S,spawn,move,q,hidden)
+ local d,seen=S.data,{}
+ for k,l in pairs(lines192(d) or {}) do
+  if S.pos[k] and (k~="fuel" or d.links.pump) then
+   local rise=q*vec3(0,0,l.fixed and 0 or S.rise120 or 0)
+   local p,r=S.mount+q*l.at+rise,q
+   if not d.links[k] then
+    -- Loose: it swings aside round the end that stays put.
+    local arm=l.at-l.far
+    r=quatFromEuler(k=="vacuum" and -.07 or .05,0,k=="fuel" and -.16 or .12)*q
+    p=S.mount+q*l.far+rise+r*arm
+   end
+   S.pos[k]=p
+   move(k,hidden,q)
+   if not S.objects[l.mesh] then spawn(l.mesh,l.mesh) end
+   move(l.mesh,p,r);seen[l.mesh]=true
+  end
+ end
+ for _,m in ipairs(lineShapes) do if S.objects[m] and not seen[m] then move(m,hidden,q) end end
 end
 local function blowerWork(S,spawn,move,q,hidden)
  local d=S.data
  local b=d.performance and d.performance.roots
- if not b and not S.rootsVisible then return end
- local visible=roots(d)
+ if not b and not S.rootsVisible then placeLines(S,spawn,move,q,hidden);return end
+ local B=shadetree_performance and shadetree_performance.blower186
+ local visible=B and B.visible(S,q) or {}
  -- The rear four-barrel is still the player's original part with its own
  -- fasteners and linkage targets. The front carb travels with the kit.
- if visible.r6Rear then
+ if b and b.adapter and d.loc.quad==0 then
   local shift=q*(b.size==3 and vec3(0,0,.185) or vec3(0,-.116,.185))
-  for _,k in ipairs({"quad","bolt1","bolt2","bolt3","bolt4","fuel","throttle","vacuum"}) do
-   if S.pos[k] and (k~="fuel" or d.links.pump) then
+  for _,k in ipairs({"quad","bolt1","bolt2","bolt3","bolt4"}) do
+   if S.pos[k] then
     S.pos[k]=S.pos[k]+shift
     local i=tonumber(k:match("^bolt([1-4])$"))
     if i then
@@ -247,19 +317,12 @@ local function blowerWork(S,spawn,move,q,hidden)
     else move(k,S.pos[k],q) end
    end
   end
-  move("ports",S.mount+shift,q)
-  visible.r6Rear=nil
+  move("ports",S.mount+shift+q*vec3(0,0,S.rise120 or 0),q)
  end
- if b and b.base and d.loc.dual==0 then
-  move("dual",hidden,q)
-  for i=1,8 do
-   local key="rail"..i
-   if S.pos[key] then S.pos[key]=hidden;move(key,hidden,q) end
-  end
- end
- for k in pairs(visible) do
+ placeLines(S,spawn,move,q,hidden)
+ for k,at in pairs(visible) do
   if not S.objects[k] then spawn(k,k) end
-  move(k,S.mount,q)
+  move(k,at[1],at[2])
  end
  for k in pairs(S.rootsVisible or {}) do if not visible[k] then move(k,hidden,q) end end
  S.rootsVisible=visible
@@ -269,12 +332,33 @@ function M.work(S,spawn,move,q)
  local hidden=S.bench-vec3(0,0,20)
  blowerWork(S,spawn,move,q,hidden)
  if not S.transfer and S.objects.longblock then move("longblock",S.mount,q) end
- if not S.objects.inPan then spawn("inPan","sumpLoose1100");spawn("breather","pcv400") end
- local pan=not S.transfer and d.bottom.pan and S.mount+q*vec3(0,0,-.49)
+ if not S.objects.breather then spawn("breather","pcv400") end
+ local bent=cond180.unit(d,"pan")
+ local function shape(k,model)
+  model=cond180.mesh(model,bent)
+  S.panShape180=S.panShape180 or {}
+  if S.panShape180[k]~=model and S.objects[k] then
+   local old=scenetree and scenetree.findObjectById(S.objects[k])
+   if old then old:delete() end
+   S.objects[k]=nil
+   if S.pose805 then S.pose805[k]=nil end
+  end
+  S.panShape180[k]=model
+  if not S.objects[k] then spawn(k,model) end
+ end
+ shape("inPan","sumpLoose1100")
+ local pan=not S.transfer and not S.pan180 and d.bottom.pan and S.mount+q*vec3(0,0,-.49)
  move("inPan",pan and not d.bottom.drainOpen and pan or hidden,q)
- if pan and d.bottom.drainOpen and not S.objects.openPan080 then spawn("openPan080","sumpOpenLoose080") end
+ if pan and d.bottom.drainOpen then shape("openPan080","sumpOpenLoose080") end
  if S.objects.openPan080 then move("openPan080",pan and d.bottom.drainOpen and pan or hidden,q) end
  move("breather",shadetree_assembly.installed(d) and d.service.covers[1] and S.mount or hidden,q)
+end
+-- Which hoses run between filter, regulator, booster and the line from the tank.
+function M.bayFuel192(d)
+ local E=shadetree_efi120
+ local r=E and E.replaces and E.replaces(d,"regulator") and "E" or "C"
+ local p=E and E.replaces and E.replaces(d,"electricPump") and "E" or d.systems and (d.systems.fitted.electricPump or 0)>0 and "B" or "0"
+ return {"bayFuelF"..r,"bayFuel"..r..p}
 end
 function M.selection(d)
  local f=finish(d)
@@ -289,21 +373,22 @@ function M.selection(d)
   local n=a[i==1 and "left" or "right"]
   if t.head[i]>0 then m["head"..i.."_"..t.head[i]]=true end
   if t.exhaust[i] then m["x"..i.."_"..n.."_"..f.header]=true end
-  if d.service.covers[i] then m["v"..i.."_"..f.style.."_"..(f.style==3 and 1 or f.cover)]=true end
+  if d.service.covers[i] then m["v"..i.."_"..f.style.."_"..((f.style==3 or f.style>=5) and 1 or f.cover)]=true end
  end
  for k,n in pairs(d.loc) do if n==0 and not shadetree_assembly.seals[k] then m[shadetree_catalog900 and shadetree_catalog900.model(d,k) or trim(k,f)]=true end end
  m["cap"..f.cap]=s.cap
  for _,w in ipairs(s.wires) do if w~=0 and s.cap then m["loom"..f.wire]=true end end
  local sys=d.systems or shadetree_systems.new()
+ local neck=d.loc.dual==0 or d.loc.iron==0
  for k,n in pairs(sys.fitted) do
-  if n>0 and not (k=="radiator" and n==1) then m["m4"..k..n]=true end
+  if n>0 and not (k=="radiator" and n==1) and (k~="thermostat" or neck) then m["m4"..k..n]=true end
  end
  m.necks150=sys.fitted.radiator>0
- if t.pump then m.bypass1501=true end
+ if t.pump and neck then m.bypass1501=true end
  for k,on in pairs(sys.links) do
   if k=="upperHose" or k=="lowerHose" then
    local cool=shadetree_systems and shadetree_systems.cool550
-   if not (cool and cool.bare(d,k)) and ((k=="upperHose" and sys.fitted.thermostat>0) or (k=="lowerHose" and t.pump)) then
+   if not (cool and cool.bare(d,k)) and ((k=="upperHose" and neck and sys.fitted.thermostat>0) or (k=="lowerHose" and t.pump)) then
     m["m4"..k..((on and m.necks150) and "" or "Free150")]=true
    end
   else m["m4"..k]=on and (k~="feed" or d.links.pump) end
@@ -322,14 +407,23 @@ function M.selection(d)
   for _,p in ipairs(shadetree_efi120.parts120(d)) do if p.installed then m[p.model]=true end end
  end
  if shadetree_turbo130 then
-  for i=1,2 do local k=shadetree_turbo130.elbow(d,i);if k then m[k]=true end end
+  for k in pairs(shadetree_turbo130.extras(d)) do m[k]=true end
   for _,p in ipairs(shadetree_turbo130.parts120(d)) do if p.installed then m[p.model]=true end end
  end
+ local raised=lines192(d)
+ if raised then
+  m["blowPorts"..(d.performance.roots.size==3 and "177" or "")]=true
+  m[raised.fuel.mesh]=d.links.fuel and d.links.pump
+  m[raised.throttle.mesh]=d.links.throttle
+  m[raised.vacuum.mesh]=d.links.vacuum
+ end
+ for _,k in ipairs(M.bayFuel192(d)) do m[k]=true end
  m.pump807=a.pump==1
  m.pumpSport807=a.pump==2
  m.feed=shadetree_assembly.installed(d) and d.service.covers[1] or false
  for k in pairs(roots(d)) do m[k]=true end
  if m.r6Base and d.catalog900 then m["inlet900"..d.catalog900.intake]=nil end
+ m.inlet9007=nil
  if m.r6Base then m.dual=nil;m.dualBright=nil end
  if m.r6Rear then
   if d.performance.roots.size==3 then
@@ -342,12 +436,12 @@ function M.selection(d)
  end
  if shadetree_street120 then
   if d.loc.filter==0 and shadetree_street120.element(d) and not m.twins900filter then
-   m.filter=nil;m.filterOpen=nil;m[shadetree_street120.element(d)]=true
+   m.filter=nil;m.filterOpen=nil;m.clubFilter5=nil;m.clubFilter6=nil;m[shadetree_street120.element(d)]=true
   end
   m.coil120=shadetree_street120.coil(d)
   if shadetree_street120.rise(d)>0 then
    m.spacer120=true
-   for _,k in ipairs({"quad","vac900","efiBody120","lid","lidChrome","lidBlack","lidOpen","base","filter","filterOpen","element120","elementRace120","nut"}) do
+   for _,k in ipairs({"quad","vac900","efiBody120","lid","lidChrome","lidBlack","lidOpen","clubLid5","clubLid6","clubFilter5","clubFilter6","base","filter","filterOpen","element120","elementRace120","nut"}) do
     if m[k] then m[k]=nil;m["rise120"..k]=true end
    end
   end

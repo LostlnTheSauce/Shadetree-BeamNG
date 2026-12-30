@@ -17,7 +17,7 @@ function D.sample(kind,w)
   m.period=.82
  elseif kind=="damp" then
   m.value=math.floor(1+3.9*s)
-  m.text=m.value.." rebound"..(m.value>1 and "s" or "").."   /   "..(s>.52 and "Oil trail below seal" or "Dry tube")
+  m.text=m.value.." rebound"..(m.value>1 and "s" or "").."   /   "..(w.damper>=65 and "Oil trail below seal" or w.damper>=25 and "Dust ring at seal" or "Dry tube")
   if (w.spring or 0)>60 then m.text=m.text.."   /   Low corner";m.low096=true end
   m.period=m.value*.39
   m.sound="hose"
@@ -25,9 +25,12 @@ function D.sample(kind,w)
   local bind=scale(w.hydraulic or 0,50)
   f=math.max(bind,f*.65)
   m.value=math.max(.12,2.8-1.86*b-2.52*f)
-  m.text=string.format("%.1f turns   /   %s   /   %.0f mm lining",m.value,
-   f>.44 and "Steady scrape" or b>.43 and "Low rumble" or "Quiet",math.max(1,10-w.pad*.092))
-  m.sound=f>.44 and "squeal" or b>.43 and "metal" or "hose"
+  -- A hand spin can reveal contact, not lining thickness. That takes
+  -- a separate gauge against the exposed friction edge.
+  local thin=(w.pad or 0)>=65
+  m.feel=f>.44 and "Steady scrape" or b>.43 and "Low rumble" or thin and "Light rasp" or "Quiet"
+  m.text=string.format("%.1f turns   /   %s",m.value,m.feel)
+  m.sound=f>.44 and "squeal" or b>.43 and "metal" or thin and "squeal" or "hose"
   m.period=.38+m.value*.66
  end
  return m
@@ -40,6 +43,7 @@ function D.start(S,i,m,customer)
   m.start=S.under.rest370[i] or 0
  end
  m.index=i;m.age=0;m.customer=customer
+ m.ticket1500=customer and S.job and S.job.ticket or nil
  S.test370=m
  if shadetree_systems and shadetree_systems.sound then shadetree_systems.sound(m.sound,m.sound=="squeal" and .1 or .19,.77) end
 end
@@ -61,6 +65,21 @@ function D.rotation(m)
  if m.kind=="play" or m.kind=="lift" then return 0,m.value*.035*math.sin(6*math.pi*t)
  elseif m.kind=="damp" then return 0,0 end
  return math.pi*2*m.value*(2-t)*t,0
+end
+-- Bay 2 normally uses native flexbodies. Only borrow the workshop wheel
+-- while a comparison is moving, never after changing tickets or opening
+-- the corner. Leave the actual vehicle and the rest of its axle alone.
+function D.comparison1500(S,i,c)
+ local m,j=S.test370,S.job
+ if not (j and j.physical090 and j.axle370 and m and m.customer and m.index==i
+  and m.ticket1500==j.ticket and m.age<m.period) then return end
+ if c and (c.wheelOff or c.turn and c.turn.lug and c.turn.lug~="33333") then return end
+ return m
+end
+function D.travel1500(m)
+ if m.kind~="damp" then return 0 end
+ local t=math.min(1,m.age/m.period)
+ return .049*(1-t)*math.sin(2*math.pi*m.value*t)
 end
 -- Temporary travel indicator at the rim. Same sweep and scale on both
 -- corners. Let the player compare readings without pass/fail colors.

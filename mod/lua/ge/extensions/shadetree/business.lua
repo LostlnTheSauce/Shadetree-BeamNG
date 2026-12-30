@@ -21,6 +21,9 @@ local function entry(v)
  return type(v)=="table" and type(v.name)=="string" and type(v.spec)=="string" and type(v.tip)=="string"
     and (v.lines==nil or list(v.lines,32,function(x) return type(x)=="string" end))
 end
+local function recent140(v)
+ return type(v)=="table" and int(v.key,1001,22999) and int(v.price,1,2147483647) and int(v.qty,1,16)
+end
 local function reading(x) return type(x)=="number" and x>=0 and x<1e6 end
 local function run(r)
  if not entry(r) or type(r.plot)~="table" or not reading(r.plot.peakHP) or not reading(r.plot.peakNm) then return false end
@@ -51,6 +54,7 @@ function M.valid(d)
  if shadetree_running600 and not shadetree_running600.valid(d) then return false end
  if shadetree_service600 and not shadetree_service600.valid(d) then return false end
  if shadetree_ownership600 and not shadetree_ownership600.valid(d) then return false end
+ if shadetree_visit184 and not shadetree_visit184.valid(d) then return false end
  if shadetree_clock600 and not shadetree_clock600.valid(d) then return false end
  if shadetree_decor500 and not shadetree_decor500.valid(d) then return false end
  if shadetree_undercar and not shadetree_undercar.valid(d) then return false end
@@ -65,7 +69,7 @@ function M.valid(d)
  local b=d.business
  if b==nil then return true end
  if type(b)~="table" or not int(b.cash,0,2147483647) or type(b.economy)~="boolean" or not int(b.mode,1,3) or
- not int(b.seed,1,9999999) or type(b.sold)~="table" or not list(b.cart,12,part) or not list(b.journal,40,entry) or
+ b.recent140~=nil and not list(b.recent140,12,recent140) or not int(b.seed,1,9999999) or type(b.sold)~="table" or not list(b.cart,12,part) or not list(b.journal,40,entry) or
  not list(b.sheets,12,entry) or not list(b.runs,8,run) then return false end
  if shadetree_contracts and not shadetree_contracts.valid(b.contracts) then return false end
  for k,v in pairs(b.sold) do if type(k)~="string" or not k:match("^ad[1-6]$") or v~=true then return false end end
@@ -118,7 +122,7 @@ local modes={"Apprentice","Shadetree","Experienced"}
 local function sheet(d)
  local r=shadetree_tune.report(d)
  local lines={string.format("%.1f ci    /    %.2f static    /    %.2f dynamic",r.ci,r.cr,r.dcr),
- string.format("%.1f AFR    /    %.0f CFM at 5000 rpm    /    %.0f octane",r.afr,r.cfm,r.octane),
+ string.format("%.1f AFR    /    %.0f CFM at 5000 rpm",r.afr,r.cfm),
  string.format("%.2f rod ratio    /    %.0f ft/min at 5000 rpm",r.rodRatio,r.pistonSpeed),
  "Cam "..d.top.cam.."    /    Heads "..table.concat(d.top.head," + ").."    /    "..(shadetree_assembly.installed(d) or "open intake")}
  for i,v in ipairs(shadetree_tune.rows(d)) do lines[#lines+1]=v.name.."     "..tostring(v.value) end
@@ -163,7 +167,16 @@ function M.rows(d,t)
   else
    rows[1]=row("Workshop account",b.economy and "Cash purchases" or "Sandbox","Start with $6,500. Paid projects can be sold from the rack. Returning to sandbox removes their resale value.","Switch mode","terminal") end
   rows[2]=row("Workshop help",modes[b.mode],"Change the work card, workshop tips and diagnostic help for this garage.","Change guidance","manual")
-  for _,v in ipairs(b.journal) do rows[#rows+1]=v end
+  for _,v in ipairs(b.journal) do
+   -- Translate old Bay 2 receipts for display without rewriting the save.
+   if v.tip and v.tip:find("Book labor at ",1,true) then
+    local copy={}
+    for k,value in pairs(v) do copy[k]=value end
+    copy.tip=v.tip:gsub("Book labor at %$%d+/h plus fitted parts%.","Payment on hand-back.")
+    v=copy
+   end
+   rows[#rows+1]=v
+  end
  elseif t==13 then
   rows[1]=row("Send order",#b.cart.." items   /   $ "..total(b.cart),"One delivery to the garage door in 25 seconds. Press K at the parcel.","Place order","parcel")
   for _,v in ipairs(b.cart) do local s=sku(v);rows[#rows+1]=row(s[1],s[3],s[4],"Remove item",nil,s[2]) end
@@ -266,7 +279,7 @@ function M.act(p,a,n,confirm,result)
   p.reference=not p.reference and b.runs[i-1].plot or nil
   return result(true,p.reference and "Reference set. Open another pull or run a sweep." or "Automatic comparison restored.")
  end
- if t==17 and shadetree_parts.repair510 and shadetree_parts.repair510.enabled(d,1) then return result(false,"Open Parts store") end
+ if t==17 and shadetree_parts.repair510 and shadetree_parts.repair510.enabled(d,1) then return result(false,"Order under Parts on the laptop") end
  if t==17 then
   if a=="bins" then p.bins=not p.bins;p.i=1;return result(true,p.bins and "Garage bins" or "Project rack") end
   if (a=="store" and not p.bins) or (a=="use" and p.bins) then

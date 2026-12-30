@@ -325,6 +325,7 @@ local function makeCar(d,b,m,a,total)
    if sys then
     sys.fitted.radiator,sys.fitted.battery=0,0
     sys.links.upperHose,sys.links.lowerHose,sys.links.positive,sys.links.ground=false,false,false,false
+    sys.terminal142=nil
    end
    e.bottom.coolant=0
   elseif a.missing then
@@ -401,6 +402,12 @@ function M.preview080(d,n,seed)
  local b,m=view(d)
  return makeCar(d,b,m,a,a.ask+a.transport)
 end
+-- A customer's car starts from the same builder as a car for sale. It takes
+-- the next serial, never the listing, the lot or the account.
+function M.build184(d,a,seed)
+ local b,m=view(d)
+ return makeCar(d,b,{next=m.next,seed=math.max(1,seed)},a,0)
+end
 local function purchase(d,b,m,a,total)
  local deal=m.deals[a.n]
  if deal.sold then return false,"Already sold" end
@@ -475,7 +482,7 @@ function M.visit069(d,n,seed,k,amount)
   if k=="reserve" then
    if amount~=a.ask then return false,"Check the current price first" end
    if not funds(b,amount) then return false,low end
-   if #m.cars>=MAXCARS then return false,"Make room in My cars first" end
+   if #m.cars>=MAXCARS then return false,"Make room in Your cars first" end
    return true,"Reserved"
   end
   if k=="collect" or k=="buy" then
@@ -515,7 +522,7 @@ local function market(d,b,m,add)
    end)
   local s=deal.step
   add({name="Look closer   /   "..a.title,spec=s==0 and "Inspection   /   $"..FEE or s==1 and "Show the seller what you found" or "Price agreed",
-   tip="A report covers engine, tires and clutch. For a free look or a better deal in person, visit the seller through Trips.",price=s==0 and FEE or nil,
+   tip="A report covers engine, tires and clutch. For a free look or a better deal in person, set the GPS and go see it.",price=s==0 and FEE or nil,
    action=deal.sold and "Sold" or s==0 and "Inspect" or s==1 and "Negotiate" or "Fully checked"},function()
     if shadetree_world700 and shadetree_world700.reserved069 and shadetree_world700.reserved069(d,i) then return false,"Price agreed for trailer collection" end
     return check(b,m,a)
@@ -543,8 +550,7 @@ local function restorationIssue(car)
  local code,link,msg=A.fault(d)
  if code~=0 or link then return msg or "Check engine connections" end
  -- It drives with a slack or missing alternator. It is not finished.
- local slack=shadetree_front1100 and shadetree_front1100.fault(d)
- if slack then return slack end
+ if shadetree_front1100 and shadetree_front1100.fault(d) then return "Go over the engine once more" end
  if shadetree_accessories and not shadetree_accessories.belted230(d) then return "Fit the alternator and its belt" end
  local b,s=e.bottom,e.systems
  if not b.filter or (b.filterTurns090 or 3)<3 or not b.pump or not b.pickup or not b.frontSeal or not b.rearSeal or b.drainOpen or b.oil<3 then return "Check oil system" end
@@ -554,7 +560,7 @@ local function restorationIssue(car)
  if not s.links.chargeCable or s.charge<=0 then return "Check battery and charge lead" end
  local roots=e.performance and e.performance.roots
  if roots and roots.size>0 then
-  if not roots.scoop or roots.wear>=100 then return "Check blower scoop and belt" end
+  if not roots.scoop or not roots.belt or roots.wear>=100 then return "Check blower scoop and belt" end
  elseif A.top(d)~=5 or d.wing<3 then return "Secure air cleaner" end
 end
 -- Check the same physical readiness as a restored shell, regardless of origin.
@@ -598,6 +604,7 @@ local function describe(e,v)
  return fmt("#%d  %s   /   %d%%   /   %s",e.serial,e.projectName,condition(e),where)
 end
 local function busy(d,b)
+ if shadetree_visit184 and shadetree_visit184.isProjection(d) then return "Open your own car first. This one belongs to a customer" end
  if shadetree_tow700 and shadetree_tow700.busy410 and shadetree_tow700.busy410() then return "Unload the trailer and stow the cable before switching cars" end
  if shadetree_world700 and shadetree_world700.reserved069 and shadetree_world700.reserved069(d) then return "Complete the trailer collection first" end
  if d.delivery~=0 then return "Unpack the engine delivery first" end
@@ -727,5 +734,11 @@ function M.list(d)
   out[#out+1]={id=c.id,name=c.name,serial=c.engine.serial,bare=type(c.vehicle600)=="table" and c.vehicle600.bare==true and restorationIssue(c)~=nil}
  end
  return out
+end
+function M.lab151(d)
+ if shadetree_world700 and shadetree_world700.reserved069(d) then return false,"Finish your collection first" end
+ local m=ensure(d,d.business)
+ m.seed=m.seed%9999999+1;m.deals=fresh()
+ return true,"MotorMart listings refreshed"
 end
 return M

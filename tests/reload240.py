@@ -42,6 +42,7 @@ function Q:inversed() return Q end
 function quatFromDir() return Q end
 function quatFromEuler() return Q end
 function act(k,n)
+ if k=='post' then look(vec3(3,3,1)) end
  local ok,why=U.use(S,k,n);assert(ok,tostring(k)..' '..tostring(why))
  if S.lifting then
   for i=1,100 do L.tick(S,.05);if not S.lifting then break end end

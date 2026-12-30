@@ -2,7 +2,7 @@
 from pathlib import Path
 from xml.etree import ElementTree as ET
 exec(Path("tests/delivery170.py").read_text().split("local A,B,P,D,C=")[0].rsplit("vm.execute",1)[0])
-vm.execute('package.path="mod/lua/common/?.lua;"..package.path; extensions={}; function quatFromEuler() return Q end')
+vm.execute('package.path="mod/lua/common/?.lua;"..package.path; extensions={}; function quatFromEuler() return Q end; function quatFromAxisAngle() return Q end')
 for key in ("bay1000","undercar","running600","parts120","systems","maintenance"):
     vm.globals()["shadetree_"+key]=vm.execute(Path("mod/lua/ge/extensions/shadetree",key+".lua").read_text())
 vm.execute("""
@@ -33,8 +33,8 @@ for _,part in ipairs(R.parts) do
   local a=assert(drawn["running_"..k],k)
   local b=drawn["wear513_"..k]
   if part.i%2==0 then assert(not b and not W.visual(a[1]),k)
-  elseif b then assert(W.visual(b[1]) and a[2]==b[2] and a[3]==b[3],k)
-  else assert(W.visual(a[1]),k) end
+  elseif b then assert(not a[1]:find("_c%d$") and W.visual(b[1]) and a[2]==b[2] and a[3]==b[3],k)
+  else assert(W.visual(a[1]) or a[1]:find("_c[34]$"),k) end
  end
 end
 local locations={}
@@ -97,13 +97,13 @@ assert(W.filter(60)==nil and W.filter(61)=="wear513FilterDirty" and W.filter(86)
 local s=shadetree_systems.new();d.systems=s
 s.values120={m4fuelFilter1=92,m4fuelFilter2=0}
 s.clog=92
-d.vehicle600.impact410={cooling=1}
+s.bentCore170={radiator1=80}
 local function stock()
  local found={}
  W.service(d,s,{radiator=S.mount,fuelFilter=S.bench},Q,function(k,p,q,m) found[m]=p end)
  return found
 end
-assert(stock().wear513Tank==S.mount and stock().wear513FilterBlocked==S.bench)
+assert(not stock().wear513Tank and stock().wear513FilterBlocked==S.bench)
 s.fitted.fuelFilter=0;s.fitted.radiator=2
 assert(not next(stock()))
 local function looseFilter(n)

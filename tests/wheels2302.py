@@ -107,13 +107,16 @@ for i=3,4 do
  look(assert(S.underTargets['wheel'..i]))
  assert(B.act(S,"use",0,function() end) and not S.grip10)
  assert(not S.under.looseWheel and count()==4-i and c.wheels[i]==5)
+ assert(c.psi[i]==26,"new slick inherited previous pressure")
  for j=1,5 do turn('lug'..i..'_'..j,1) end
  reload()
  assert(not U.use(S,'rack_rear'))
 end
 assert(not U.fault(d))
 -- Installing the solenoid should not strand the engine or hide a takeoff.
-assert(R.trackBuy(d,1) and U.fault(d) and not U.fault(d,"ignition"))
+assert(R.trackBuy(d,1) and not U.fault(d))
+for _,r in ipairs(shadetree_parts120.track186.parts120(d)) do assert(not r.installed and shadetree_parts120.track186.fit120(d,r,true)) end
+assert(U.fault(d) and not U.fault(d,"ignition"))
 for i=1,2 do
  c.wear[i],c.psi[i]=7+i,29+i
  for j=1,5 do turn('lug'..i..'_'..j,-1) end
@@ -180,16 +183,18 @@ assert(S.grip10 and not S.under.hand)
 U.position(S,function(k,m) S.objects[k]=m end,function()end,Q)
 look(assert(S.underTargets.wheel1))
 assert(B.act(S,"use",0,function() end) and not S.grip10 and c.wear[1]==8)
--- Paid replacement with one front wheel off the car and the other mounted.
+-- One front wheel off the car and the other mounted: neither a second copy nor
+-- loose tires can be ordered, and nothing changes.
 act("wheel1")
 local looseId=assert(S.grip10)
 look(vec3(-1.84,.62,0));assert(B.act(S,"use",0,function()end))
 local front
 for ix,p in ipairs(U.items) do if p.sku=="front1" then front=ix end end
-assert(U.buy(d,front))
+local cash,orders=d.business.cash,#d.delivery170.orders
+assert(not U.buy(d,front) and d.business.cash==cash and #d.delivery170.orders==orders)
+local row=U.wheelBuy500(d,"Pair_2_front1_2",nil,true)
+assert(row.price==0 and row.tip:find("take both off",1,true))
 assert(d.bay1000.items[looseId].wear340==8 and not c.spare.t21)
-local order=d.delivery170.orders[#d.delivery170.orders]
-assert(#order.pieces==2 and order.pieces[1].item.tire090.wear==0)
 local oldWear=c.wear[2]
 for j=1,5 do turn("lug2_"..j,-1) end
 act("wheel2")

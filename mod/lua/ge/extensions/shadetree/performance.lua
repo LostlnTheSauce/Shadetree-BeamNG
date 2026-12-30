@@ -2,6 +2,10 @@
 local M={}
 local carb080=extensions and require("stgCarb065") or dofile("mod/lua/common/stgCarb065.lua")
 M.carb080=carb080
+local blower186=extensions and require("stgBlower186") or dofile("mod/lua/common/stgBlower186.lua")
+M.blower186=blower186
+local wet186=extensions and require("stgNitrous186") or dofile("mod/lua/common/stgNitrous186.lua")
+M.wet186=wet186
 local fmt,min,max=string.format,math.min,math.max
 local exchangePrice=49
 local function clip(x) return max(0,min(1,x)) end
@@ -26,6 +30,7 @@ M.items=items
 -- continue to occupy their own seats and keep their own wear histories.
 local packageMesh={rocker="rocker",spring="spring",rod="conrod",piston="piston",gasket="headSeal",
  runner="inlet9002",carb="quad",collector="header"}
+M.packageMesh140=packageMesh
 local function physical(d)
  return d.bay1000 and shadetree_parts120 and shadetree_delivery170 and shadetree_bay1000
 end
@@ -54,13 +59,13 @@ end
 local function int(n,b) return type(n)=="number" and n>0 and n<=b and n%1==0 end
 -- Matched drive kits. Installation stays physical after parts are staged.
 local rootsStock={
- {"Cascade 6-71",2690,"r6Case1","411 ci per turn. Swap to the dual 4V intake, then lift the carb. Includes the full drive, twin carb kit and scoop."},
- {"Cascade 8-71",3280,"r6Case2","436 ci per turn. Higher flow and heat. Requires the dual 4V intake and an open or cut hood."},
+ {"Cascade 6-71",2690,"r6Case1","411 ci per turn. Its own intake manifold takes the place of the one on the engine. Includes the full drive, front carb and scoop. Runs clean on a stock 353 at 34° total timing."},
+ {"Cascade 8-71",3280,"r6Case2","436 ci per turn. Higher flow and heat. Comes with its own intake manifold. Needs an open or cut hood. A stock 353 wants a few degrees less timing with it."},
  {"32T crank drive",0,"r6Crank1","Factory kit pulley. Remove the belt before swapping."},
- {"40T crank drive",214,"r6Crank2","Faster rotor speed. Recheck charge temperature and fuel pressure."},
+ {"40T crank drive",214,"r6Crank2","Faster rotor speed. Recheck charge temperature and fuel pressure. Wants about 10° less timing, or dished pistons."},
  {"44T rotor pulley",0,"r6Snout1","Street drive. Larger pulley turns the compressor slower."},
- {"38T rotor pulley",134,"r6Snout2","Shorter ratio. Greater boost costs drive power and raises octane demand."},
- {"Gilmer belt",58,"r6Belt","Spare belt. Release idler tension and remove old belt before fitting."}
+ {"38T rotor pulley",134,"r6Snout2","Shorter ratio. Greater boost costs drive power. Wants about 6° less timing, or dished pistons."},
+ {"Gilmer belt",58,"r6Belt","Spare belt. Slide the idler in and the old one slips off."}
 }
 local bits={"base","adapter","idler","belt","second","rail","scoop","spare"}
 -- 0.12.0 parts live in power120 and are required only when used.
@@ -84,6 +89,7 @@ local function rootsValid(b)
   local top=(k=="size" or k=="staged") and 3 or k=="upper" and 4 or 2
   if not int(n,top) and not (n==0 and (k=="size" or k=="upper" or k=="crank")) then return false end
  end
+ if not blower186.validBelts(b) then return false end
  if b.top3~=nil and b.top3~=3 and b.top3~=4 or b.top3==4 and not b.owned.small then return false end
  for _,k in ipairs({"size","staged"}) do if b[k]>0 and not b.owned["s"..b[k]] then return false end end
  if (b.crank==2 or b.lower==2) and not b.owned.drive then return false end
@@ -101,25 +107,14 @@ function M.raised(d)
 end
 function M.clearance(d)
  local hood=shadetree_coach600 and shadetree_coach600.hood(d) or 1
- if hood~=0 and hood~=3 then return "Body & cabin   /   Remove hood or fit a cutout" end
+ if shadetree_coach600 and shadetree_coach600.base186 then hood=shadetree_coach600.base186("hood",hood) end
+ if hood~=0 and hood~=3 then return "The hood is in the way   /   Take it off or cut a hole in it" end
 end
-local function rootsFault(d)
- local b=d.performance and d.performance.roots
- if not b or not b.base then return end
- if b.size==0 or not b.adapter then return "Seal blower manifold and fit carb adapter" end
- if d.service.stage=="vehicle" then
-  local why=M.clearance(d)
-  if why then return why end
- end
- if b.size==3 then
-  if not shadetree_assembly.installed(d) then return "Fit the 4V on the 177 adapter" end
- elseif not b.second or not b.rail then return "Fit front 4V carb and fuel distribution block" end
- if not b.belt then return "Fit blower drive and belt" end
-end
+local rootsFault=blower186.fault
 local function rootRows(p,add)
  local b=p.roots
  for i,r in ipairs(rootsStock) do
-  local paid=b and (i==1 and b.owned.s1 or i==2 and b.owned.s2 or i==3 or i==4 and b.owned.drive or i==5 or i==6 and b.owned.quick or i==7 and b.spare)
+  local paid=b and (i==1 and b.owned.s1 or i==2 and b.owned.s2 or i==3 or i==4 and b.owned.drive or i==5 or i==6 and b.owned.quick or i==7 and not blower186.freeBelt({},b))
   local active=b and (i<=2 and b.size==i or (i==3 or i==4) and b.crank==i-2 or (i==5 or i==6) and b.upper==i-4)
   local staged=b and (i<=2 and b.staged==i or (i==3 or i==4) and b.lower==i-2 or (i==5 or i==6) and b.top==i-4 or i==7 and b.spare)
   local status=active and "Fitted" or staged and "Staged" or paid and "On rack" or i>2 and not b and "Kit required" or "Available"
@@ -127,11 +122,12 @@ local function rootRows(p,add)
   add(r[1],price,"Roots   /   "..status,r[4],r[3],price and "Buy + stage" or "Stage")
  end
 end
-local function rootBuy(p,index)
+local function rootBuy(d,p,index)
  local b=p.roots or roots()
- if index<=2 then b.staged=index;b.owned["s"..index]=true
+ if index<=2 then b.staged=index;b.owned["s"..index]=true;blower186.again(d)
  elseif index<=4 then b.lower=index-2;if index==4 then b.owned.drive=true end
  elseif index<=6 then b.top=index-4;if index==6 then b.owned.quick=true end
+ elseif physical(d) then blower186.addBelt(d,b)
  else b.spare=true end
  p.roots=b
 end
@@ -142,80 +138,56 @@ local function rootUse(d,p,key,delta)
  local k=key:sub(3)
  local A=shadetree_assembly
  local carb=A.installed(d)
+ local note
+ local function on(v) if type(v)=="number" then return v==0 end return not v end
  if k=="idler" and b.idler and delta~=0 then
-  b.tension=min(5,max(1,b.tension+(delta>0 and 1 or -1)))
+  local ok,msg=blower186.slide(d,delta)
+  if not ok then return false,msg end
+  note=msg
  elseif k=="rail" and b.rail and delta~=0 then
   b.enrich=min(8,max(0,b.enrich+(delta>0 and 1 or -1)))
- elseif delta~=0 then return false,"K to fit or remove"
+  note="Boost fuel +"..b.enrich
+ elseif delta~=0 then return false,"Use E at the part"
  elseif k=="base" then
-  if not b.base and shadetree_turbo130 and shadetree_turbo130.has(d,"turboHot130") then return false,"Remove collector bridge first" end
+  -- Since 1.8.6 the manifold is a real intake wherever parts are real.
+  if physical(d) then return false,"The blower manifold bolts down like any intake" end
+  if not b.base and shadetree_turbo130 and shadetree_turbo130.has(d,"turboHot130") then return false,"The turbo crossover takes the exhaust the other way" end
   if shadetree_street120 and shadetree_street120.rise(d)>0 then return false,"Remove the spacer first" end
   if carb or p.plate or b.size>0 then return false,"Lift the carb, wet plate and blower first" end
   if d.loc.dual~=0 then return false,"Swap to the dual 4V intake first" end
-  for _,n in ipairs(d.rail) do if n~=3 then return false,"Tighten all eight intake bolts" end end
   b.base=not b.base
- elseif k=="size" then
-  if not b.base then return false,"Fit blower manifold first" end
-  if b.adapter or b.upper>0 or b.idler or carb then return false,"Strip the top and front drive first" end
-  if b.size==0 and d.service.stage=="vehicle" and M.clearance(d) then return false,M.clearance(d) end
-  b.size=b.size>0 and 0 or b.staged
- elseif k=="crank" then
-  if b.belt then return false,"Remove the drive belt" end
-  if not d.top.balancer and b.crank==0 then return false,"Install harmonic damper" end
-  b.crank=b.crank>0 and 0 or b.lower
- elseif b.size==0 then return false,"Mount the blower case first"
- elseif k=="upper" then
-  if b.belt then return false,"Remove the drive belt" end
-  b.upper=b.upper>0 and 0 or b.size==3 and (b.top3 or 3) or b.top
- elseif k=="idler" then
-  if b.belt then return false,"Back off idler with U and remove the belt" end
-  b.idler=not b.idler;b.tension=1
- elseif k=="belt" then
-  if b.upper==0 or b.crank==0 or not b.idler then return false,"Fit both pulleys and idler first" end
-  if b.tension>1 then return false,"Back off the idler with U" end
-  if not b.belt and b.spare then b.spare=false;b.wear=0 end
-  if not b.belt and b.wear>=100 then return false,"Order a replacement Gilmer belt" end
-  b.belt=not b.belt
- elseif k=="adapter" then
-  if carb or b.second then return false,"Lift both carbs" end
-  if b.scoop then return false,"Remove the scoop first" end
-  if p.plate then return false,"Lift the wet plate before its adapter" end
-  b.adapter=not b.adapter
- elseif b.size==3 and (k=="second" or k=="rail") then return false,"The 177 runs a single 4V"
- elseif k=="scoop" and b.size==3 then
-  if not b.scoop and not (b.adapter and carb) then return false,"Fit the 4V on the adapter first" end
-  b.scoop=not b.scoop
- elseif k=="second" then
-  if not b.adapter or not carb then return false,"Fit adapter, then fit the rear 4V normally" end
-  if b.rail or b.scoop then return false,"Remove scoop and fuel distribution block" end
-  b.second=not b.second
- elseif k=="rail" then
-  if not b.second then return false,"Fit both carbs first" end
-  b.rail=not b.rail
- elseif k=="scoop" then
-  if not b.second then return false,"Fit both carbs first" end
-  b.scoop=not b.scoop
- else return false,"Unknown drive fitting" end
+ elseif b[k]==nil or k=="spare" then return false,"Unknown drive fitting"
+ else
+  local up=on(b[k])
+  local variant=up and (k=="size" and b.staged or k=="crank" and b.lower or k=="upper" and (b.size==3 and (b.top3 or 3) or b.top)) or nil
+  if k=="belt" and up and b.spare and not physical(d) then b.spare=false;b.wear=0 end
+  local why=blower186.block(d,k,up,variant)
+  if why then return false,why end
+  if variant then b[k]=variant
+  elseif type(b[k])=="number" then b[k]=0
+  else b[k]=up end
+  if k=="idler" then b.tension=1 end
+ end
  change(d,p)
- return true
+ return true,note
 end
 function M.rootPacket(d,t)
  local b=d.performance and d.performance.roots
- if not b or b.size==0 or not b.belt then return end
+ if not b or b.size==0 or not b.adapter then return end
  t=t or shadetree_tune.report(d)
  local ratio=(b.crank==2 and 40 or 32)/(b.upper==2 and 38 or 44)
  -- The 177 snout is overdriven: 75% street or 90% hot, times the crank step.
  if b.size==3 then ratio=(b.crank==2 and 40 or 32)/32*(b.upper==4 and 1.9 or 1.75) end
  local cfm=(shadetree_catalog900 and shadetree_catalog900.spec(d) or {}).cfm or M.spec(d).cfm
- return {[14]=b.size,[15]=ratio,[16]=t.ci,[17]=t.ve,[18]=b.size==3 and cfm or cfm*2,[19]=t.octane,
-  [20]=t.dcr,[21]=t.advance,[22]=b.tension,[23]=b.wear,[24]=b.enrich,[25]=d.bottom.forged and 1 or 0}
+ return blower186.slack(d,{[14]=b.size,[15]=ratio,[16]=t.ci,[17]=t.ve,[18]=b.size==3 and cfm or cfm*2,[19]=t.octane,
+  [20]=t.dcr,[21]=t.advance,[22]=b.tension,[23]=b.wear,[24]=b.enrich,[25]=d.bottom.forged and 1 or 0})
 end
 function M.rootEstimate(d,rpm,t)
  t=t or shadetree_tune.report(d)
  local a=M.rootPacket(d,t)
  if not a then return end
  local sys=d.systems
- local feed=sys and sys.fitted.regulator==2 and sys.pressure or 5.5
+ local feed=(sys and sys.fitted.regulator==2 and sys.pressure or 5.5)*(1-blower186.starve(d))
  local solver=require("stgRoots600")
  local b=solver.solve(a,rpm,1,feed,t.lambda,a[23],0)
  if t.efi then
@@ -235,9 +207,10 @@ function M.valid(d)
  if p.free230~=nil and (p.free230~=true or not p.line or p.open) then return false end
  if p.auto~=nil and type(p.auto)~="boolean" then return false end
  for _,k in ipairs(items) do if type(p[k])~="boolean" or p[k] and not p.kit then return false end end
- if p.plate and p.roots and p.roots.base and (p.roots.size~=3 or not p.roots.adapter) then return false end
+ if p.plate and p.roots and p.roots.base and (p.roots.size==0 or not p.roots.adapter or p.roots.size~=3 and not p.twin196) then return false end
  if p.open and not p.bottle or p.armed and not p.switch or p.line and not ((p.bottle or p.free230) and p.blue) or p.feedT and not p.red or (p.blue or p.red) and not p.plate then return false end
  if p.n120~=nil and not P12().valid(p) then return false end
+ if not wet186.valid(p) then return false end
  if p.exchange090~=nil and (not p.kit or not p.refill or
     p.exchange090~="ordered" and p.exchange090~="returned" or p.exchange090=="returned" and p.bottle) then return false end
  -- Receipts reflect the sale date. Future catalog changes must not rewrite
@@ -275,6 +248,7 @@ change=function(d,p)
  d.performance=p
  live[d]=nil
 end
+M.touch186=change
 local function option(p,n) return slots[n][4+p.fitted[slots[n][1]]] end
 function M.spec(d)
  local p=state(d)
@@ -309,7 +283,7 @@ end
 local shot={50,75,100,150}
 M.shot=shot
 -- 11..14 come only from the 0.12.0 activation safety (power120.nitrous).
-local reasons={"Switch off","Bottle closed","Check plumbing","Empty","Throttle","RPM window","Fuel pressure","Firing","Ready","Native kit active",
+local reasons={"Switch off","Bottle closed","Armed","Empty","Throttle","RPM window","Fuel pressure","Firing","Ready","Native kit active",
  "Safety: lean","Safety: engine hot","Safety: knock","Safety: bottle pressure","Launch hold"}
 M.reasons=reasons
 function M.status(d)
@@ -339,12 +313,12 @@ end
 function M.needles(id,d,r)
  if d and r then signals096(id,d,r) end
  local panels=d and d.vehicle600 and d.vehicle600.panels
- if not panels or panels.cluster~=1 or not r then return end
+ if not panels or panels.cluster~=1 and panels.cluster~=2 or not r then return end
  local car=scenetree.findObjectById(id)
  if not car then return end
  local kit=r.kit or {}
  local roll=r.rolling or (shadetree_workshop and shadetree_workshop.liveChassis) or {}
- local afr=(r.rpm or 0)>400 and (kit.lambda or 0)*(d.tune and d.tune.fuel==4 and 9.8 or 14.7) or 0
+ local afr=(r.rpm or 0)>400 and (kit.lambda or 0)*14.7 or 0
  local trans=roll.clutchTemp and roll.clutchTemp*1.8+32 or 0
  car:queueLuaCommand(fmt("local v=electrics.values;v.stg6oil,v.stg6water,v.stg6temp,v.stg6boost,v.stg6afr,v.stg6volt,v.stg6fuel,v.stg6trans=%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f",
   clip((r.psi or 0)/100),clip((r.coolantTemp or 0)/300),clip((r.oilTemp or 0)/300),clip((kit.boost or 0)/20),
@@ -368,12 +342,13 @@ function M.rows(d)
  local function add(name,price,spec,tip,mesh,action,lines)
   rows[#rows+1]={family=family,name=name,label=name,price=price,spec=spec,tip=tip,detail=tip,mesh=mesh,action=action,value=price and "$"..price or spec,lines=lines or {spec,tip}}
  end
- add("Wet plate kit",not p.kit and 695 or nil,p.kit and s.reason or "10 lb / 50 hp jets included",p.kit and fmt("%.1f/10 lb, %d hp nitrous / %d hp fuel. E on red trunk valve, then arm under dash. %s above 3000 rpm.",s.lb,shot[p.jet],shot[p.fuel],p.auto and "Sprays automatically at full throttle" or "Hold Alt B at full throttle") or "Single 4V flange, turbo EFI or 177 adapter. Includes a full 10 lb bottle. Match both jets for a nominal 50, 75, 100 or 150 hp shot. Wheel power varies.","p5plate",p.kit and "Inspect" or "Buy + stage",
-  {fmt("%.2f lb    %.0f psi    %s",s.lb,s.psi,s.reason),fmt("N2O %d    Fuel %d    Retard %d°",shot[p.jet],shot[p.fuel],p.retard),"E on red trunk valve, then arm under the dash",p.auto and "Automatic at full throttle" or "Hold Alt B at full throttle","Active between 3000 rpm and limiter margin"})
- add("Bottle exchange",not p.refill and exchangePrice or nil,p.refill and "Full bottle waiting" or fmt("%.2f lb left",s.lb),"Disarm. E on the red valve to close, then on the blue union to disconnect. Lift the bottle and seat it again to exchange.","p5bottle",p.refill and "Ready" or "Reserve exchange")
+ local gas196,fuel196=wet186.shots(p)
+ add("Wet plate kit",not p.kit and 695 or nil,p.kit and s.reason or "10 lb / 50 hp jets included",p.kit and fmt("%.1f/10 lb, %d hp nitrous / %d hp fuel. Open the red valve in the trunk, then arm under the dash. %s above 3000 rpm.",s.lb,shot[p.jet],shot[p.fuel],p.auto and "Sprays automatically at full throttle" or "Hold Alt B at full throttle") or "For a single 4V, turbo EFI or the 177 blower. Bottle and cradle, plate, gaskets, long studs, solenoids, lines, switch panel and wiring. Match both jets for a nominal 50, 75, 100 or 150 hp shot. In its cradle the bottle's valve leans about 45° to the front of the car.","p5plate",p.kit and "Inspect" or "Buy + stage",
+  {fmt("%.2f lb    %.0f psi    %s",s.lb,s.psi,s.reason),fmt("N2O %d    Fuel %d    Retard %d°",gas196,fuel196,p.retard),"Red valve in the trunk, then the switch under the dash",p.auto and "Automatic at full throttle" or "Hold Alt B at full throttle","Active between 3000 rpm and limiter margin"})
+ add("Bottle exchange",not p.refill and exchangePrice or nil,p.refill and "Full bottle waiting" or fmt("%.2f lb left",s.lb),"Close the red valve and undo the blue line. Loosen both clamps, lift the bottle and seat it again to exchange.","p5bottle",p.refill and "Ready" or "Reserve exchange")
  if physical(d) and (not p.refill or p.exchange090) then
   local row=rows[2]
-  row.tip="Disarm and close the valve. Disconnect the blue union and lift the bottle. At the delivery pallet hold Alt I and press E twice to return it. Fit the new bottle in the trunk."
+  row.tip="Close the valve and undo the blue line. Loosen both clamps and lift the bottle out. At the delivery pallet hold Alt I and press E twice to return it. Fit the new bottle in the trunk."
   row.action=p.exchange090 and "Locate" or "Deliver"
   row.alder510=not p.refill and p.kit and getCurrentLevelIdentifier and getCurrentLevelIdentifier()=="west_coast_usa" or nil
   if p.exchange090 then row.spec="Full bottle   /   "..shadetree_parts120.location(d,"p9exchange") end
@@ -389,11 +364,11 @@ function M.rows(d)
    if h and h.bodyWear080 then spec=spec.." / Yard body" end
   end
   family=k
-  add(r.opt[1],not owned and (i==1 and stock094[k] or r.opt[2]) or nil,spec,guide[k][i].." "..r.slot[3]..". K to swap.",r.slot[4],owned and "Stage" or "Buy + stage")
+  add(r.opt[1],not owned and (i==1 and stock094[k] or r.opt[2]) or nil,spec,guide[k][i].." "..r.slot[3]..".",r.slot[4],owned and "Stage" or "Buy + stage")
   if physical(d) then
    local a=rows[#rows]
    a.part120="p9"..k..i
-   a.location=shadetree_parts120.location(d,a.part120)
+   a.location=p.fitted[k]==i and "Installed" or shadetree_parts120.location(d,a.part120)
    a.spec=r.slot[2].." / "..a.location
    a.action=not owned and "Deliver" or p.fitted[k]==i and "Fitted" or "Locate"
    a.alder510=not owned and getCurrentLevelIdentifier and getCurrentLevelIdentifier()=="west_coast_usa" or nil
@@ -443,7 +418,7 @@ function M.buy(d,i)
    p.receipts090[r.part120]=r.price
    shadetree_business.post700(d,b,r.name,-r.price)
   end
-  return true,r.name.."   /   Check Deliveries"
+  return true,r.name.."   /   See Coming to you on the laptop"
  end
  if r.price and b and b.economy then
   if b.cash<r.price then return false,"Insufficient cash" end
@@ -452,15 +427,17 @@ function M.buy(d,i)
   if #b.journal>40 then table.remove(b.journal) end
  end
  if i==1 then
-  if p.kit then return true,fmt("%s   /   N2O %d   Fuel %d   Retard %d°",M.status(d).reason,shot[p.jet],shot[p.fuel],p.retard) end
+  local gas196,fuel196=wet186.shots(p)
+  if p.kit then return true,fmt("%s   /   N2O %d   Fuel %d   Retard %d°",M.status(d).reason,gas196,fuel196,p.retard) end
   -- Reject pre-purchase reports from the car, which still show an empty bottle.
   p.kit=true;p.lb=10
+  if physical(d) then wet186.fresh(p) end
   change(d,p)
  elseif i==2 then
   p.refill=true
   d.performance=p
-  return true,"Exchange reserved. Close the red valve, release the blue union and lift the bottle. E at the cradle to exchange."
- elseif i>27 then rootBuy(p,i-27)
+  return true,"Exchange reserved. Close the red valve, undo the blue line and lift the bottle. E at the cradle to exchange."
+ elseif i>27 then rootBuy(d,p,i-27)
  else
   local c=catalog[i-2]
   local k=c.slot[1]
@@ -524,17 +501,18 @@ function M.use(d,k,delta,exchange)
  if not p.kit then return false,"Stage hardware at laptop" end
  if k=="mode" then
   if not p.switch then return false,"Fit switch panel first" end
-  if delta~=0 then return false,"Use K" end
+  if delta~=0 then return false,"Use E" end
   p.auto=not p.auto
   change(d,p)
   return true,M.indicator(d)
  end
- if p.armed and k~="arm" then return false,"Disarm at switch first" end
+ local loose186=wet186.live(d)
+ if p.armed and k~="arm" and not loose186 then return false,"Disarm at switch first" end
  if k=="arm" and p.switch and delta==0 then p.armed=not p.armed
  elseif k=="valve" and p.bottle and delta==0 then
-  if not p.open and (not p.line or p.free230) then return false,"Connect blue line first" end
+  if not p.open and (not p.line or p.free230) then return false,"Nothing is screwed to it" end
   p.open=not p.open
- elseif p.open then return false,"Close bottle valve first"
+ elseif p.open and not (loose186 and k=="retard") then return false,"Close bottle valve first"
  elseif k=="coupling230" and p.line and delta==0 then
   if not p.bottle then return false,"Seat the bottle first" end
   p.free230=not p.free230 or nil
@@ -542,7 +520,7 @@ function M.use(d,k,delta,exchange)
   if k=="retard" and not p.switch or k=="jet" and not p.blue or k=="fuel" and not p.red then return false,"Fit hardware first" end
   if delta==0 then return false,"Scroll to change the setting" end
   p[k]=max(k=="retard" and 0 or 1,min(k=="retard" and 12 or 4,p[k]+(delta>0 and 1 or -1)))
- elseif delta~=0 then return false,"Use K to fit or remove"
+ elseif delta~=0 then return false,"Use E to fit or remove"
  else
   local allowed=false
   for _,key in ipairs(items) do if key==k then allowed=true end end
@@ -573,11 +551,13 @@ function M.indicator(d)
  local p=d.performance
  if not p or not p.kit or not p.switch then return "N2O   /   no panel" end
  local mode=p.auto and "Auto WOT" or "Button"
- local state=not p.bottle and "Fit bottle" or p.lb<=.001 and (p.refill and "Empty, exchange ready" or "Empty, exchange $"..exchangePrice) or (p.free230 or not p.line) and "Connect blue line" or p.jet~=p.fuel and "Jet mismatch" or p.armed and p.open and M.status(d).reason
+ -- The panel only knows what a panel can know. Nothing here tells what is loose.
+ if wet186.live(d) and not wet186.lit(p) then return "N2O   /   panel dark" end
+ local state=p.bottle and p.lb<=.001 and (p.refill and "Empty, exchange ready" or "Empty, exchange $"..exchangePrice) or p.armed and p.open and M.status(d).reason or "Ready"
  if p.bottle then state=(p.open and "Valve open" or "Valve closed")..(state and " / "..state or "") end
- return fmt("N2O %s  ·  %s  ·  %d shot  ·  %.1f/10 lb  ·  %.0f psi  ·  %s",p.armed and "ARMED" or "SAFE",mode,shot[p.jet],p.lb,p.open and M.status(d).psi or 0,state)
+ return fmt("N2O %s  ·  %s  ·  %d shot  ·  %.1f/10 lb  ·  %.0f psi  ·  %s",p.armed and "ARMED" or "SAFE",mode,(wet186.shots(p)),p.lb,p.open and M.status(d).psi or 0,state)
 end
--- Arm or change mode from the driver's seat. Same switches as the panel K
+-- Arm or change mode from the driver's seat. Same switches as the panel's
 -- actions, so the vehicle keeps every activation limit. id is the car.
 function M.cabin(d,what,id)
  local p=d and d.performance
@@ -585,6 +565,10 @@ function M.cabin(d,what,id)
  if not d.service or d.service.stage~="vehicle" then return false,"Put the V8 back in the car first" end
  if what=="arm" then p.armed=not p.armed
  elseif what=="mode" then p.auto=not p.auto
+ elseif what=="purge" or what=="heat" then
+  local ok,msg=P12().use(d,p,what=="purge" and "n2button" or "n2heat",0)
+  if ok and shadetree_systems and shadetree_systems.sound then shadetree_systems.sound("switch",.22) end
+  return ok,msg
  else return false,"Unknown switch" end
  local car=id and scenetree and scenetree.findObjectById(id)
  if car then car:queueLuaCommand(fmt("if stgCarb and stgCarb.cabin170 then stgCarb.cabin170(%d) end",p.armed and (p.auto and 2 or 1) or 0)) end
@@ -615,8 +599,9 @@ function M.packet(d)
  local mass=1+(b.stroke/3.51-1)*.8-(x.rod==2 and .055 or x.rod==1 and .022 or 0)-(forged and .017 or 0)
  local inlet=shadetree_catalog900 and shadetree_catalog900.spec(d)
  local mech=inlet and inlet.secondary=="mechanical" or not inlet and x.cfm>=750
- local t={p.rev,math.floor(p.lb*10000+.5),p.armed and (p.auto and 2 or 1) or 0,p.open and 1 or 0,p.line and p.bottle and not p.free230 and p.feedT and p.switch and 1 or 0,
- shot[p.jet],shot[p.fuel],p.retard,e.floatRPM,math.floor(rod*3.51/b.stroke),forged and 1 or 0,mass,
+ local gas196,fuel196=wet186.shots(p)
+ local t={p.rev,math.floor(p.lb*10000+.5),p.armed and (p.auto and 2 or 1) or 0,p.open and 1 or 0,p.line and p.bottle and not p.free230 and p.feedT and wet186.wired(p) and 1 or 0,
+ gas196,fuel196,p.retard,e.floatRPM,math.floor(rod*3.51/b.stroke),forged and 1 or 0,mass,
  mech and d.loc.quad==0 and 1 or 0}
  local extra=M.rootPacket(d)
  if extra then for i=14,25 do t[i]=extra[i] end
@@ -647,8 +632,10 @@ function M.receive(d,msg)
  if #v==16 and p.roots and v[12]<=100000 then
   local now=live[d]
   now.boost=v[10]/100;now.iat=v[11]/10;now.driveRPM=v[13];now.rootsHP=v[14]/10;now.slip=v[15]/1000
-  if v[12]/1000>p.roots.wear then p.roots.wear=v[12]/1000;worn=true end
-  if v[16]>0 and Engine and Engine.Audio then
+  if p.roots.belt and v[12]/1000>p.roots.wear then p.roots.wear=v[12]/1000;worn=true end
+  blower186.rattle(d,v[13])
+  if blower186.creep(d,v[13]) then change(d,p);worn=true end
+  if v[16]>0 and p.roots.belt and Engine and Engine.Audio then
    local sound=({"whine","slip","snap"})[v[16]]
    if sound then
     local volume=v[16]==3 and .43 or .045+.16*clip(now.boost/11)+.04*clip(now.driveRPM/4200)

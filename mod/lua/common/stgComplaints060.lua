@@ -311,13 +311,13 @@ S[6]={
 S[11]=S[6]
 
 S[7]={
- "It tugs left when I slow down. I hear a scrape right by my feet.",
- "Braking downhill, I feel a shudder and the wheel tries to turn left.",
+ "It tugs right when I slow down. I hear a scrape right by my feet.",
+ "Braking downhill, I feel a shudder and the wheel tries to turn right.",
  "There's a grind at the driver's front corner as I come to a stop.",
- "I have to correct the steering every time I brake. It noses left.",
+ "I have to correct the steering every time I brake. It noses right.",
  "My brake pedal pulses and the left front sounds like gravel.",
  "It pulls off line under braking. The noise is loudest by my door.",
- "The wheel jerks left on a hard stop. I can feel it through the pedal too.",
+ "The wheel jerks right on a hard stop. I can feel it through the pedal too.",
  "It's starting to scrape on the driver's side when I slow down."
 }
 S[8]={
@@ -494,13 +494,13 @@ more(6,{
  "I had it hauled in. When I try to crank, the lights dip and the engine won't turn over."
 })
 more(7,{
- "Tap the brakes and the wheel kicks left. There's a scrape on my side up front.",
- "Crossing town, every stop sends a little pulse through the pedal and tugs me left.",
- "It goes straight until I brake. Then there's a shiver and it aims for the center line.",
- "I can feel the left front grab and let go when I ease onto the brakes.",
- "I thought it needed an alignment. It only pulls left while I'm slowing on the pedal.",
- "Braking down the grade I hear something grating under my feet. It wants to dart left.",
- "Going into the school zone I touched the brakes. The steering jerked left and rattled my hands.",
+ "Tap the brakes and the wheel kicks right. There's a scrape on my side up front.",
+ "Crossing town, every stop sends a little pulse through the pedal and tugs me right.",
+ "It goes straight until I brake. Then there's a shiver and it heads toward the shoulder.",
+ "I feel it tug to the right as I ease onto the brakes.",
+ "I thought it needed an alignment. It only pulls right while I'm slowing on the pedal.",
+ "Braking down the grade I hear something grating under my feet. It wants to dart right.",
+ "Going into the school zone I touched the brakes. The steering jerked right and rattled my hands.",
  "Backing out I hear metal at the left front. Going forward it shudders when I brake."
 })
 more(8,{

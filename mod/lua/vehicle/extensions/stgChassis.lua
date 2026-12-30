@@ -10,24 +10,12 @@ local abs,max,min=math.abs,math.max,math.min
 local function clip(x) return max(0,min(1,x)) end
 local function finite(x,d) return type(x)=="number" and x==x and abs(x)<1e9 and x or d end
 local corners={"FL","FR","RL","RR"}
--- Window in C, grip lost cold and hot, cold psi, pressure sensitivity,
--- wear %/J of slip and %/m rolled, tread heat capacity J/K, rolling coefficient.
-local function tire(lo,hi,cold,hot,psi,sens,slipWear,roadWear,heat,roll)
- return {lo=lo,hi=hi,cold=cold,hot=hot,psi=psi,sens=sens,slipWear=slipWear,roadWear=roadWear,heat=heat,roll=roll}
-end
-local compounds={
- tire(25,70,.05,.14,32,.9,.55e-6,.6e-5,520,.012), -- steel economy
- tire(35,85,.07,.12,30,.8,.9e-6,1e-5,500,.011), -- rally street
- tire(50,95,.09,.12,33,1,1.1e-6,1.2e-5,560,.010), -- sport
- tire(55,100,.15,.16,16,1.6,2e-6,4e-5,640,.015), -- drag radial
- tire(75,115,.2,.14,26,1.3,1.6e-6,3e-5,700,.011), -- slick
- tire(60,105,.12,.12,29,1.1,1.3e-6,2e-5,620,.010)} -- track
-local runner=tire(20,70,.03,.15,38,.7,.7e-6,.8e-5,260,.006)
+local compound=extensions and require("stgTread150") or dofile("mod/lua/common/stgTread150.lua")
 -- Holding power relative to the native clutch, wear %/J of slip, fade onset C.
 local discs={{cap=1,wear=7e-7,fade=250},{cap=1.28,wear=5e-7,fade=290},
  {cap=1.55,wear=3.5e-7,fade=420},{cap=1.9,wear=3e-7,fade=380}}
 local rank={bumpClunk=2,bumpFloat=1,bumpBottom=2,steerClunk=2,brakeClunk=2,brakePulse=2,pedalSoft=5,padSqueal=1,driveClunk=2,exhaustTick=1,axleWhine=1,seatClunk=1,tireSquirm=1,
- wheelPulse=3,hubNoise=3,brakeHot=3,releaseWhine=2,chirp=1,clutchSlip=2,burnout=3,clutchBurn=4,tirePop=5,shaftBreak=6,shaftWarn=3,atfHot=3,autoWorn=4,autoBurn=6}
+ wheelPulse=3,hubNoise=3,brakeHot=3,releaseWhine=2,chirp=1,clutchSlip=2,burnout=3,clutchBurn=4,tirePop=5,shaftBreak=6,axleKnock=4,axleBreak=6,shaftWarn=3,atfHot=3,autoWorn=4,autoBurn=6}
 local run
 local function ambient()
  local k=obj.getEnvTemperature and finite(obj:getEnvTemperature(),nil)
@@ -162,7 +150,8 @@ local function capacity(r)
  local d,c=discs[r.cfg.clutch],r.clutch
  if not c or not d then borrow(r,"lock");borrow(r,"angle");return end
  local fade=clip((r.clutchTemp-d.fade)/180)
- local worn=(1-.44*clip(((r.pressure068 or 0)-50)/50))*(1-.35*clip((r.clutchWear-50)/50))*(r.clutchWear>=100 and .55 or 1)
+ -- A rod set too long holds the clutch partly open.
+ local worn=(1-.5*(r.loose096 and r.loose096.tight or 0))*(1-.44*clip(((r.pressure068 or 0)-50)/50))*(1-.35*clip((r.clutchWear-50)/50))*(r.clutchWear>=100 and .55 or 1)
  borrow(r,"lock",c,"lockTorque",max(.3,d.cap*(r.cfg.pressure==2 and 1.22 or 1)*worn*(1-.45*fade)))
  -- The native squared-to-linear clutch clamps travel before computing torque.
  -- Raising its torque ceiling alone leaves the original travel stop in place.
@@ -252,7 +241,7 @@ local function apply(r)
  local light=manual and (cfg.flywheel==3 and .64 or cfg.flywheel==2 and .72) or 1
  flywheel(r,e,light)
  r.shaft=powertrain.getDevice("driveshaft")
- if r.snapped or r.autoWear>=100 then disconnect(r) else reconnect(r) end
+ if r.cfg.shaft==0 or r.snapped or r.autoWear>=100 or (r.axleWear or 0)>=100 or (r.loose096 and r.loose096.noGear or 0)>0 then disconnect(r) else reconnect(r) end
  capacity(r)
  r.drive=driveline(e)
 end
@@ -261,9 +250,28 @@ local function limiterOff(r)
  r.limiter,r.limitAV=nil,nil
  if e and type(e.resetTempRevLimiter)=="function" then pcall(e.resetTempRevLimiter,e) end
 end
+-- Distribute removable cargo across Barstow rear structure, never tank or
+-- wheel nodes. A reset or repeated GE packet must not compound the weight.
+local function payload170(r,kg,force)
+ kg=min(90,max(0,finite(kg,0)))
+ if not force and (r.cargo170 or 0)==kg or not (v and v.data and v.data.nodes and obj and obj.setNodeMass and obj.getOriginalNodeMass) then return end
+ if not r.rack170 then
+  local ids={}
+  for _,n in pairs(v.data.nodes) do
+   if n.name=="b8rr" or n.name=="b8" or n.name=="b9rr" or n.name=="b9" then ids[#ids+1]=n.cid end
+  end
+  if #ids~=4 then return end
+  r.rack170=ids
+ end
+ for _,cid in ipairs(r.rack170) do
+  obj:setNodeMass(cid,obj:getOriginalNodeMass(cid)+kg*.25)
+ end
+ r.cargo170=kg
+end
 local function stop()
  local r=run
  if not r then return end
+ payload170(r,0)
  run=nil
  local busy=rollersBusy()
  for _,t in ipairs(r.tires) do
@@ -323,10 +331,28 @@ local function jointStep(r,speed,busy)
  if brake>.05 and brake<.7 and speed>3 and squeal>=75 then cue(r,"padSqueal",6) end
  if brake>.1 and speed>8 and pulse>=70 then cue(r,"brakePulse",20) end
  local l=r.loose096 or {}
- if swap and speed<25 and (max(l.strap or 0,l.cross or 0)>.05 or r.fatigue>.35) then cue(r,"driveClunk",5) end
+ if swap and speed<25 and (max(l.strap or 0,l.cross or 0,l.case or 0)>.05 or r.fatigue>.35) then cue(r,"driveClunk",5) end
+ if swap and (l.play or 0)>.4 then cue(r,"driveClunk",5) end
  if (swap or stab) and (l.seat or 0)>.12 then cue(r,"seatClunk",9) end
  if on and (l.pipe or 0)>.05 then cue(r,"exhaustTick",14) end
  if speed>12 and (l.cover or 0)>.12 then cue(r,"axleWhine",30) end
+end
+-- The rear gears live on oil and on being held in line. Dry or loose they
+-- whine, then knock, and in the end the teeth strip and nothing drives.
+local function axleStep(r,dt,speed,busy)
+ if r.axleWear>=100 then disconnect(r);return end
+ if busy or r.cfg.shaft==0 then return end
+ local l=r.loose096 or {}
+ local dist=speed*dt
+ if (l.gearLeak or 0)>0 then r.gearLow=min(100,r.gearLow+dist*l.gearLeak*.012) end
+ local dry=clip((r.gearLow-30)/70)
+ local loose=l.gears or 0
+ if speed>12 and max(dry,r.axleWear*.012)>.12 then cue(r,"axleWhine",30) end
+ if speed<1 or dry<=0 and loose<.02 then return end
+ local gas=finite(electrics.values.throttle_input or electrics.values.throttle,0)
+ r.axleWear=min(100,r.axleWear+dist*(.35+gas)*(dry^2*.009+loose^2*.02))
+ if r.axleWear>=100 then disconnect(r);cue(r,"axleBreak",8)
+ elseif loose>.12 and gas>.3 or r.axleWear>55 then cue(r,"axleKnock",16) end
 end
 local function runningStep(r,t,i,dt,speed,busy)
  local a,w=r.running,t.w
@@ -473,6 +499,12 @@ local function clutchStep(r,dt,speed)
  local rpm=abs(finite(electrics.values.rpm,0))
  local travel=clip(finite(electrics.values.clutch_input,0))
  r.pressure068=min(100,r.pressure068+min(.75*dt,power*dt*2e-7*(1+9*fade)))
+ local tight=r.loose096 and r.loose096.tight or 0
+ if tight>0 and rpm>100 then
+  -- No free play: the bearing never gets a rest.
+  r.release068=min(100,r.release068+dt*tight*(.0014+rpm*.000003))
+  if r.release068>60 then cue(r,"releaseWhine",1.4) end
+ end
  if travel>.08 and rpm>100 then
   r.release068=min(100,r.release068+dt*travel*(.0007+rpm*.000002))
   if r.release068>60 then cue(r,"releaseWhine",1.4) end
@@ -494,6 +526,8 @@ function M.shiftTarget(e,gear)
  if g~=5 and g~=6 then return end
  local tr=run.running and run.running.track
  local rpm=tr and (gear and tr["up"..gear] or tr.shift) or 0
+ -- Without its rod the box shifts up on road speed alone.
+ if run.loose096 and (run.loose096.kick or 0)>0 then return min(e.maxRPM-200,3400) end
  if rpm<3600 then
   rpm=(run.cfg.boostPeak or e.torqueData and e.torqueData.maxPowerRPM or 4600)+450
  end
@@ -552,6 +586,7 @@ end
 -- cannot cost more than 1.2% even on a low-frame-rate physics update.
 local rating={2900,3900,5350}
 local function shaftStep(r,dt)
+ if r.cfg.shaft==0 then return end
  if r.snapped then r.snapAge=r.snapAge+dt;return end
  local d=r.shaft
  if not d or d.isBroken or d.isPhysicallyDisconnected or d.mode=="disconnected" then return end
@@ -586,7 +621,7 @@ local function send(r)
  remember(r.clutchSent,r.clutchWear)
  obj:queueGameEngineLua(string.format("if shadetree_workshop and shadetree_workshop.rolling then shadetree_workshop.rolling(%d,{wear={%s},temp={%s},clutchWear=%.4f,broken=%s,slip=%.3f,clutchTemp=%.1f%s}) end",
   obj:getID(),table.concat(wear,","),table.concat(temp,","),r.clutchWear,tostring(r.snapped),r.peak,r.clutchTemp,(r.cue and string.format(",cue=%q",r.cue) or "")..runningReport(r)..(r.drive or "")..
-   string.format(",pressure068=%.5f,release068=%.5f",r.pressure068,r.release068)..string.format(",low096=%.3f",r.low096 or 0)..string.format(",driveRev160=%d,shaftWear160=%.5f,autoWear160=%.5f,atf160=%.1f",r.driveRev,r.fatigue*100,r.autoWear,r.atf)))
+   string.format(",pressure068=%.5f,release068=%.5f",r.pressure068,r.release068)..string.format(",low096=%.3f,gearLow186=%.3f,axleWear186=%.4f",r.low096 or 0,r.gearLow or 0,r.axleWear or 0)..string.format(",driveRev160=%d,shaftWear160=%.5f,autoWear160=%.5f,atf160=%.1f",r.driveRev,r.fatigue*100,r.autoWear,r.atf)))
  r.cue,r.peak=nil,0
 end
 -- Two-step: the native temporary rev limiter holds launch rpm while staged,
@@ -635,6 +670,7 @@ local function update(dt)
  clutchStep(r,dt,speed)
  autoStep(r,dt,speed,busy)
  if not busy then shaftStep(r,dt) end
+ axleStep(r,dt,speed,busy)
  local staged120=stgRace120 and stgRace120.staged()
  if not staged120 then launchStep(r,speed,busy) else limiterOff(r) end
  -- Line lock: holding the brake with throttle at a stop releases the rears.
@@ -672,8 +708,10 @@ function M.set(c)
   run=r
  end
  r.amb=amb
+ payload170(r,c.cargo170)
  local old=r.cfg
- local cfg={filter060=num(c.filter060,0,100,0),atf060=num(c.atf060,0,100,0),converter=int(c.converter,1,4,1),boostPeak=int(c.boostPeak,2000,7000,nil),gearbox=int(c.gearbox,1,6,1),shaft=int(c.shaft,1,3,1),clutch=int(c.clutch,0,4,1),
+ -- An explicit zero is a removed shaft. Older packets omit the field entirely.
+ local cfg={filter060=num(c.filter060,0,100,0),atf060=num(c.atf060,0,100,0),converter=int(c.converter,1,4,1),boostPeak=int(c.boostPeak,2000,7000,nil),gearbox=int(c.gearbox,1,6,1),shaft=c.shaft==0 and 0 or int(c.shaft,1,3,1),clutch=int(c.clutch,0,4,1),
   pressure=int(c.pressure,0,2,1),flywheel=int(c.flywheel,0,3,1)}
  local a=type(c.running)=="table" and c.running
  local revision=a and int(a.revision,0,1e9,0)
@@ -711,7 +749,7 @@ function M.set(c)
   if kind~=t.kind then
    t.kind,t.temp,t.wear,t.sent,t.cord,t.popped=kind,amb,w,{},0,nil
   else t.wear=merge(t.wear,w,t.sent) end
-  t.spec=kind==4 and i<=2 and runner or compounds[kind]
+  t.spec=compound(i,kind)
   t.psi=num(psi[i],12,45,32)
  end
  local rev=int(c.driveRev160,0,2147483647,0)
@@ -743,9 +781,12 @@ function M.set(c)
  r.cfg=cfg
  local l=type(c.loose096)=="table" and c.loose096 or {}
  r.loose096={}
- for _,key in ipairs({"strap","cross","pipe","cover","leak","seat"}) do r.loose096[key]=num(l[key],0,2,0) end
+ for _,key in ipairs({"strap","cross","pipe","cover","leak","seat","case","gears","gearLeak","tight","play","noGear","kick"}) do r.loose096[key]=num(l[key],0,2,0) end
  local low=num(l.low,0,100,0)
  r.low096=serviced and low or max(r.low096 or 0,low)
+ local dry,gears=num(l.gearLow,0,100,0),num(c.axleWear186,0,100,0)
+ r.gearLow=serviced and dry or max(r.gearLow or 0,dry)
+ r.axleWear=serviced and gears or max(r.axleWear or 0,gears)
  apply(r)
  if enablePhysicsStepHook then enablePhysicsStepHook() end
 end
@@ -753,6 +794,7 @@ function M.onReset()
  local r=run
  if not r then return end
  r.amb=ambient()
+ if r.cargo170 and r.cargo170>0 then payload170(r,r.cargo170,true) end
  for _,t in ipairs(r.tires) do t.temp,t.mult,t.cord,t.popped,t.air=r.amb,nil,0,nil,nil end
  r.clutchTemp,r.over,r.lock=r.amb,0,false
  limiterOff(r)

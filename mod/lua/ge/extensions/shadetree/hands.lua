@@ -23,7 +23,7 @@ function M.target(S,eye,f)
   if S.loft130 then
    if id==15 or id==18 or id==21 or id==22 then return end
    if id==19 or id==20 then x,y,z=shadetree_loft130.computer230(x,y,z)
-   elseif id==14 then x,y=-4.78,3.77 end
+   elseif id==14 then x,y=-4.78,3.65 end
   end
   local p=S.centre+S.rot*vec3(x,y,z)-eye
   local t=p:dot(f)
@@ -210,15 +210,14 @@ local function walkKit(S)
  elseif S.under then
   if not (S.lifting or S.liftBase or S.under.hand) then offer(27,"Leave chassis work") end
  else
-  if d.stage=="stand" then offer(11,"Calipers") end
   if S.timingLight then offer(13,"Put timing light away") end
-  if not S.loft130 then offer(27,"Floor jack") end
+  if not (S.loft130 or S.road170) then offer(27,"Floor jack") end
   -- The newer garage has a pendant on the hoist itself.
-  if not S.primary1000 and not S.loft130 then offer(9) end
+  if not (S.primary1000 or S.loft130 or S.road170) then offer(9) end
  end
  -- 1.1.8: the book, laptop, test tray, radio, hoist and tool chest are all
  -- things you walk up to. Paint and finishes start at the laptop.
- if not S.loft130 then offer(15);offer(16) end
+ if not (S.loft130 or S.road170) then offer(15);offer(16) end
  local tip="Use E at a part, a diagnostic tool or a wheel. Scroll on a fastener to turn it."
  if S.diagnosis then tip="E tests a fitting or sets the probe down. Esc returns it."
  elseif S.under then tip="E rolls the jack. Scroll to pump. Place red stands, then scroll down."
@@ -230,6 +229,9 @@ local function walkKit(S)
  elseif not (S.diagnosis or S.under) and (slot==8 or slot==10) and shadetree_story800 and shadetree_story800.guide then
   local g=shadetree_story800.guide(S.data)
   if g then tip=g.objective end
+ end
+ if S.road170 and not S.under then
+  tip="E above the rear plate opens the trunk. Bring a jug or jack from the shop before setting out."
  end
  return {rows=rows,selection=1,stage=d.stage,angle=(d.index or 0)*45,mode="Workshop",tip=tip,walk240=true}
 end
@@ -261,7 +263,7 @@ function M.options(S,eye,f)
  local nextStep
  if d.stage=="hoist" and d.toCar130 then nextStep="E at the crane handle to lower into car. E at the stand handle to return to stand."
  elseif d.stage=="hoist" then nextStep="Use the hoist again to lower onto the stand."
- elseif mode==30 then nextStep="Tab selects tools. Scroll over the bolts, then E to carry, fit or place. The body rack and scale are outside, left of the bay door."
+ elseif mode==30 then nextStep="Tab selects tools. Scroll over the bolts, then E to carry, fit or place. Spare panels lean by the roll-up door."
  elseif mode==25 then nextStep="E takes a jug from the fluid station. E on the funnel pours. Set the catch basin under the sump before draining."
  elseif stand and not S.data.bottom.crank then
   local b=S.data.bottom

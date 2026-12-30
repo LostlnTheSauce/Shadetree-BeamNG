@@ -50,16 +50,7 @@ for i in range(1,5):
     cyl('oil',.002+i*.00065,.008,.01,count=20)
     for j in range(i):cyl('dark',.0101,-.005+.003*j,-.004+.003*j,0,0,6)
     save('p5insert230_'+str(i))
-# Reinforced bell flange follows the upper half of the flywheel.
-for s in (-1,1):
-    points=[(0,-.144),(.077,-.157),(.152,-.211),(.198,-.285),(.20,-.365)]
-    for (x,z),(x1,z1) in zip(points,points[1:]):
-        for y,r in [(-.324,.036),(-.351,.020)]:
-            pin('agedIron',(s*x,y,z),(s*x1,y,z1),r)
-    for x,z in points[1:-1]:
-        pin('steel807',(s*x,-.314,z),(s*x,-.369,z),.024)
-        pin('zinc',(s*x,-.369,z),(s*x,-.371,z),.018)
-save('bell230')
+# The reinforced flange and its moving hardware are built together by bell142.py.
 # Angle boot skirt overlaps the insulator almost down to the plug hex.
 lathe('rubber',[(.009,-.022),(.013,-.022),(.014,-.020),(.014,.031),(.012,.037),(.006,.038),(0,.038)],count=28)
 for h in [-.018,-.014,.025]:cyl('rubber',.0145,h,h+.002,count=28)

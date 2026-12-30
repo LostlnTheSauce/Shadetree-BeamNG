@@ -6,7 +6,7 @@ You can do whatever you like with your own copy. If you'd like a change to becom
 
 1. Press **Fork** at the top of the GitHub page. That gives you your own copy. Nothing you do there affects the original.
 2. Change files in `mod/`. That folder is the whole mod.
-3. Run `python build.py`. It makes `dist/shadetree.zip`.
+3. Run `pip install numpy pillow` once, then `python build.py`. It makes `dist/shadetree.zip`. Don't zip `mod/` by hand: the build adds the surface textures' coordinates to the models.
 4. Put that ZIP in your BeamNG `mods` folder. Keep only one Shadetree ZIP there, and back up your saves first.
 
 To offer a change back, open a **pull request** from your fork. Say what you changed, why, and how you tried it in the game. Small changes are easiest to accept. Please open an issue before starting something big.

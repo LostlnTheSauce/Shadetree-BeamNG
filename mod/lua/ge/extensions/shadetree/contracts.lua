@@ -3,8 +3,8 @@ local M={}
 local jobs={
  {"June   /   Daily driver","I commute in this car. Keep the factory carb and give me a little more pull.",235,87,3790,2},
  {"Ray   /   Tow rig","I need at least 315 lb-ft at 3,000 rpm. Keep the idle civil.",240,93,4200,3,427},
- {"Mia   /   Saturday night","A street motor with some lope. Keep it on pump premium.",295,93,5400,4},
- {"Vic   /   Big inches","Build me a healthy 383. I can buy race fuel.",325,100,6900,5}
+ {"Mia   /   Saturday night","A street motor with some lope. It may not ping.",295,93,5400,4},
+ {"Vic   /   Big inches","Build me a healthy 383 that runs on pump gas.",325,100,6900,5}
 }
 local function ledger(d) return d.business and d.business.contracts or {} end
 function M.valid(c)
@@ -27,7 +27,7 @@ local function eligible(e,j,n,d)
  if n==1 and shadetree_assembly.installed(e)~="carb" then return false,"Factory carb required" end
  if n==4 and plot.ci<380 then return false,"Needs 380+ ci" end
  local tune=shadetree_tune.report(e)
- if tune.knock>.001 or tune.octane>j[4] or (e.tune and e.tune.fuel==4) then return false,"Check fuel and timing" end
+ if tune.knock>.001 then return false,"Pings under load" end
  if plot.peakHP<j[3] then return false,string.format("%.1f hp, short of target",plot.peakHP) end
  if j[7] and plot.points[9].nm<j[7] then return false,"Below torque target" end
  local verified=false
@@ -54,7 +54,7 @@ function M.rows(d,slot)
   local sold=c["job"..n]
   local ok,msg=false,"Buy with cash in My Builds"
   if e and not sold then ok,msg=eligible(e,j,n,d) end
-  rows[n+1]={j[1],sold and "Delivered   /   #"..sold or string.format("$%d   /   %d hp   /   %d octane max",j[5],j[3],j[4]),
+  rows[n+1]={j[1],sold and "Delivered   /   #"..sold or string.format("$%d   /   %d hp",j[5],j[3]),
     sold and "Order completed. Payment recorded in Account." or (j[2].."   "..(e and "#"..e.serial.."   " or "")..msg),sold and "Completed" or ok and "Offer engine" or "Check fit"}
  end
  local _,pb

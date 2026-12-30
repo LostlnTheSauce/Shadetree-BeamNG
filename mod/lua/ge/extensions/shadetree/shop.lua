@@ -16,11 +16,11 @@ for i=6,8 do
 end
 local pages={
  {"Welcome","K at laptop    Browse and order","Delivery takes 25 seconds. K at parcel.","Use the parts table beside the stand","U / O choose stock. K carry or return.","Aim at the matching engine marker. K fits."},
- {"Measuring","Put the engine on the stand","Ctrl Shift C   Open measurement panel","U / O   Choose a reading","K   Compare fitted and selected parts","Ctrl Shift C   Put the tool away"},
+ {"Measuring","Put the engine on the stand","Take the dial caliper off the test tray","E at the engine   Start measuring","Scroll for readings. E compares chosen parts.","Esc takes it off. G puts it away."},
  {"Workshop","Laptop > Garage   Upgrade this bay","Choose a lighting preset for the room","Move the tripod between work areas","The counter offers immediate pickup","Pin with Ctrl Shift P before visiting it"},
  {"Removal","Ctrl Shift V    Free the four connectors","Fuel, coolant, harness, transmission","Hold U on both engine mounts until zero","Ctrl Shift E twice    Crane to stand","Keep the stand upright for top end work"},
  {"Strip a bank","Intake mode    Remove air cleaner and carb","Remove manifold using 9/16 in socket","Ctrl Shift V    Four bolts, then cover","Loosen rocker pivots, lift arms and rods","Ctrl Shift T    Exhaust, bolts, then head"},
- {"Head installation","K    Fit gasket, then selected head","Bare kit    Valves first, then springs. Laptop > Heads > Quick assembly works by row.","Head bolts 65 ft-lb, one pass","Both banks     1   2   3   4   5   6   7   8","Bolt 1 is in the middle. Aim at a bolt to see its number."},
+ {"Head installation","K    Fit gasket, then selected head","Bare kit    Valves first, then springs. Laptop > Parts > Head bench > Quick assembly works by row.","Head bolts 65 ft-lb, one pass","Both banks     1   2   3   4   5   6   7   8","Bolt 1 is in the middle. Aim at a bolt to see its number."},
  {"Camshaft","Remove all 16 lifters in valve mode","Ctrl Shift T    Work at the front","Belt > pump > balancer > cover > seal","Remove chain, then both sprockets","K to lift the cam. Return it to the parts table. Pick up the new cam and use K at the empty bore."},
  {"Indexing","Fit cam, then both sprockets","Gold dots face at 6 and 12 o’clock","Scroll the cam gear before installing the chain","One tooth off costs power. Two prevent firing.","One crank turn from dots facing gives #1 compression."},
  {"Final checks","Connect exhaust and refit intake","V mode    Lifters, pushrods, rockers","Tighten rocker pivots, then covers","Ctrl Shift E    Reinstall, tighten both mounts","Reconnect all four lines and test"},
@@ -32,13 +32,13 @@ local pages={
 }
 pages[#pages+1]={"First build","Keep it simple with assembled heads and a rebuild kit.","Pistons go in as units. The bench fits pins, rings and bearings.","Start with the factory carb and small cam.","Keep a baseline pull before changing parts.","Save your recipe in My Builds > Build log."}
 pages[#pages+1]={"Listen first","Slow crank or silence? Check starter and ignition.","A regular miss? Follow each wire from cap to plug.","Blue haze? Compare compression across the banks.","Steam or falling oil pressure? Shut down and check levels.","A deep knock under load calls for a bearing inspection."}
-pages[#pages+1]={"Dyno 01","Leave the engine upright on its stand.","Open Test cell on the laptop.","Run the crank sweep.","Compare saved pulls on the laptop.","Roller pulls are wheel power. Compare like with like."}
+pages[#pages+1]={"Dyno 01","Leave the engine upright on its stand.","Press E at the load console.","Run the crank sweep.","Compare saved pulls under Racing, Dyno pulls.","Roller pulls are wheel power. Compare like with like."}
 pages[#pages+1]={"Bolt-ons","Parts Store > Bolt-ons stages a part for this engine.","Use Service to remove the original and fit the new one.","Use Top end for both exhaust banks.","Match the same header on both sides.","An empty starter or fuel pump mount stops the engine."}
 -- Named garages: line overrides by page. The player picks tool and size; the wheel turns.
 local named={
  [1]={"Tab opens the toolbox. Choose a tool, size and Equip.",
  "Aim at a part. E picks it up, fits it or sets it down.",
- "Wheel down loosens, up tightens. Alt Scroll changes size.",
+ "Scroll down loosens, up tightens. Alt Scroll changes size.",
  "Tap Alt J to lean. Hold Alt I to identify a target.",
  "Shift P opens the phone. Notebook tracks the next job."},
  [2]={"Put the engine on the stand. Leave your hands free.",
@@ -50,13 +50,13 @@ local named={
  "Check each listing for its location and fit.",
  "The diagnostic tray holds the test probes.",
  "The fluid station holds oil, coolant and the drain pan.",
- "Use the laptop clock to advance shop time."},
+ "Rest on the couch to advance shop time."},
  [4]={"Aim at the hose necks, wiring terminals and fittings. Press E to connect.",
  "Disconnect fuel, coolant, harness and transmission.",
- "5/8 in. Wheel down on both engine mounts until zero.",
+ "5/8 in. Scroll down on both engine mounts until zero.",
  "Use the crane to lift the engine and lower it onto the stand.",
  "Keep the stand upright for top end work."},
- [5]={"Wheel down loosens, up tightens. E never picks a tool.",
+ [5]={"Scroll down loosens, up tightens. E never picks a tool.",
  "Alt C, then Alt Scroll   1/2 in carb nuts, 9/16 in intake bolts",
  "3/8 in on all four cover bolts, then E lifts the cover",
  "5/8 in on each rocker nut, then E lifts the arm",
@@ -74,7 +74,7 @@ local named={
  [8]={[3]="Chain off. Scroll cam dot down. Crank dot up."},
  [9]={"Connect the exhaust and refit the intake.",
  "E seats lifters, pushrods, then rockers.",
- "Wheel up   Rockers 5/8 in    Covers 3/8 in",
+ "Scroll up   Rockers 5/8 in    Covers 3/8 in",
  "Use the crane to install the engine. Tighten both mounts.",
  "Reconnect all four lines. Check fluids and battery before starting."},
  [10]={"E at the laptop on the right wall bench opens the catalogue.",
@@ -86,7 +86,7 @@ local named={
  "Press E on the stand grip to turn the sump toward you.",
  "Use Flip 180° to turn the block over in one move.",
  "Alt R cycles tools. Alt V selects the torque wrench.",
- "Calipers are in the toolbox while an engine is on the stand."},
+ "The dial caliper on the test tray measures an engine on the stand."},
  [17]={[3]="E at the monitor docks the engine. Start a sweep."},
  [18]={"Buy upgrades at the laptop. Check each part's location.",
  "Disconnect the original, undo its bolts and use E to lift it.",
@@ -111,8 +111,7 @@ function M.place(S,c,spawn,move,d)
  local root=c
  if S.loft130 then
   put("manual",c+q*vec3(shadetree_loft130.computer230(.72,3.58,.929)),quatFromEuler(0,0,math.pi/2)*q)
-  if not S.objects.radio118 then spawn("radio118","d5stereo160") end
-  move("radio118",c+q*vec3(6.50,4.62,.917),quatFromEuler(0,0,-math.pi/2)*q)
+  if shadetree_radio900 then shadetree_radio900.draw(S,spawn,move) end
  else
   put("desk",c+q*vec3(1.1,3.6,0))
   put("terminal",c+q*vec3(1.41,3.6,.929))

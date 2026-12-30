@@ -4,6 +4,7 @@
 -- or crank seal, an open valve cover during inspection and worn head
 -- gaskets. Wear creeps into existing health slots, oil and coolant seep
 -- from the bottom end. Nothing breaks at once and nothing pops up.
+local engine186=extensions and require("stgEngine186") or dofile("mod/lua/common/stgEngine186.lua")
 local M={}
 local min,max,floor=math.min,math.max,math.floor
 local function clip(x) return min(1,max(0,x)) end
@@ -84,7 +85,7 @@ function M.slip(d,rpm,load)
  if rpm<1800 or not number(load,.22,1) then return end
  local x=slips[d]
  if not x or x.base~=s.timing then x={base=s.timing,total=0};slips[d]=x end
- x.total=x.total+.125*clip(rpm/4000)*(.5+.5*load)
+ x.total=x.total+.125*clip(rpm/4000)*(.5+.5*load)*(s.free186 and 2 or 1)
  if x.total<4 then return end
  x.total=x.total-4
  s.timing=s.timing-1
@@ -98,6 +99,7 @@ local function seals(d)
  if type(b)~="table" or (b.oil or 0)<=0 then return 0,0 end
  local seal=(b.frontSeal==false and .6 or 0)+(b.rearSeal==false and .6 or 0)
  if d.top and d.top.cover and d.top.seal==false then seal=seal+.6 end
+ seal=seal+.6*engine186.cover(d)
  if b.pan and b.drainTurns096 then seal=seal+(3-b.drainTurns096)*.3 end
  local s=d.service
  local open=type(s)=="table" and type(s.covers)=="table" and ((s.covers[1]==false and 1 or 0)+(s.covers[2]==false and 1 or 0)) or 0
@@ -205,6 +207,12 @@ function M.effects(d)
   if out[k]>=top then key,top=k,out[k] end
  end
  out.reason=key and reasons[key] or nil
+ local rattle=running and engine186.rattle(d) or 0
+ if rattle>0 then out.tick=max(out.tick,clip(.2+.7*rattle)) end
+ if shadetree_turbo130 then
+  local t=shadetree_turbo130.effects(d,running,live.load)
+  out.tick,out.leak,out.oil186=max(out.tick,t.tick),max(out.leak,t.drip),t.blue
+ end
  return out
 end
 

@@ -1,6 +1,10 @@
 local tires090=extensions and require("stgTire090") or dofile("mod/lua/common/stgTire090.lua")
 -- 353 chassis workshop. Parts belong to the car, never the engine on the stand.
+local mount180=extensions and require("stgMount180") or dofile("mod/lua/common/stgMount180.lua")
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
+local under180=extensions and require("stgUnder180") or dofile("mod/lua/common/stgUnder180.lua")
+local aim130=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 local caps090=extensions and require("stgBayRunning090") or dofile("mod/lua/common/stgBayRunning090.lua")
 local drive513=extensions and require("stgDrive513") or dofile("mod/lua/common/stgDrive513.lua")
 local profile=extensions and require("shadetreeBarstow240") or dofile("mod/lua/common/shadetreeBarstow240.lua")
@@ -14,8 +18,10 @@ local automatic=extensions and require("stgAutomatic060") or dofile("mod/lua/com
 M.automatic060=automatic
 M.supported060=profile.supported440
 local up=vec3(0,0,1)
-local groups={"gearbox","clutch","pressure","bearing","flywheel","bell","converter","shaft","diff","ratio","front","rear"}
-local names={pipes="Dual exhaust",postLift="Garage equipment",gearbox="Gearbox",clutch="Clutch",pressure="Pressure plate",bearing="Release bearing",flywheel="Flywheel",bell="Bellhousing",converter="Converter",shaft="Driveshaft",diff="Differential",ratio="Ring & pinion",front="Front pair",rear="Rear pair"}
+local bolts186=extensions and require("stgBolts186") or dofile("mod/lua/common/stgBolts186.lua")
+M.bolts186=bolts186
+local groups={"plate","gearbox","clutch","pressure","bearing","flywheel","bell","converter","shaft","diff","ratio","front","rear"}
+local names={plate="Flexplate",pipes="Dual exhaust",postLift="Garage equipment",gearbox="Gearbox",clutch="Clutch",pressure="Pressure plate",bearing="Release bearing",flywheel="Flywheel",bell="Bellhousing",converter="Converter",shaft="Driveshaft",diff="Differential",ratio="Ring & pinion",front="Front pair",rear="Rear pair"}
 local items,lookup={},{}
 local function add(k,id,name,price,tip)
  local sku=k..id
@@ -39,8 +45,8 @@ add("bearing",1,"Release bearing",29,"Install after the pressure plate, before t
 add("flywheel",1,"Iron flywheel",135,"Factory mass smooths engagement.")
 add("flywheel",2,"Light flywheel",369,"Less rotating inertia. Revs rise and fall faster.")
 add("bell",1,"353 bellhousing",115,"Common housing. Remove to expose clutch or torque converter.")
-add("converter",1,"Street converter",199,"Includes matched flexplate. Fit after removing manual flywheel.")
-add("converter",2,"High stall converter",449,"Includes matched flexplate. Lets the engine reach more rpm before coupling.")
+add("converter",1,"Street converter",199,"Slides onto the automatic on the bench. Bolts to a flexplate, sold separately.")
+add("converter",2,"High stall converter",449,"Bolts to a flexplate, sold separately. Lets the engine reach more rpm before coupling.")
 add("shaft",1,"Steel driveshaft",125,"Disconnect before dropping the gearbox or opening the differential.")
 add("shaft",2,"Alloy driveshaft",349,"Lighter one-piece tube with reinforced joints.")
 add("diff",1,"Open carrier",175,"Street manners. The tire with less grip limits drive torque.")
@@ -58,9 +64,9 @@ for _,k in ipairs({"front","rear"}) do
  end
 end
 add("postLift",1,"Two-post lift",1475,"Permanent blue garage lift for standing access. Press E at the buttons on either post to raise or lower the car. The floor jack and four stands stay in the shop.")
-add("converter",3,"Low stall / drag 4A",315,"Matched flexplate and tight 322 mm converter for the four-speed automatic. Suits a broad low-speed torque curve. Incompatible with the factory three-speed.")
+add("converter",3,"Low stall / drag 4A",315,"Tight 322 mm converter for the four-speed automatic. Suits a broad low-speed torque curve. Incompatible with the factory three-speed.")
 -- 0.12.0 rows are appended so existing shop slots and salvage SKUs keep their index.
-add("converter",4,"Mid stall / drag 4A",365,"Matched flexplate and the native mid-stall drag converter for the four-speed automatic. Between the low and high stall units. Incompatible with the factory three-speed.")
+add("converter",4,"Mid stall / drag 4A",365,"The native mid-stall drag converter for the four-speed automatic. Between the low and high stall units. Incompatible with the factory three-speed.")
 -- Same 322 mm drag housing as the low stall unit.
 lookup.converter4.mesh="u5converter3"
 for _,x in ipairs({{273,245},{323,270},{355,295},{390,320},{430,345},{488,375},{513,395}}) do
@@ -79,6 +85,8 @@ add("pipes",2,"Race dual exhaust",480,"Free-flowing dual pipes with a crossover 
 add("diff",4,"Welded differential",195,"Permanent lock. Both tires scrub in tight turns. Remove the shaft before exchanging the carrier.")
 add("diff",5,"Race limited slip",975,"Adjust preload and power and coast locking independently in Pit setup.")
 lookup.diff4.mesh,lookup.diff5.mesh="u5diff3","u5diff2"
+add("plate",1,"Flexplate",69,"Pressed steel ring gear for an automatic. Bolts to the crank in place of the flywheel.")
+lookup.plate1.mesh="flexplate186"
 local supplies060={}
 automatic.catalog(supplies060)
 M.items=items
@@ -121,10 +129,11 @@ local function new()
  wheels={1,1,1,1},lugs={5,5,5,5},mask={31,31,31,31},psi={32,32,32,32},wear={0,0,0,0},clutchWear=0,
  pipes=1,owned={pipes1=true},staged={pipes=1},used={},spare={}}
  for _,k in ipairs(groups) do
-  local n=c[k] or 1
+  local n=c[k] or k=="plate" and 0 or 1
   c.staged[k]=n
   if n~=0 then c.owned[k..n]=true end
  end
+ c.plate=0
  return c
 end
 M.new=new
@@ -133,9 +142,21 @@ function M.ensure(d)
  if not b.car500 then b.car500=new() end
  local c=b.car500
  if c.pipes==nil then c.pipes,c.owned.pipes1,c.staged.pipes=1,true,1 end
+ bolts186.migrate(d,c)
+ local function renew(v)
+  local p=type(v)=="table" and lookup[v.coreSku090 or v.drive240]
+  if p and (p.k=="gearbox" or p.k=="shaft") then native500.renew186(v,p.mesh,shadetree_bounds1000) end
+ end
+ for _,v in pairs(d.bay1000 and d.bay1000.items or {}) do renew(v) end
+ renew(c.jack186)
  return b.car500
 end
-local function state(d) return d.business and d.business.car500 or new() end
+local function state(d)
+ local c=d.business and d.business.car500
+ if not c then return new() end
+ bolts186.migrate(d,c)
+ return c
+end
 local function integer(n,h) return type(n)=="number" and n%1==0 and n>=0 and n<=h end
 local function wear(n) return type(n)=="number" and n>=0 and n<=100 end
 local function count(mask,bits)
@@ -143,39 +164,31 @@ local function count(mask,bits)
  for j=0,(bits or 5)-1 do if math.floor(mask/2^j)%2==1 then n=n+1 end end
  return n
 end
--- Three pairs of accessible, captive fasteners. An old save with a fitted
--- gearbox has a secure crossmember. A shell starts with it parked beside the jack.
-local mounts={cross="Crossmember",case="Transmission flange",housing="Bellhousing"}
+-- A shell starts with the crossmember parked beside the jack.
 local function crossOff(c) return c.crossOff or c.gearbox==0 end
-local function mask130(c,k)
- if k=="cross" and crossOff(c) or k=="case" and c.gearbox==0 or k=="housing" and c.bell==0 then return 0 end
- return c[k.."130"] or 3
-end
-local function mountFault(c)
+-- Nil masks mean all fitted fasteners are snug, including pre-0.16.0 saves.
+local hardware=bolts186.groups
+local joint={shaft="strap",flywheel="crank",plate="crank",pressure="clamp",converter="flex"}
+local prerequisite={clutch="crank",bearing="clamp",bell="flex",converter="crank"}
+local driveKey=bolts186.key
+local trans186
+local function housingKey(k) return tonumber(k:match("^housingBolt([1-6])$")) end
+local function secured(c,id) return bolts186.fitted(c,id) and bolts186.mask(c,id) or 0 end
+-- With the engine out on the stand those six bolts hold nothing.
+local function engineIn(d) return not d.service or not d.service.stage or d.service.stage=="vehicle" end
+local function mountFault(d,c)
  if c.gearbox>0 and c.crossOff then return "Crossmember off   /   Seat it under the tail housing" end
- for _,k in ipairs({"housing","case","cross"}) do
-  if (k=="housing" and c.bell>0 or c.gearbox>0) and mask130(c,k)~=3 then
-   return mounts[k].."   /   "..count(mask130(c,k),2).." of 2 secured"
+ if c.bell>0 and engineIn(d) then
+  local n=0
+  for i=1,6 do if bolts186.bell(d.service,i)==3 then n=n+1 end end
+  if n<6 then return "Bellhousing   /   "..n.." of 6 secured" end
+ end
+ for _,k in ipairs({"case","mount","cross"}) do
+  local h=hardware[k]
+  if bolts186.fitted(c,k) and secured(c,k)~=2^h.n-1 then
+   return h.label.."   /   "..count(secured(c,k),h.n).." of "..h.n.." secured"
   end
  end
-end
-local function mountKey(k)
- local name,j=k:match("^(%a+)Bolt([12])$")
- if mounts[name] then return name,tonumber(j) end
-end
--- Nil masks mean all fitted fasteners are snug, including pre-0.16.0 saves.
-local hardware={
- pipe={part="pipes",label="Dual exhaust",n=6,size="9/16",torque=40},
- strap={part="shaft",label="Rear U-joint",n=4,size="1/2",torque=30},
- crank={part="flywheel",label="Flywheel",n=6,size="9/16",torque=80,lock="clutch"},
- clamp={part="pressure",label="Pressure plate",n=6,size="9/16",torque=50,lock="bearing"},
- flex={part="converter",label="Flexplate",n=3,size="9/16",torque=50,lock="bell"}
-}
-local joint={shaft="strap",flywheel="crank",pressure="clamp",converter="flex"}
-local prerequisite={clutch="crank",bearing="clamp",bell="flex"}
-local function driveKey(k)
- local id,j=k:match("^(%a+)Bolt([1-6])$")
- if hardware[id] and tonumber(j)<=hardware[id].n then return id,tonumber(j) end
 end
 function M.spec160(k)
  if type(k)=="string" and k:match("^union[12]$") then return {size="1/2",torque=30,label="Hose union"} end
@@ -183,16 +196,11 @@ function M.spec160(k)
  local bolt=automatic.spec(k)
  if bolt then return bolt end
  if k=="rearBar" then return {size="9/16",torque=30,label="Rear sway bar bolts"} end
+ if type(k)=="string" and housingKey(k) then return {size="9/16",torque=50,label="Bellhousing bolt "..housingKey(k)} end
  local id,j=driveKey(k)
  local h=hardware[id]
- if h then return {size=h.size,torque=h.torque,label=h.label.." bolt "..j} end
-end
-local function secured(c,id)
- local h=hardware[id]
- return c[id.."160"] or 2^h.n-1
-end
-local function partialMount(c,id)
- return c.turn068 and (c.turn068[id.."Bolt1"] or c.turn068[id.."Bolt2"])
+ if trans186.spec(k) then return trans186.spec(k) end
+ if h then return {size=h.size,torque=h.torque,label=h.label..(h.n>1 and (h.label:match("nut$") and " " or " bolt ")..j or "")} end
 end
 local function partialDrive(c,id)
  if c.turn068 then
@@ -201,12 +209,12 @@ local function partialDrive(c,id)
 end
 local function incomplete(c,id)
  local h=hardware[id]
- if h and (c[h.part] or 0)>0 and secured(c,id)~=2^h.n-1 then
+ if h and bolts186.fitted(c,id) and secured(c,id)~=2^h.n-1 then
   return h.label.."   /   "..count(secured(c,id),h.n).." of "..h.n.." secured"
  end
 end
 function M.scroll130(k)
- return k and (automatic.spec(k) or k=="jack" or k=="place350" or k=="floor501" or k:match("^stand[1-4]$") or k:match("^coverBolt%d+$") or mountKey(k) or driveKey(k) or k=="pipes" or k=="pipeRight" or k:match("^lug[1-4]_[1-5]$") or
+ return k and (automatic.spec(k) or k=="jack" or k=="post" or k=="place350" or k=="floor501" or k:match("^stand[1-4]$") or k:match("^coverBolt%d+$") or housingKey(k) or driveKey(k) or k=="rodNut186" or k=="pipes" or k=="pipeRight" or k:match("^lug[1-4]_[1-5]$") or
   k:match("^valve[1-4]$") or k:match("^rack_") or k:match("^run_"))
 end
 -- Old saves store fully secured nuts in mask. Only threaded, unfinished
@@ -240,11 +248,11 @@ function M.valid(d)
  if not yard094.records(d and d.business and d.business.car500) then return false end
  if d and d.bay1000 and (type(d.bay1000)~='table' or d.bay1000.items and type(d.bay1000.items)~='table') then return false end
  for _,v in pairs(d and d.bay1000 and d.bay1000.items or {}) do
-  if type(v)~="table" then return false end
+  if type(v)~="table" or not M.drive186.validItem(v) or not trans186.validItem(v) then return false end
   if v.coreSku090~=nil or v.coreWear090~=nil or v.coreAuto090~=nil or v.broken090~=nil or v.drive240=="core090" then
    local p=lookup[v.coreSku090]
-   if v.drive240~="core090" or not p or not drive513.support(p.k,p.id) or not wear(v.coreWear090)
-    or (v.model~=p.mesh and v.model~=native500.key(p.k,p.id))
+   if v.drive240~="core090" or not p or slots[p.k] or p.k=="postLift" or not wear(v.coreWear090)
+    or (v.model~=p.mesh and v.model~=(native500.key(p.k,p.id) or "r50_"..p.k) and not (v.half186=="pinion" and v.model=="pinion"..p.id))
     or v.broken090~=nil and (v.broken090~=true or p.k~="shaft" or v.coreWear090~=100)
     or v.coreAuto090~=nil and (p.k~="gearbox" or not automatic.valid({owned={[p.sku]=true},auto060={[p.sku]=v.coreAuto090}})) then return false end
   end
@@ -252,6 +260,8 @@ function M.valid(d)
  if shadetree_chassis and shadetree_chassis.jack350 and not shadetree_chassis.jack350.valid(d) then return false end
  local c=d and d.business and d.business.car500
  if c==nil then return true end
+ bolts186.migrate(d,c)
+ M.drive186.models()
  if type(c)~="table" or (c.managed~=nil and type(c.managed)~="boolean") or (c.postLift~=nil and type(c.postLift)~="boolean") or (c.broken~=nil and type(c.broken)~="boolean") or not wear(c.clutchWear) then return false end
  if c.single094~=nil then
   if type(c.single094)~="table" or type(c.owned)~="table" then return false end
@@ -297,28 +307,22 @@ function M.valid(d)
  end
  for id,h in pairs(hardware) do
   local mask=c[id.."160"]
-  if mask~=nil and (not integer(mask,2^h.n-1) or not integer(c[h.part],6) or c[h.part]==0 or h.lock and c[h.lock]~=0) then return false end
+  if mask~=nil and (not integer(mask,2^h.n-1) or not bolts186.fitted(c,id) or h.lock and c[h.lock]~=0) then return false end
  end
  if c.turn068 then
   if type(c.turn068)~="table" then return false end
   for key,level in pairs(c.turn068) do
    local id,j=driveKey(tostring(key))
-   local m,n=mountKey(tostring(key))
+   -- A stored car has no engine record to move these to until it is open.
+   local legacy=c.housing130~=nil and key:match("^housingBolt[12]$")
    if level~=1 and level~=2 then return false end
-   if m then
-    if m=="cross" and crossOff(c) or m=="case" and c.gearbox==0 or m=="housing" and c.bell==0
-     or math.floor(mask130(c,m)/2^(n-1))%2==1 then return false end
-   elseif not id or math.floor(secured(c,id)/2^(j-1))%2==1 then return false end
+   if not legacy and (not id or not bolts186.fitted(c,id) or math.floor(secured(c,id)/2^(j-1))%2==1) then return false end
   end
  end
  if c.crossLoose090~=nil and (c.crossLoose090~=true or not crossOff(c)) then return false end
  if c.crossOff~=nil and c.crossOff~=true then return false end
- for k in pairs(mounts) do
-  local mask=c[k.."130"]
-  if mask~=nil and (not integer(mask,3) or mask~=mask130(c,k)) then return false end
- end
- if c.gearbox>0 and mask130(c,"housing")~=3 or not crossOff(c) and mask130(c,"case")~=3
-  or c.shaft>0 and mountFault(c) then return false end
+ if c.case130~=nil or c.cross130~=nil or not M.drive186.valid(c) or not trans186.valid(c) then return false end
+ if c.housing130~=nil and not integer(c.housing130,3) or c.plate~=nil and not integer(c.plate,1) then return false end
  for sku,v in pairs(c.owned) do if not lookup[sku] or sku=="postLift1" or v~=true then return false end end
  for k,v in pairs(c.staged) do if not names[k] or k=="postLift" or not integer(v,slots[k] and 99999999 or maxRatio) then return false end end
  for _,k in ipairs(groups) do
@@ -340,7 +344,7 @@ function M.valid(d)
  end
  for _,t in ipairs({c.used,c.spare}) do
   for id,v in pairs(t) do
-   if type(id)~="string" or not (id=="bearing1" or id:match("^pressure[12]$") or id:match("^shaft[1-3]$") or id:match("^gearbox[4-6]$") or id:match("^clutch[1-4]$") or id:match("^t[1-4][1-9]%d*$") and profile.rim500(tonumber(id:sub(2,2)),tonumber(id:sub(3)))) then return false end
+   if type(id)~="string" or not (id=="bearing1" or id:match("^pressure[12]$") or id:match("^shaft[1-3]$") or id:match("^gearbox[4-6]$") or id:match("^ratio%d+$") and lookup[id] and t==c.used or id:match("^clutch[1-4]$") or t==c.spare and lookup[id] and not slots[lookup[id].k] and id~="postLift1" or id:match("^t[1-4][1-9]%d*$") and profile.rim500(tonumber(id:sub(2,2)),tonumber(id:sub(3)))) then return false end
    if (t==c.used and not wear(v)) or (t==c.spare and v~=true) then return false end
   end
  end
@@ -349,7 +353,7 @@ function M.valid(d)
  if c.converter>0 and c.flywheel>0 or c.bearing>0 and c.pressure==0 or c.pressure>0 and c.clutch==0 or c.clutch>0 and c.flywheel==0 then return false end
  -- With the cover off the gear assembly can be out while the carrier and shaft stay.
  local gearsOut=c.ratio==0 and not c.coverOff
- if c.bell>0 and c.converter==0 and c.bearing==0 or c.shaft>0 and (c.gearbox==0 or c.diff==0 or gearsOut) or c.diff>0 and gearsOut then return false end
+ if c.bell>0 and c.converter==0 and c.bearing==0 or c.shaft>0 and c.gearbox==0 or c.diff>0 and gearsOut then return false end
  return true
 end
 local function coverFault(c)
@@ -369,17 +373,22 @@ end
 -- bolts started is not on the car. Anything better drives, and shows it.
 local give={[0]=1,.65,.25,0}
 M.give096=give
+-- How far a bolt is in, by stop.
+function M.level186(d,id,j)
+ if id=="housing" then return bolts186.bell(d.service,j) end
+ if id=="cover" then return coverLevel(state(d),j) end
+ return bolts186.level(state(d),id,j)
+end
 local function slack(c,id)
  local h=hardware[id]
- if h and (c[h.part] or 0)==0 then return 0,h.n,h.n end
- if id=="cover" and (c.diff==0 or c.coverOff) or mounts[id] and mask130(c,id)==0 and (c.gearbox==0 or id=="cross" and crossOff(c)) then return 0,1,1 end
- local n=h and h.n or id=="cover" and coverBolts or 2
- local mask=h and secured(c,id) or id~="cover" and mask130(c,id)
+ if h and not bolts186.fitted(c,id) then return 0,h.n,h.n end
+ if id=="cover" and (c.diff==0 or c.coverOff) then return 0,1,1 end
+ local n=h and h.n or coverBolts
  local sum,threaded=0,0
  for j=1,n do
   local level
   if id=="cover" then level=coverLevel(c,j)
-  else level=math.floor(mask/2^(j-1))%2==1 and 3 or c.turn068 and c.turn068[id.."Bolt"..j] or 0 end
+  else level=bolts186.level(c,id,j) end
   sum=sum+give[level]
   if level>0 then threaded=threaded+1 end
  end
@@ -388,7 +397,15 @@ end
 function M.slack096(d)
  local c=state(d)
  local low,leak=automatic.leak096(c)
- return {strap=(slack(c,"strap")),pipe=(slack(c,"pipe")),cover=(slack(c,"cover")),cross=(slack(c,"cross")),leak=leak,low=low}
+ local bell=0
+ if c.bell>0 and engineIn(d) then
+  for i=1,6 do bell=bell+give[bolts186.bell(d.service,i)]/6 end
+ end
+ local out={strap=(slack(c,"strap")),pipe=(slack(c,"pipe")),cover=(slack(c,"cover")),cross=math.max((slack(c,"cross")),(slack(c,"mount"))),
+  case=math.max((slack(c,"case")),bell),leak=leak,low=low}
+ M.drive186.slack(c,out)
+ trans186.slack(c,out)
+ return out
 end
 function M.tread096(w)
  return w>=100 and "Cord showing" or w>=75 and "Tread down to the wear bars" or w>=45 and "Shallow tread" or w>=15 and "Good tread" or "Deep tread"
@@ -403,24 +420,33 @@ end
 local function hanging(c,ids)
  for _,id in ipairs(ids) do
   local _,on,n=slack(c,id)
-  if on<n/2 then return (hardware[id] and hardware[id].label or mounts[id] or "Diff cover").." isn't bolted up" end
+  if on<n/2 then return (hardware[id] and hardware[id].label or "Diff cover").." isn't bolted up" end
  end
+end
+-- Whether the gearbox stays up by itself when the jack rolls away.
+local function dropping(d,c)
+ if c.gearbox==0 then return end
+ if c.crossOff then return mountFault(d,c) end
+ if c.bell>0 and engineIn(d) and bolts186.bellThreaded(d.service)<3 then return "The bellhousing isn't bolted up" end
+ return hanging(c,{"case","cross","mount"})
 end
 -- What stops the car physically leaving. Loose hardware, worn parts and air
 -- in the lines are the driver's to find.
 function M.blocked(d,check)
  local c=state(d)
  if check=="ignition" then
-  if c.flywheel>0 then return hanging(c,{"crank"}) end
-  if c.converter>0 then return hanging(c,{"flex"}) end
+  if c.flywheel>0 or c.plate>0 then return hanging(c,{"crank"}) end
   return "Flywheel or flexplate missing"
  end
  local why=wheelsOff(c)
  if why then return why end
- for _,k in ipairs({"gearbox","bell","ratio","diff","shaft"}) do if c[k]==0 then return names[k].." missing" end end
- if c.crossOff then return mountFault(c) end
+ for _,k in ipairs({"gearbox","bell","ratio","diff","shaft"}) do
+  if c[k]==0 and not (check=="wheels142" and k=="shaft") then return names[k].." missing" end
+ end
+ if c.crossOff then return mountFault(d,c) end
  if c.coverOff then return coverFault(c) end
- why=hanging(c,{"housing","case","cross","cover","strap","pipe"})
+ if bolts186.bellThreaded(d.service)<3 then return "Bellhousing isn't bolted up" end
+ why=hanging(c,{"case","cross","cover","strap","pipe","flex","cap"})
  if why then return why end
  if shadetree_running600 and shadetree_running600.blocked then local issue=shadetree_running600.blocked(d);if issue then return issue end end
  if c.gearbox>3 then
@@ -433,22 +459,21 @@ function M.fault(d,check)
  if check=="ignition" then
   -- The starter needs a ring gear on the crank. Driving still uses the
   -- complete wheels, driveline and brakes check below.
-  if c.flywheel>0 then return incomplete(c,"crank") end
-  if c.converter>0 then return incomplete(c,"flex") end
+  if c.flywheel>0 or c.plate>0 then return incomplete(c,"crank") end
   return "Starter cannot engage   /   Flywheel or flexplate missing"
  end
  local why=wheelsFault(c)
  if why then return why end
  for _,k in ipairs({"gearbox","bell","ratio","diff","shaft"}) do if c[k]==0 then return names[k].." missing" end end
- why=mountFault(c) or coverFault(c) or incomplete(c,"strap") or incomplete(c,"pipe")
+ why=mountFault(d,c) or coverFault(c) or incomplete(c,"strap") or incomplete(c,"pipe") or incomplete(c,"flex") or incomplete(c,"crank") or incomplete(c,"shift") or incomplete(c,"cooler") or trans186.fault(c)
  if why then return why end
- if c.broken then return "Broken driveshaft" end
+ if c.broken or (c.axleWear186 or 0)>=100 then return "No drive to the back axle" end
  if shadetree_running600 then local issue=shadetree_running600.fault(d,check);if issue then return issue end end
  if c.gearbox>3 then
   if c.converter==0 then return "Torque converter missing" end
   local missing=automatic.fault(c,c.gearbox)
   if missing then return missing end
-  if (c.autoWear160 or 0)>=100 then return "Automatic clutch packs burned out   /   Rebuild the drum on the bench" end
+  if (c.autoWear160 or 0)>=100 then return "Automatic will not take a gear" end
  elseif c.bearing==0 or c.pressure==0 or c.clutch==0 or c.flywheel==0 then return "Manual clutch incomplete" end
 end
 local wear068={pressure="pressure068",bearing="release068"}
@@ -486,9 +511,41 @@ end
 -- part keeps its own wear and internals while the new one is in the mail.
 local function coreRecord(v,p,wear,broken,h)
  v.drive240,v.coreSku090,v.coreWear090,v.broken090,v.coreAuto090="core090",p.sku,wear,broken,h
- v.label=p.name..(broken and " / Broken" or string.format(" / %.0f%% wear",wear))
+ -- Half a gear set, or a carrier with its ring gear on, keeps its own name.
+ if not v.half186 and not v.ring186 then v.label=p.name end
  return v
 end
+-- Any driveline part already here becomes a part of its own, with its own wear
+-- and internals, so another one of the same number can take the car's records.
+local function setAside(d,c,p)
+ local bag=d.bay1000
+ local wear,inside=c.used[p.sku] or 0,c.auto060 and c.auto060[p.sku]
+ local found={}
+ for _,v in pairs(bag.items) do
+  if v.drive240==p.sku then
+   if v.joints080 or v.haul390 or v.press080 or v.service080 then return false,"Finish work on the loose part first" end
+   found[#found+1]=v
+  end
+ end
+ for _,o in ipairs(d.delivery170 and d.delivery170.orders or {}) do
+  for _,x in ipairs(o.pieces) do if x.item and x.item.drive240==p.sku then found[#found+1]=x.item end end
+ end
+ if c.jack186 and c.jack186.drive240==p.sku then found[#found+1]=c.jack186 end
+ -- Bolted to a loose carrier or a loose automatic it stays there.
+ local kept=M.drive186.aside(d,c,p,wear)
+ if M.trans186.aside(d,c,p) then kept=true end
+ for _,v in ipairs(found) do coreRecord(v,p,wear,nil,inside);if not v.half186 then wear,inside=0,nil end end
+ if #found==0 and not kept and c.owned[p.sku] and c[p.k]~=p.id then
+  local id,seq="core_"..p.sku,1
+  while bag.items[id] do seq=seq+1;id="core_"..p.sku.."_"..seq end
+  local v=coreRecord(shadetree_delivery170.driveItem240(p),p,wear,nil,inside)
+  v.x,v.y,v.z,v.yaw=-2.25,.62,.35,0
+  shadetree_loose1000.drop(v,0,0,0)
+  bag.items[id]=v
+ end
+ return true
+end
+M.setAside186=setAside
 local function available(c,k,n)
  if slots[k] then
   local i=slots[k]
@@ -505,11 +562,12 @@ local function drive(d,p)
 end
 -- A part may be fitted, in transit, loose in the world, or on the
 -- chassis rack. Only the remainder may be created by the rack.
+local drive186
 local function reserved(d,sku)
  local n,outside,pending=0,0,0
  if not freight(d) then return 0,0,0 end
  for _,v in pairs(d.bay1000.items) do
-  if (v.wheel2302 or v.drive240)==sku then
+  if (v.wheel2302 or v.drive240)==sku or drive186.carried(v,sku) or trans186.carried(v,sku) then
    n=n+1
    if shadetree_delivery170.inside(v.x,v.y) then outside=outside+1 end
   end
@@ -519,6 +577,8 @@ local function reserved(d,sku)
    if p.item and (p.item.wheel2302 or p.item.drive240)==sku then pending=pending+1 end
   end
  end
+ local up=d.business and d.business.car500 and d.business.car500.jack186
+ if up and (up.drive240==sku or trans186.carried(up,sku)) then n=n+1 end
  return n+pending,outside,pending
 end
 local function onRack(d,c,k,n)
@@ -527,22 +587,71 @@ local function onRack(d,c,k,n)
 end
 -- Loose parts sell from wherever they were set down, as other running gear
 -- does. Nothing in the hands, on a machine or in the truck bed is for sale.
-local function loose(d,sku)
+drive186=(extensions and require("stgDrive186") or dofile("mod/lua/common/stgDrive186.lua"))(M,{bolts=bolts186,lookup=lookup,names=names,
+ freight=freight,reserved=reserved,state=state,profile=profile,coverBolts=coverBolts,coverLevel=coverLevel,core=coreRecord,
+ sound=function(k) if shadetree_systems then shadetree_systems.sound(k) end end})
+trans186=(extensions and require("stgTrans186") or dofile("mod/lua/common/stgTrans186.lua"))(M,{bolts=bolts186,lookup=lookup,freight=freight,state=state,
+ profile=profile,automatic=automatic,drive186=drive186,core=coreRecord,sound=function(k) if shadetree_systems then shadetree_systems.sound(k) end end})
+M.trans186=trans186
+M.drive186=drive186
+local function loose(d,sku,bent)
  local ids={}
  if not freight(d) then return ids end
  local s=shadetree_workshop and shadetree_workshop.input800 and shadetree_workshop.input800()
  local held=s and s.data==d and s.grip10
  for id,v in pairs(d.bay1000.items) do
-  if (v.wheel2302 or v.drive240)==sku and id~=held and not (v.haul390 or v.press080 or v.service080 or v.joints080 or v.broken090) then ids[#ids+1]=id end
+  if (v.wheel2302 or v.drive240)==sku and id~=held and not (v.trunk170 or v.road170 or v.haul390 or v.press080 or v.service080 or v.joints080 or v.broken090 or v.hurt180 and not bent) then ids[#ids+1]=id end
  end
  return ids
+end
+-- A folded wheel sells with its mate, for what the scrap man gives.
+local function bent180(d,sku)
+ local ids,bad=loose(d,sku,true),{}
+ for _,id in ipairs(ids) do if d.bay1000.items[id].hurt180 then bad[#bad+1]=id end end
+ return bad
 end
 -- Every piece of this part that could be handed over now, or none if any
 -- of it is still coming, in hand or in use.
 local function forSale(d,c,k,n)
+ if drive186.split(d,c,lookup[k..n]) or trans186.split(lookup[k..n],d) then return 0,{},0 end
  local ids=loose(d,k..n)
- if reserved(d,k..n)~=#ids then return 0,{} end
- return #ids+onRack(d,c,k,n),ids
+ local bad=bent180(d,k..n)
+ if reserved(d,k..n)~=#ids+#bad then return 0,{},0 end
+ for _,id in ipairs(bad) do ids[#ids+1]=id end
+ return #ids+onRack(d,c,k,n),ids,#bad
+end
+-- Consume one physical wheel. The donor-car missing-corner record makes
+-- a single replacement order possible and keeps the rack from duplicating it.
+function M.scrapWheel170(d,o,take)
+ local c=state(d)
+ local sku=o.wheel2302
+ local p=lookup[sku]
+ local first=p and slots[p.k]
+ if not first or not c.owned[sku] or o.joints080 or o.broken090 then return nil,"Only loose project wheels" end
+ local count,_,pending=reserved(d,sku)
+ if pending>0 then return nil,"Collect the wheel order first" end
+ if count<1 or count>available(c,p.k,p.id) then return nil,"Check wheel ownership first" end
+ if take then
+  local i=o.from340==first+1 and first+1 or first
+  if c.wheels[i]==p.id then i=i==first and first+1 or first end
+  local last=c.single094 and c.single094[sku]
+  if last then i=last==first and first+1 or first end
+  local slot=profile.wheel(i,p.id)
+  local r=d.vehicle600 and d.vehicle600.running
+  c.used[slot]=nil
+  if r then
+   for _,k in ipairs({"fit","rubber090","edge068"}) do if r[k] then r[k][slot]=nil end end
+  end
+  c.single094=c.single094 or {}
+  if last then
+   c.single094[sku],c.owned[sku]=nil,nil
+   if c.staged[p.k]==p.id then
+    c.staged[p.k]=0
+    for _,q in ipairs(items) do if q.k==p.k and c.owned[q.sku] then c.staged[p.k]=q.id;break end end
+   end
+  else c.single094[sku]=i end
+ end
+ return 6
 end
 local wheelItems500
 -- The left member of a directional pair may already be on the floor.
@@ -622,17 +731,12 @@ function M.rows(d)
  for i,p in ipairs(items) do
   local price,action=cost(c,p)
   if p.k=="postLift" and hasPost(d) then price,action=0,"Installed" end
-  local status=action=="Installed" and "Installed" or price==0 and (c.staged[p.k]==p.id and "Selected" or "Owned") or action=="Replace" and "Fresh friction material" or "New"
+  local status=action=="Installed" and "Installed" or price==0 and (c.staged[p.k]==p.id and "Selected" or "Owned") or "New"
   if wear068[p.k] or p.k=="shaft" or p.k=="gearbox" and p.id>3 then
    -- Wear is read off the part, never off the laptop.
-   local v=not mounted(c,p.sku) and c.used[p.sku]
-   if v and v>0 then status=string.format("%.0f%% worn",v) end
    if c.spare[p.sku] then status="Replacement reserved" end
   end
   local find=c.finds094 and c.finds094[p.sku]
-  if find and (p.k=="ratio" or p.k=="diff" or p.k=="converter" or p.k=="gearbox" and p.id<=3) then
-   status=string.format("%d%% worn",find.wear)
-  end
   if p.k=="pipes" then status=(c.pipes or 1)==p.id and "Installed" or status end
   local tip=action=="Replace" and "Reserve a replacement. Remove the worn part and check the delivery location." or p.tip
   if slots[p.k] and price==0 and c.staged[p.k]==p.id then
@@ -643,8 +747,9 @@ function M.rows(d)
   if slots[p.k] and freight(d) or drive(d,p) then
    if price==0 then
     local where,help=whereabouts(d,c,p)
-    if status:find("worn") or status=="Broken" then where=where.."   /   "..status end
     status,tip,action=where,help,"Locate"
+    -- Yours stays where it is. The button sells another one.
+    if not slots[p.k] and p.price>0 then price,action=p.price,"Order" end
    elseif action=="Replace" and not slots[p.k] then
     tip="Replacement delivered outside between the doors. Old part traded in on removal."
    elseif action=="Order" then
@@ -683,6 +788,36 @@ function M.rows(d)
  end
  return rows
 end
+-- The books for a driveline part that leaves for good.
+local function release(d,c,p,ids)
+ for _,id in ipairs(ids) do d.bay1000.items[id]=nil end
+ automatic.forget(c,p.sku)
+ c.owned[p.sku],c.used[p.sku]=nil,nil
+ if c.finds094 then c.finds094[p.sku]=nil end
+ if c.staged[p.k]==p.id then
+  c.staged[p.k]=0
+  for _,x in ipairs(items) do if x.k==p.k and c.owned[x.sku] then c.staged[p.k]=x.id;break end end
+ end
+end
+local metal184={gearbox=25,shaft=6,rear=20,clutch=5,pipes=6}
+-- A whole driveline part as scrap. on(id) says which pieces are on the pile.
+function M.scrap184(d,o,take,on)
+ local p=lookup[o.drive240]
+ if not p or slots[p.k] or not drive(d,p) then return nil,"The car needs this one back" end
+ local c=state(d)
+ if o.broken090 or o.joints080 then return nil,"Finish with this part first" end
+ if not c.owned[p.sku] or c[p.k]==p.id or c.spare[p.sku] then return nil,"The car needs this one back" end
+ local fault=p.k=="gearbox" and automatic.fault(c,p.id) or drive186.split(d,c,p) or trans186.split(p,d)
+ if fault then return nil,fault end
+ local ids={}
+ for id,v in pairs(d.bay1000.items) do if v.drive240==p.sku then ids[#ids+1]=id end end
+ local _,_,pending=reserved(d,p.sku)
+ if pending>0 then return nil,"Collect the rest of its order first" end
+ if on then for _,id in ipairs(ids) do if not on(id) then return nil,"Bring the rest of the set" end end end
+ local n=math.max(1,#ids)
+ if take then release(d,M.ensure(d),p,ids) end
+ return math.max(1,math.floor((metal184[p.k] or 5)/n))
+end
 function M.tradeDrive500(d,i,used)
  local p=items[i]
  if not p or not drive(d,p) then return false,"Choose a driveline part" end
@@ -699,14 +834,7 @@ function M.tradeDrive500(d,i,used)
   if missing then return false,missing end
   if not row.sell500 then return false,"Take it off the car and set it down first" end
   local _,ids=forSale(d,c,p.k,p.id)
-  for _,id in ipairs(ids) do d.bay1000.items[id]=nil end
-  automatic.forget(c,p.sku)
-  c.owned[p.sku],c.used[p.sku]=nil,nil
-  if c.finds094 then c.finds094[p.sku]=nil end
-  if c.staged[p.k]==p.id then
-   c.staged[p.k]=0
-   for _,x in ipairs(items) do if x.k==p.k and c.owned[x.sku] then c.staged[p.k]=x.id;break end end
-  end
+  release(d,c,p,ids)
  end
  local amount=used and -row.used500 or row.sell500
  if b.economy then b.cash=b.cash+amount end
@@ -732,36 +860,17 @@ function M.buy(d,index)
  c=M.ensure(d)
  local b=d.business
  if drive(d,p) and action=="Replace" then
-  local count,_,pending=reserved(d,p.sku)
-  if pending>0 or count>1 then return false,"Locate the existing delivery first" end
   if p.k=="gearbox" and automatic.fault(c,p.id) then return false,"Reassemble the case before exchange" end
-  if count==1 then
-   for _,v in pairs(d.bay1000.items) do
-    if v.drive240==p.sku then
-     if v.joints080 or v.haul390 then return false,"Finish work on the loose part first" end
-     coreRecord(v,p,c.used[p.sku] or 0,nil,c.auto060 and c.auto060[p.sku])
-    end
-   end
-  elseif not mounted(c,p.sku) and c.used[p.sku] then
-   local b=d.bay1000
-   local id="core_"..p.sku
-   local base=id
-   local seq=1
-   while b.items[id] do seq=seq+1;id=base.."_"..seq end
-   local v=coreRecord(shadetree_delivery170.driveItem240(p),p,c.used[p.sku],nil,c.auto060 and c.auto060[p.sku])
-   v.x,v.y,v.z,v.yaw=-2.25,.62,.35,0
-   shadetree_loose1000.drop(v,0,0,0)
-   b.items[id]=v
-  end
+  local ok,why=setAside(d,c,p)
+  if not ok then return false,why end
  end
- local casing
- if action=="Replace" and slots[p.k] and freight(d) then
-  local i=slots[p.k]
-  local r=shadetree_running600.ensure(d)
-  local _,t=profile.resolve(d,i,p.id)
-  local ok,msg=tires090.order(d,r,profile.rubber500(i,p.id),t.id)
-  if not ok then return false,msg end
-  casing=msg
+ if action=="Replace" and slots[p.k] and freight(d) then return false,"Order a mounted set under Parts, Wheels and tires" end
+ -- One more of a part that is already here.
+ local another=price==0 and drive(d,p) and p.price>0
+ if another then
+  if b.economy and b.cash<p.price then return false,"Not enough cash" end
+  if d.delivery170 and #d.delivery170.orders>=99 then return false,"Collect existing orders first" end
+  price=p.price
  end
  if price>0 then
   if b.economy then b.cash=b.cash-price end
@@ -769,8 +878,16 @@ function M.buy(d,index)
   if #b.journal>40 then table.remove(b.journal) end
  end
  if p.k=="postLift" then c.postLift=true;return true,"Lift installed   /   Press E at the buttons on either blue post" end
+ if another then
+  if c[p.k]==p.id and not c.spare[p.sku] and reserved(d,p.sku)==0 then
+   c.spare[p.sku]=true
+   shadetree_delivery170.shipDrive240(d,p)
+  else
+   shadetree_delivery170.ship(d,coreRecord(shadetree_delivery170.driveItem240(p),p,0))
+  end
+  return true,p.name.." ordered   /   Pallet outside between the doors"
+ end
  if action=="Replace" then
-  if casing then return true,casing end
   for _,id in ipairs(wearIds(p)) do
    if mounted(c,id) then c.spare[id]=true else
     c.used[id]=nil
@@ -819,9 +936,15 @@ local function sound(k)
 end
 -- Each post carries the same button box. Either one is the control, in and out of chassis work.
 local function postAt(S,eye,f)
- if not eye or not f or not S.centre or not S.rot or not S.data or not hasPost(S.data) then return false end
+ if S.road170 then return false end
+ if not eye or not f or not S.centre or not S.rot or not S.data then return false end
+ -- An already raised car retains the same buttons as the rendered posts.
+ if not (S.under and S.under.lift=="post") and not hasPost(S.data) then return false end
+ -- During chassis work the columns follow the hub midpoint. Use the
+ -- same button positions as the rendered columns on both sides.
+ local buttons=(S.air120 or S).buttons130
  for _,s in ipairs({1,-1}) do
-  local v=S.centre+S.rot*vec3(1.52*s,-.156*s,1.20)-eye
+  local v=(buttons and buttons[s] or S.centre+S.rot*vec3(1.52*s,-.156*s,1.20))-eye
   local depth=v:dot(f)
   if depth>.05 and depth<2.2 and (v-f*depth):length()<.16 then return true end
  end
@@ -834,8 +957,8 @@ M.postAt119=postAt
 local function boardAt(S,eye,f)
  return S.board160 and shadetree_service.aim(S,eye,f,S.board160,.155)
 end
-function M.station290(S,eye,f)
- if not S or S.under then return end
+function M.equipment130(S,eye,f)
+ if postAt(S,eye,f) then return "post" end
  local board=boardAt(S,eye,f)
  if board and S.maintenanceTargets and S.ready1000 and shadetree_dipstick130 and shadetree_dipstick130.pick then
   -- The creeper has a generous grab radius. Do not reach past a drain.
@@ -843,9 +966,20 @@ function M.station290(S,eye,f)
   if h and (h.id=="drain" or h.id=="petcock" or h.id=="pan" or h.id:match("^spill070")) and
    h.distance<(S.board160[board]-eye):length() then return end
  end
- if board then return 27,"CREEPER",board=="handle501" and "Pick up and move" or "Roll under   /   Aim at foot end to pick up" end
- if postAt(S,eye,f) then return 27,"TWO-POST LIFT",direct290(S) and "Raise car" or "Use chassis tools" end
- if jack(S) then return jack(S).station(S,eye,f) end
+ if board then return board end
+ local rig=jack(S)
+ if rig then return rig.aim(S.air120 or S,eye,f) end
+end
+function M.station290(S,eye,f)
+ if not S or S.under then return end
+ local k=M.equipment130(S,eye,f)
+ if not k then return end
+ if k=="handle501" or k=="creeper160" then return 27,"CREEPER",k=="handle501" and "Pick up and move" or "Roll under   /   Aim at foot end to pick up" end
+ if k=="post" then
+  local up=S.air120 and S.air120.under and S.air120.under.lift=="post"
+  return 27,"TWO-POST LIFT",up and "Lower car" or direct290(S) and "Raise car" or "Use chassis tools"
+ end
+ if jack(S) then return jack(S).station(S.air120 or S,eye,f) end
 end
 local raise
 -- A friend has this car in the air. Their game holds the lift; this one
@@ -854,7 +988,9 @@ function M.export100(S)
  S=S.air120 or S
  local u=S.under
  -- What this game only copied from a friend is not its own to report.
- if not u or S.shared100 and not S.liftBase or not (S.liftBase or u.lift or u.rig350) then return end
+ -- Opening chassis work, riding the creeper or lifting only a customer
+ -- does not give this player control of the project's suspension.
+ if not u or S.shared100 and not S.liftBase or not (S.liftBase or u.lift or u.rig350 and u.rig350.ownSent) then return end
  local clear={}
  for i=1,4 do clear[i]=profile.clear440(S.data,u,i) and true or false end
  return {lift=u.lift or u.rig350 and "jack" or nil,stands=u.stands and true or false,h=math.floor((S.raise or 0)*1000+.5)/1000,moving=S.lifting and true or false,clear=clear}
@@ -879,23 +1015,28 @@ local function friend100(S)
  return c.lifting100(S),c.beneath100(S)
 end
 function M.toggle(S)
+ if S and S.primary1000 then return false,"Face the car to work on its chassis" end
+ if S and S.posture155 and S.posture155.roll then return false,"Esc   Roll clear first" end
  if not S or not S.centre or S.hand or S.carry or S.grip10 or S.data.service.stage=="hoist" then return false,"Park in the bay and clear the hoist and hands" end
  if S.lifting or (S.raise or 0)>.001 and not S.shared100 then return false,"Lower the car before leaving chassis work" end
  if S.under then
   if S.under.hand then return false,"Set down the part first" end
   if S.under.rig350 and S.under.rig350.sent then return false,"Clear the stands and roll the jack away" end
   -- On the floor by now. A missing wheel leaves the car on its wood blocks.
+  trans186.clear(S)
   S.under=nil;S.underTargets={};S.underParked=nil
   return true,"Chassis tools stowed"
  end
  local u,note={}
  if jack(S) then note=jack(S).enter(S,u) end
- local boarding=core_camera and boardAt(S,core_camera.getPosition(),core_camera.getForward())
+ -- A distant creeper can line up behind a button. Resolve the same
+ -- single target as the prompt, never both board and raise on one press.
+ local boarding=core_camera and M.equipment130(S,core_camera.getPosition(),core_camera.getForward())
  if boarding=="handle501" then
   u.hand,u.angle501="board501",(M.ensure(S.data).board501 or {}).a or 0
-  note="E   Place creeper   /   Scroll   Rotate"
+  note="E   Set down creeper   /   Scroll   Turn"
  end
- if direct290(S) and core_camera and postAt(S,core_camera.getPosition(),core_camera.getForward()) then
+ if direct290(S) and boarding=="post" then
   u.hand=nil
   -- A refused lift leaves the bay as it was.
   local ok,msg=raise(S,u,"post")
@@ -904,6 +1045,8 @@ function M.toggle(S)
  end
  M.ensure(S.data).managed=true
  if shadetree_running600 then shadetree_running600.ensure(S.data) end
+ -- 1.8.3: chassis work that only began to use or move the creeper ends with it.
+ u.board183=boarding=="creeper160" or boarding=="handle501" or nil
  S.under=u
  S.surgery,S.service,S.shortblock,S.ignition,S.timingLight,S.maintenance,S.hold=false,false,false,false,false,nil,nil
  if boarding=="creeper160" then
@@ -913,6 +1056,15 @@ function M.toggle(S)
   return true,msg
  end
  return true,note or hasPost(S.data) and "K at either blue post or the red floor jack" or "K at red jack, then K at red stands"
+end
+-- Getting up used to leave chassis work on, and its bolts answered for the
+-- carb and hoses until a trip up and down on the lift.
+function M.standUp183(S)
+ local u=S and S.under
+ if not u or not u.board183 or u.hand or S.posture155 or S.grip10 or S.hand or S.carry or S.settling then return end
+ -- A jack or stand set meanwhile makes it real chassis work.
+ if u.lift or u.stands or u.machine or u.rig350 and (u.rig350.sent or next(u.rig350.active or {})) then u.board183=nil;return end
+ return (M.toggle(S))
 end
 local function switch(c,k,delta)
  local a,j={},0
@@ -951,7 +1103,7 @@ local function otherLift(u,k)
  if u.lift=="post" then return "Car is on the lift   /   Lower it at either blue post first" end
  return u.stands and "Car is on stands   /   Retract the red stands, then lower the red jack" or "Car is on the floor jack   /   Lower the red jack first"
 end
-raise=function(S,u,k)
+raise=function(S,u,k,delta)
  local up100,beneath=friend100(S)
  if up100 then return false,up100.." has this car in the air" end
  if beneath then return false,beneath.." is under the car" end
@@ -960,6 +1112,15 @@ raise=function(S,u,k)
  if why then return false,why end
  if u.lift then
   if u.stands then return false,"Retract the jack stands first" end
+  if delta and delta~=0 and k=="post" then
+   local why=u.transJack and "Roll the transmission jack clear" or delta<0 and under180.clearBelow(S)
+   if why then return false,why end
+   local ok,msg=under180.level(S,u,delta)
+   if ok and S.lifting then sound("lift") end
+   return ok,msg
+  end
+  local why=k=="post" and under180.clearBelow(S)
+  if why then return false,why end
   return lower(S,u)
  end
  local ok,msg=shadetree_chassis.lift(S,k=="jack" and .33 or 1.60)
@@ -984,11 +1145,21 @@ local function rack(d,c,u,k,delta)
  u.hand=k;u.part=id;sound("metal")
  return true,lookup[k..id].name.."   /   E to fit or return"
 end
+local compound150=extensions and require("stgTread150") or dofile("mod/lua/common/stgTread150.lua")
+function M.cold150(d,i,n)
+ local _,t=profile.resolve(d,i,n)
+ local spec=t and compound150(i,t[2])
+ return spec and spec.psi
+end
 local function wheel(c,u,i,j,delta)
  if not i then return false,"Aim at a wheel" end
  local n=c.wheels[i]
  if delta~=0 and j==nil then
   if n==0 then return false,"Fit a wheel first" end
+  if delta>0 and M.leaking180(c,i) then
+   c.psi[i]=12;sound("hose")
+   return true,corners[i].."   /   12 psi   /   Air runs straight out at the rim"
+  end
   c.psi[i]=math.min(45,math.max(12,c.psi[i]+(delta<0 and -1 or 1)))
   sound("hose")
   return true,corners[i].."   /   "..c.psi[i].." psi"
@@ -1018,25 +1189,36 @@ local function wheel(c,u,i,j,delta)
  u.hand,u.part=nil,nil;sound("metal")
  return true,"Seat all five lugs in a star pattern"
 end
-local function fits(c,k,id)
+function M.adopt186(d) return bolts186.adopt(d,M.ensure(d)) end
+function M.wheelMesh186(d)
+ local c=d.business and d.business.car500
+ return c and c.plate and c.plate>0 and shadetree_bounds1000 and shadetree_bounds1000.flexplate186 and "flexplate186" or "flywheel"
+end
+-- A rim folded at the bead does not hold air. A lighter bend still does.
+function M.leaking180(c,i) return (c.hurt180 and c.hurt180[tostring(i)] or 0)>=cond180.SPLIT end
+local function fits(c,k,id,real,v)
+ if real and k=="converter" then return "It slides onto the automatic first, on the bench"
+ elseif real and k=="bell" and c.plate>0 then return "It bolts to the automatic first, on the bench"
+ elseif real and k=="gearbox" then return trans186.fits(c,id,v)
+ elseif k=="bearing" and c.tool186 then return "The alignment tool is still through the disc" end
  if k=="gearbox" then
   if c.bell==0 then return "Fit the bellhousing" end
   if (id==4 or id==6) and c.converter>=3 then return "Drag converter fits the drag four-speed only" end
   if id>3 and c.converter==0 then return "Automatic requires a torque converter" end
   if id<=3 and c.bearing==0 then return "Manual requires the clutch stack" end
+ elseif k=="plate" and c.flywheel>0 then return "Remove manual flywheel first"
+ elseif k=="flywheel" and c.plate>0 then return "Remove the flexplate first"
+ elseif k=="converter" and c.plate==0 then return "The converter bolts to a flexplate"
  elseif k=="bell" and c.bearing==0 and c.converter==0 then return "Fit release bearing or torque converter"
  elseif k=="converter" and c.flywheel>0 then return "Remove manual flywheel first"
  elseif k=="flywheel" and c.converter>0 then return "Remove converter first"
  elseif k=="clutch" and c.flywheel==0 then return "Fit flywheel first"
  elseif k=="pressure" and c.clutch==0 then return "Fit clutch disc first"
  elseif k=="bearing" and c.pressure==0 then return "Fit pressure plate first"
- elseif k=="diff" and c.ratio==0 then return "Fit ring and pinion first"
- elseif k=="ratio" and c.diff>0 and not c.coverOff then return "Remove the differential cover first"
- elseif k=="shaft" and (c.gearbox==0 or c.diff==0) then return "Fit gearbox and differential first" end
+ elseif k=="shaft" and c.gearbox==0 then return "Fit the gearbox first"
+ elseif k=="shaft" and bolts186.pinion(c)==0 then return "The pinion yoke is out of the axle" end
 end
--- The gear assembly comes out through the cover (D2). The legacy route, with
--- the shaft and carrier already out, still works.
-local blocked={gearbox="shaft",bell="gearbox",converter="bell",bearing="bell",pressure="bearing",clutch="pressure",flywheel="clutch",diff="shaft"}
+local blocked={gearbox="shaft",bell="gearbox",converter="bell",bearing="bell",pressure="bearing",clutch="pressure",flywheel="clutch",plate="converter"}
 -- The same floor intersection drives both the placement preview and the saved pose.
 function M.floor501(S)
  local eye,f=core_camera.getPosition(),core_camera.getForward()
@@ -1049,7 +1231,7 @@ end
 local function lift501(c,u,k)
  if u.hand then return false,"Set down the part first" end
  u.hand,u.angle501=k,(c[k] or {}).a or 0
- return true,k=="board501" and "E   Place creeper   /   Scroll   Rotate" or "E   Seat cover or set on floor   /   Scroll   Rotate"
+ return true,k=="board501" and "E   Set down creeper   /   Scroll   Turn" or "E   Fit cover or set on floor   /   Scroll   Turn"
 end
 local function cover(S,c,u,b,delta)
  if not profile.supported440(u) then return false,"Raise the car for driveline work" end
@@ -1063,7 +1245,7 @@ local function cover(S,c,u,b,delta)
   local key,level="coverBolt"..b,coverLevel(c,b)
   local ok,msg,step=tools.check(S.data,"under",key,delta,level,S.inspect105)
   if ok then
-   if step~=0 then thread(c,b,level+step) end
+   if step~=0 then thread(c,b,level+step);msg=drive186.cracked(S,c) or msg end
    S.stroke106={age=0,delta=delta,kind="under",id=key}
    sound("socket")
   end
@@ -1082,11 +1264,13 @@ local function cover(S,c,u,b,delta)
  for _ in pairs(c.coverTurns501 or {}) do n=n+1 end
  if n>0 then return false,"Loosen all "..coverBolts.." cover bolts   /   "..n.." left" end
  c.coverOff=true
+ local spilt=drive186.lifted(S,c)
  -- A save made mid-carry needs a recovery point. Placement replaces it.
  local pos=S.rot:inversed()*(core_camera.getPosition()-S.centre)
  c.cover501={x=pos.x,y=pos.y,a=0}
  sound("metal")
- return lift501(c,u,"cover501")
+ local ok,msg=lift501(c,u,"cover501")
+ return ok,spilt or msg
 end
 local function thread(S,c,k,delta,mask,bit,on)
  local level=on and 3 or c.turn068 and c.turn068[k] or 0
@@ -1100,60 +1284,47 @@ local function thread(S,c,k,delta,mask,bit,on)
  return mask,true,msg
 end
 local function serviceMount(S,c,u,k,delta)
- local name,j=mountKey(k)
- if not name and k~="cross" then return end
+ local bell=housingKey(k)
+ if not bell and k~="cross" then return end
  if u.hand then return false,"Set down the part first" end
- if (not profile.supported440(u)) then return false,"Raise and support the car first" end
- if name=="housing" then
-  if c.gearbox>0 or c.bell==0 then return false,"Expose the bellhousing first" end
- else
-  if c.shaft>0 then return false,"Remove the driveshaft first" end
-  if c.gearbox==0 then return false,"Fit the transmission first" end
-  if not u.transJack then return false,"Set the yellow transmission jack first" end
+ if not profile.supported440(u) then return false,"Raise and support the car first" end
+ if bell then
+  -- An older garage has no engine bay to reach these six from.
+  if c.bell==0 then return false,"Fit the bellhousing first" end
+  if delta==0 then return false,"Scroll to turn this bolt" end
+  local level=bolts186.bell(S.data.service,bell)
+  local ok,msg,step=shadetree_tools1000.check(S.data,"under",k,delta,level,S.inspect105)
+  if ok and level+step>1 and step>0 and trans186.gap(S.data) then return false,"It won't pull up   /   The housing stands off the block" end
+  if ok and step~=0 then bolts186.setBell(S.data.service,bell,level+step);sound("socket") end
+  return ok,msg
  end
- if k=="cross" then
-  if delta~=0 then return false,"K   Lift or seat the crossmember" end
-  if c.crossOff then
-   if c.crossLoose090 and not u.crossFit090 then return false,"Bring the loose crossmember to the rails" end
-   if mask130(c,"case")~=3 then return false,"Secure the transmission flange first" end
-   c.crossOff,c.cross130,c.crossLoose090=nil,0,nil
-   sound("metal")
-   return true,"Crossmember seated   /   Secure both rail bolts"
-  end
-  if partialMount(c,"cross") then return false,"Finish backing out both bolts" end
-  if mask130(c,"cross")~=0 then return false,"Crossmember bolts left   /   "..count(mask130(c,"cross"),2) end
-  c.crossOff,c.cross130=true,nil
+ if c.gearbox==0 then return false,"Fit the transmission first" end
+ if u.transJack~=true then return false,"Set the yellow transmission jack first" end
+ if delta~=0 then return false,"K   Lift or seat the crossmember" end
+ if c.crossOff then
+  if c.crossLoose090 and not u.crossFit090 then return false,"Bring the loose crossmember to the rails" end
+  if c.gearbox>3 and freight(S.data) then
+   if bolts186.bellThreaded(S.data.service)<2 then return false,"Start the bellhousing bolts first" end
+  elseif bolts186.threaded(c,"case")<2 then return false,"Start the gearbox flange bolts first" end
+  c.crossOff,c.crossLoose090=nil,nil
+  bolts186.open(c,"cross");bolts186.open(c,"mount")
   sound("metal")
-  if S.rear1000 and freight(S.data) then
-   local v=shadetree_bay1000.item120("u5cross130","Transmission crossmember")
-   v.drive240="cross090"
-   c.crossLoose090=true
-   return shadetree_bay1000.carry340(S,nil,v)
-  end
-  return true,"Crossmember clear   /   Release the transmission flange"
+  return true,"Crossmember seated   /   Two bolts in the rails, two up into the gearbox mount"
  end
- if name=="case" and not crossOff(c) then return false,"Remove the crossmember first" end
- if name=="cross" and crossOff(c) then return false,"Seat the crossmember first" end
- local mask,bit=mask130(c,name),2^(j-1)
- local on=math.floor(mask/bit)%2==1
- if delta==0 then return false,"Scroll to turn this bolt" end
- local tools=shadetree_tools1000
- if not tools or S.bare10 then return false,"Tab   Choose a wrench" end
- local stroke
- if S.rear1000 or partialMount(c,name) then
-  local nextMask,ok,msg=thread(S,c,k,delta,mask,bit,on)
-  if not nextMask then return ok,msg end
-  mask,stroke=nextMask,msg
- else
-  local fit,why=tools.feedback111(S,"under",k,on and 3 or 0)
-  if fit~="fit" then return false,S.inspect105 and tools.inspect("under",k) or why end
-  if on==(delta>0) then return false,on and "Already tight" or "Already loose" end
-  mask=mask+(on and -bit or bit)
+ for _,id in ipairs({"mount","cross"}) do
+  local n=bolts186.threaded(c,id)
+  if n>0 then return false,hardware[id].label.."   /   "..bolts186.left(id,n) end
  end
- S.stroke106={age=0,delta=delta>0 and 1 or -1,kind="under",id=k}
- c[name.."130"]=mask~=3 and mask or nil
- sound("socket")
- return true,stroke or mounts[name].."   /   "..count(mask,2).." of 2 secured"
+ bolts186.clear(c,"cross");bolts186.clear(c,"mount")
+ c.crossOff=true
+ sound("metal")
+ if S.rear1000 and freight(S.data) then
+  local v=shadetree_bay1000.item120("u5cross130","Transmission crossmember")
+  v.drive240="cross090"
+  c.crossLoose090=true
+  return shadetree_bay1000.carry340(S,nil,v)
+ end
+ return true,"Crossmember clear   /   Release the gearbox flange"
 end
 local function turnDrive(S,c,u,k,delta)
  local id,j=driveKey(k)
@@ -1161,8 +1332,17 @@ local function turnDrive(S,c,u,k,delta)
  if not h then return end
  if u.hand then return false,"Put the part back first" end
  if not profile.supported440(u) then return false,"Raise and support the car first" end
- if c[h.part]==0 then return false,"Fit "..names[h.part].." first" end
+ if not bolts186.fitted(c,id) then return false,"Fit "..names[h.part].." first" end
+ if id=="cap" and not c.coverOff then return false,"Remove the differential cover first" end
+ if id=="nut" and c.shaft>0 then return false,"The driveshaft is in the way" end
+ if id=="plug" then
+  local ok,msg=drive186.plug(S,c,delta)
+  if ok~=nil then return ok,msg end
+ end
+ -- Only that crossmember and its mount hold the tail of the gearbox up.
+ if (id=="cross" or id=="mount") and delta<0 and u.transJack~=true then return false,"Set the yellow transmission jack first" end
  if h.lock and c[h.lock]~=0 then return false,"Remove "..names[h.lock].." first" end
+ if id=="flex" and delta>0 and c.gearbox>0 and freight(S.data) and bolts186.bellThreaded(S.data.service)<3 then return false,"The converter doesn't reach the flexplate yet" end
  local mask,bit=secured(c,id),2^(j-1)
  local on=math.floor(mask/bit)%2==1
  if delta==0 then return false,"Scroll to turn the "..h.label.." bolt" end
@@ -1183,6 +1363,7 @@ local function turnDrive(S,c,u,k,delta)
  S.stroke106={age=0,delta=delta>0 and 1 or -1,kind="under",id=k}
  c[id.."160"]=mask~=2^h.n-1 and mask or nil
  sound("socket")
+ if id=="flex" then trans186.advance(S,c,j) elseif id=="clamp" and freight(S.data) then trans186.clamped(c) end
  return true,stroke or h.label.."   /   "..count(mask,h.n).." of "..h.n.." secured"
 end
 local function wheelBlocked(S,k)
@@ -1198,7 +1379,7 @@ local function work(S,k,delta)
  if u.hand=="cover501" or u.hand=="board501" then
   if delta~=0 then
    u.angle501=((u.angle501 or 0)+delta*math.pi/8)%(2*math.pi)
-   return true,"E   Place here"
+   return true,"E   Set down here"
   end
   local c=M.ensure(S.data)
   if u.hand=="cover501" and k=="cover" then return cover(S,c,u,nil,0) end
@@ -1209,6 +1390,7 @@ local function work(S,k,delta)
   sound("metal")
   return true,"Set down"
  end
+ if trans186.wants(k) then return trans186.use(S,M.ensure(S.data),u,k,delta) end
  if k=="joint068" then
   local c=state(S.data)
   if c.shaft==0 or u.hand or delta~=0 then return false,"E   Twist yoke by hand" end
@@ -1221,6 +1403,12 @@ local function work(S,k,delta)
  if k=="coverLoose501" and state(S.data).coverOff and delta==0 then return lift501(M.ensure(S.data),u,"cover501") end
  if k=="handle501" and delta==0 then return lift501(M.ensure(S.data),u,"board501") end
  if u.rig350 then
+  -- The physical rig handles scroll before the legacy jack path below.
+  if jack(S).controls(k) or jack(S).carrying(u) then
+   local up100,beneath=friend100(S)
+   if up100 then return false,up100.." has this car in the air" end
+   if beneath then return false,beneath.." is under the car" end
+  end
   local function interlock()
    return u.transJack and "Roll the transmission jack clear" or lowerBlock(S.data,u.lift=="post")
   end
@@ -1228,23 +1416,31 @@ local function work(S,k,delta)
   local ok,msg=jack(S).use(S,k,delta,interlock,sound)
   if ok~=nil then return ok,msg end
  end
+ -- The buttons answer while the columns run: E holds the car right there.
+ if S.lifting and k=="post" and (u.lift=="post" or u.descending=="post") then
+  if delta~=0 then
+   u.lift="post"
+   return raise(S,u,k,delta)
+  end
+  return under180.halt(S,u)
+ end
  if S.lifting then return false,"Lift moving" end
  if u.hand and not k and delta==0 and not u.machine then
   local p=lookup[u.hand..u.part]
-  if not u.looseWheel and not drive(S.data,p) then return false,"Aim at the car or yellow parts rack" end
+  if not u.looseWheel and not drive(S.data,p) then return false end
   -- Rack parts and takeoffs stay allocated to the rack until a floor placement succeeds.
   local B,b=shadetree_bay1000,S.data.bay1000
   local id=u.looseWheel or B.key170(b)
   if not u.looseWheel then
    if onRack(S.data,state(S.data),u.hand,u.part)==0 then return false,"Part already reserved" end
-   b.items[id]=shadetree_delivery170.driveItem240(p)
+   b.items[id]=drive186.driveItem(S.data,p)
   end
   local ok,msg=B.placeWheel(S,id)
   if not ok and not u.looseWheel then b.items[id]=nil end
   if ok then u.hand,u.part,u.looseWheel,u.tireSide,u.balanced=nil,nil,nil,nil,nil end
   return ok,msg or "Part set down"
  end
- if not k then return false,"Aim at the car or yellow parts rack" end
+ if not k then return false end
  local cap=k and tonumber(k:match("^cap090([1-4])$"))
  if cap then return caps090.takeProjectCap(S,M.ensure(S.data),cap,delta) end
  local why=wheelBlocked(S,k)
@@ -1321,7 +1517,7 @@ local function work(S,k,delta)
    if not equipment.air then return false,"Scroll to change pressure" end
    local mate=i%2==1 and i+1 or i-1
    if c.wheels[i]==0 or c.wheels[mate]==0 then return false,"Fit both wheels first" end
-   c.psi[mate]=c.psi[i];sound("hose")
+   c.psi[mate]=M.leaking180(c,mate) and 12 or c.psi[i];sound("hose")
    return true,names[axle(i)].." matched at "..c.psi[i].." psi"
   end
   if not S.rear1000 and k:match("^wheel") and equipment.impact and delta~=0 then
@@ -1369,6 +1565,9 @@ local function work(S,k,delta)
      if v.rubber090 then v.rubber090.wear=v.wear340 end
     end
     v.edge068=running and running.edge068 and running.edge068["t"..i..old] or nil
+    v.hurt180=c.hurt180 and c.hurt180[tostring(i)] or nil
+    local bent=S.data.vehicle600 and S.data.vehicle600.damage420
+    v.bend180=v.hurt180 and bent and bent["wheel"..i] or nil
     return shadetree_bay1000.carry340(S,nil,v,i)
    end
    msg=corners[i].." wheel on yellow rack   /   E   Pick up replacement"
@@ -1377,9 +1576,9 @@ local function work(S,k,delta)
  end
  local bolt=tonumber(k:match("^coverBolt(%d+)$"))
  if k=="cover" or bolt and bolt>=1 and bolt<=coverBolts then return cover(S,c,u,bolt,delta) end
- if delta~=0 then return false,"Use K" end
+ if delta~=0 and (k~="post" or u.lift~="post") then return false,"Use K" end
  if u.hand and u.hand~=k then return false,"Holding "..names[u.hand].."   /   Fit or return to rack" end
- if k=="jack" or k=="post" then return raise(S,u,k) end
+ if k=="jack" or k=="post" then return raise(S,u,k,delta) end
  if k=="stands" then
   if u.lift~="jack" then return false,"Raise with red jack first" end
   if u.stands then
@@ -1392,32 +1591,51 @@ local function work(S,k,delta)
  end
  if not profile.supported440(u) then return false,"Raise the car for driveline work" end
  if k=="transJack" then
-  if u.transJack and c.gearbox>0 and mountFault(c) then return false,mountFault(c) end
+  if u.transJack==true and dropping(S.data,c) then return false,dropping(S.data,c) end
+  if not u.transJack and not under180.jackFits(S) then return false,"Raise the car higher to roll the jack under" end
+  local mine,why=trans186.roll(S,c,u)
+  if mine~=nil then
+   if mine then sound("lift") end
+   return mine,why
+  end
+  if u.transJack==nil or u.transJack==false then
+   -- The gearbox and the engine come first: they can fall on somebody.
+   mine,why=mount180.jack(S,u)
+   if mine==nil and not dropping(S.data,c) then mine,why=drive186.axleJack(S,u) end
+  elseif u.transJack=="axle" then mine,why=drive186.axleJack(S,u)
+  else mine,why=mount180.jack(S,u) end
+  if mine~=nil then
+   if mine then sound("lift") end
+   return mine,why
+  end
   u.transJack=not u.transJack;sound("lift")
   return true,u.transJack and "Gearbox supported" or "Transmission jack clear"
  end
  if not names[k] or slots[k] or k=="pipes" then return false,"Aim at drivetrain" end
- if k=="gearbox" and not u.transJack then return false,"Set yellow transmission jack first" end
+ if k=="diff" or k=="ratio" then return drive186.work(S,c,u,k,delta) end
+ if k=="gearbox" and u.transJack~=true then return false,"Set yellow transmission jack first" end
+ if k=="gearbox" and c.gearbox==0 and c.jack186 and not u.hand then return trans186.slide(S,c,u) end
  if c[k]>0 then
   if u.hand then return false,"Socket occupied" end
   local lock=blocked[k]
   if lock and c[lock]>0 then return false,"Remove "..names[lock].." first" end
-  if k=="gearbox" then
+  if k=="gearbox" and freight(S.data) then
+   local why=trans186.tied(S.data,c)
+   if why then return false,why end
+  elseif k=="gearbox" then
    if not c.crossOff then return false,"Remove the crossmember first" end
-   if partialMount(c,"case") then return false,"Finish backing out both bolts" end
-  if mask130(c,"case")>0 then return false,"Flange bolts left   /   "..count(mask130(c,"case"),2) end
-   c.case130,c.crossOff=nil,nil
+   local n=bolts186.threaded(c,"case")
+   if n>0 then return false,"Gearbox flange   /   "..n..(n==1 and " bolt left" or " bolts left") end
+   bolts186.clear(c,"case");c.crossOff=nil
   elseif k=="bell" then
-   if partialMount(c,"housing") then return false,"Finish backing out both bolts" end
-  if mask130(c,"housing")>0 then return false,"Bellhousing bolts left   /   "..count(mask130(c,"housing"),2) end
-   c.housing130=nil
+   local n=bolts186.bellThreaded(S.data.service)
+   if n>0 then return false,"Bellhousing   /   "..n..(n==1 and " bolt left" or " bolts left") end
   end
-  if k=="ratio" and c.diff>0 and not c.coverOff then return false,"Remove the differential cover first" end
   local id=joint[k]
   if id then
    if partialDrive(c,id) then return false,hardware[id].label.."   /   Finish loosening partially threaded bolts" end
    local left=count(secured(c,id),hardware[id].n)
-   if left>0 then return false,hardware[id].label.."   /   "..left..(left==1 and " bolt left" or " bolts left") end
+   if left>0 then return false,hardware[id].label.."   /   "..bolts186.left(id,left) end
    c[id.."160"]=nil
   end
   local takeoff=lookup[k..c[k]]
@@ -1428,6 +1646,7 @@ local function work(S,k,delta)
    heldCore=coreRecord(shadetree_delivery170.driveItem240(takeoff),takeoff,broken and 100 or mounted(c,takeoff.sku) or 0,broken,c.auto060 and c.auto060[takeoff.sku])
   end
   if k=="shaft" then
+   trans186.tail(S,c)
    if not c.broken then storeWear(c,k..c[k],c.shaftWear160 or 0) end
    c.shaftWear160=nil
   elseif k=="gearbox" and c[k]>3 then
@@ -1445,12 +1664,18 @@ local function work(S,k,delta)
    end
    c[k]=0;sound("metal")
    if heldCore then return shadetree_bay1000.carry340(S,nil,heldCore) end
-   return true,"Broken shaft scrapped   /   Fit replacement"
+   return true,"Driveshaft scrapped   /   Fit another"
   end
   if wear068[k] then storeWear(c,k..c[k],c[wear068[k]] or 0);c[wear068[k]]=nil end
-  if k=="clutch" then storeWear(c,"clutch"..c[k],c.clutchWear);c.clutchWear=0 end
+  if k=="clutch" then storeWear(c,"clutch"..c[k],c.clutchWear);c.clutchWear=0;c.disc186,c.tool186=nil,nil end
   c[k]=0;sound("socket")
+  if k=="flywheel" or k=="plate" then bolts186.wheel(S.data,false) end
+  if heldCore then c.spare[takeoff.sku]=nil end
   if drive(S.data,takeoff) then
+   if k=="gearbox" then
+    c.staged[k]=takeoff.id
+    return trans186.land(S,c,heldCore or shadetree_delivery170.driveItem240(takeoff),takeoff.id)
+   end
    if heldCore then return shadetree_bay1000.carry340(S,nil,heldCore) end
    c.staged[k]=takeoff.id
    u.hand,u.part=k,takeoff.id
@@ -1460,16 +1685,18 @@ local function work(S,k,delta)
  end
  if u.hand~=k then return false,freight(S.data) and "Pick up the "..names[k].." to fit it" or "Take "..names[k].." from yellow rack" end
  if not u.looseWheel and onRack(S.data,c,k,u.part)==0 then return false,"Pick up the actual part first" end
- local why=fits(c,k,u.part) or incomplete(c,prerequisite[k])
+ local why=fits(c,k,u.part,freight(S.data),freight(S.data) and S.data.bay1000.items[u.looseWheel]) or incomplete(c,prerequisite[k])
  if why then return false,why end
  if k=="gearbox" then
   local missing=automatic.fault(c,u.part)
   if missing then return false,missing end
-  if mask130(c,"housing")~=3 then return false,"Secure both bellhousing bolts first" end
-  c.case130,c.crossOff=0,true
- elseif k=="bell" then c.housing130=0
- elseif k=="shaft" and mountFault(c) then return false,mountFault(c) end
+  if (u.part<4 or not freight(S.data)) and bolts186.bellThreaded(S.data.service)<3 then return false,"The bellhousing isn't bolted up" end
+  c.crossOff=true
+ elseif k=="bell" then bolts186.setBell(S.data.service,nil,0) end
  c[k]=u.part
+ if k=="flywheel" or k=="plate" then bolts186.wheel(S.data,true) end
+ if k=="gearbox" and freight(S.data) then trans186.seat(S,c,u.part,S.data.bay1000.items[u.looseWheel])
+ elseif k=="gearbox" then bolts186.open(c,"case") end
  if joint[k] then c[joint[k].."160"]=0 end
  if k=="shaft" or k=="gearbox" and u.part>3 then
   local sku=k..u.part
@@ -1482,16 +1709,29 @@ local function work(S,k,delta)
  if k=="clutch" then
   local id="clutch"..u.part
   c.clutchWear,c.used[id]=c.used[id] or 0,nil
+  trans186.disc(S,c,c.clutchWear)
  end
  u.hand,u.part=nil,nil;sound("socket")
  if joint[k] then return true,names[k].." seated   /   "..incomplete(c,joint[k]) end
- if k=="gearbox" or k=="bell" then return true,names[k].." seated   /   Secure both bolts" end
+ if k=="gearbox" or k=="bell" then return true,names[k].." seated   /   Run its bolts in" end
  return true,names[k].." secured"
 end
 function M.use(S,k,delta)
  if S.grip10 then return false,"Fit or set down the part in hand first" end
  local loose=S.under and S.under.looseWheel
  local ok,msg=work(S,k,delta or 0)
+ if ok and k and k:match("^wheel[1-4]$") and shadetree_crash410 and shadetree_crash410.done then
+  local i=tonumber(k:sub(-1))
+  local c=M.ensure(S.data)
+  if c.wheels[i]==0 then
+   -- The bend went with the wheel. Only the empty hub is straight.
+   shadetree_crash410.done(S.data,k)
+   if c.hurt180 then
+    c.hurt180[tostring(i)]=nil
+    if not next(c.hurt180) then c.hurt180=nil end
+   end
+  end
+ end
  -- Save the serviced wheel itself before a possible floor drop or reload.
  if ok and loose and S.under and S.under.hand and S.under.balanced and k and k:match("^run_") then
   local v=S.data.bay1000.items[loose]
@@ -1511,6 +1751,22 @@ function M.use(S,k,delta)
   -- Consume a loose record only after a successful fit or rack return.
   local v=S.data.bay1000.items[loose]
   local i=k and tonumber(k:match("^wheel([1-4])$"))
+  -- A new mounted pair arrives inflated for its own tires. A takeoff
+  -- retains the player's pressure even if it is unworn or crosses sides.
+  if v and v.wheel2302 and i and not v.from340 and not v.wear340 and not v.psi340 then
+   local c=M.ensure(S.data)
+   c.psi[i]=M.cold150(S.data,i,c.wheels[i]) or c.psi[i]
+  end
+  if v and v.wheel2302 and i and v.hurt180 then
+   local c=M.ensure(S.data)
+   c.hurt180=c.hurt180 or {}
+   c.hurt180[tostring(i)]=v.hurt180
+   if type(v.bend180)=="string" and S.data.vehicle600 then
+    local a=S.data.vehicle600
+    a.damage420=a.damage420 or {};a.damage420["wheel"..i]=v.bend180
+    S.refinish410=true
+   end
+  end
   if v and v.wheel2302 and i and v.from340 and v.wear340 then
    local c=M.ensure(S.data)
    c.wear[i],c.psi[i]=v.wear340,v.psi340
@@ -1549,7 +1805,7 @@ function M.use(S,k,delta)
    local side=slots[p.k]
    if side and not u.looseWheel then side=rackSide500(S.data,state(S.data),p.k,p.id) end
    local id=u.looseWheel
-   local v=not id and (side and shadetree_delivery170.wheelItem340(S.data,p,side) or shadetree_delivery170.driveItem240(p))
+   local v=not id and (side and shadetree_delivery170.wheelItem340(S.data,p,side) or drive186.driveItem(S.data,p))
    u.hand,u.part,u.looseWheel=nil,nil,nil
    local ok,note=shadetree_bay1000.carry340(S,id,v,side)
    local r=S.data.vehicle600 and S.data.vehicle600.running
@@ -1609,12 +1865,15 @@ local function seatAt(S,eye,f,k)
  local depth=v:dot(f)
  return depth>.05 and depth<2.6 and (v-f*depth):length()<.17
 end
-local function notYet(S,c,p)
+local function notYet(S,c,p,v)
  local k=p.k
+ if (k=="diff" or k=="ratio") and profile.supported440(S.under) then
+  return c[k]~=0 and k=="diff" and lookup[k..c[k]].name.." still fitted" or drive186.why(S,c,k,p.id,v)
+ end
  if c[k]~=0 then return lookup[k..c[k]].name.." still fitted" end
  if not profile.supported440(S.under) then return "Raise the car for driveline work" end
- if k=="gearbox" and not S.under.transJack then return "Set yellow transmission jack first" end
- return fits(c,k,p.id)
+ if k=="gearbox" and S.under.transJack~=true then return "Set yellow transmission jack first" end
+ return fits(c,k,p.id,freight(S.data),v)
 end
 -- A failed mechanical check or wrong axle leaves the part in hand.
 function M.grip240(S,eye,f,v,apply)
@@ -1624,7 +1883,7 @@ function M.grip240(S,eye,f,v,apply)
  if v.drive240=="cross090" then
   local t=S.underTargets or {}
   if not shadetree_service.aim(S,eye,f,{cross=t.cross},.075) then return end
-  if not apply then return true,"E   Seat the crossmember" end
+  if not apply then return true,"E   Fit the crossmember" end
   local c=M.ensure(S.data)
   if not c.crossOff then return false,"Check transmission mounting points" end
   u.crossFit090=true
@@ -1638,6 +1897,7 @@ function M.grip240(S,eye,f,v,apply)
  end
  local p=lookup[v.coreSku090 or v.drive240 or v.wheel2302]
  if not p then return end
+ if p.k=="gearbox" and freight(S.data) and not u.fromJack186 then return trans186.offer(S,M.ensure(S.data),u,v,eye,f,apply) end
  local t=S.underTargets or {}
  local rack="rack_"..p.k
  local choices={[rack]=t[rack]}
@@ -1645,34 +1905,46 @@ function M.grip240(S,eye,f,v,apply)
   for i=1,4 do
    if state(S.data).wheels[i]==0 then choices["wheel"..i]=t["wheel"..i] end
   end
-  choices.run_changer=t.run_changer
-  choices.run_counter=t.run_counter
  elseif p.k=="pipes" then choices.pipes,choices.pipeRight=t.pipes,t.pipeRight
  else choices[p.k]=t[p.k] end
- local k=shadetree_service.aim(S,eye,f,choices,slots[p.k] and .112 or p.k=="pipes" and .14 or .048)
+ local k=u.fromJack186 and p.k or shadetree_service.aim(S,eye,f,choices,slots[p.k] and .112 or p.k=="pipes" and .14 or .048)
  if not k and not slots[p.k] and p.k~="pipes" and seatAt(S,eye,f,p.k) then k=p.k end
  if not k then return end
  if k==p.k and p.k~="pipes" and not slots[p.k] and not v.coreSku090 then
-  local why=notYet(S,state(S.data),p)
+  local why=notYet(S,state(S.data),p,v)
   if not apply and debugDrawer and debugDrawer.drawSphere and ColorF and S.underSeats and S.underSeats[k] then
    debugDrawer:drawSphere(S.underSeats[k],.02,why and ColorF(1,.5,.1,.95) or ColorF(.12,1,.4,.95))
   end
   if why then return not apply,why end
  end
+ local apart
  if v.coreSku090 then
   if v.coreAuto090 then
    local missing=automatic.fault({auto060={[p.sku]=v.coreAuto090}},p.id)
    if missing then return not apply,missing end
   end
-  if v.broken090 then return not apply,"Fractured shaft   /   Scrap at delivery pallet" end
   if k==rack then return not apply,"Set down or scrap at the delivery pallet" end
   local c=state(S.data)
-  if c[p.k]~=0 or c.spare[p.sku] or c.used[p.sku]~=nil or c.auto060 and c.auto060[p.sku] then
-   return not apply,"Remove the fitted part and clear its rack slot first"
+  if c[p.k]~=0 then return not apply,"Remove the fitted part first" end
+  local why=notYet(S,c,p,v)
+  if why then return not apply,why end
+  if apply then
+   c=M.ensure(S.data)
+   if c.spare[p.sku] or c.used[p.sku]~=nil or c.auto060 and c.auto060[p.sku] then
+    -- This one takes over the car's records. The other becomes a loose part.
+    local fine
+    fine,why=setAside(S.data,c,p)
+    if not fine then return false,why end
+    c.owned[p.sku],c.spare[p.sku],c.used[p.sku]=nil,nil,nil
+    automatic.forget(c,p.sku)
+    apart=true
+   end
   end
  end
  if v.joints080 then return not apply,"Finish both U-joints before refitting or racking" end
  local i=tonumber(k:match("^wheel([1-4])$"))
+ -- The rack only counts wheels. It may not hand back a straight rim for a bent one.
+ if not i and v.hurt180 then return not apply,"Lay it on the floor or toss it on the scrap pile" end
  if i and axle(i)~=p.k then return exchangePair(S,v,p,i,apply) end
  if i then
   local entry=profile.service500[v.model]
@@ -1680,7 +1952,7 @@ function M.grip240(S,eye,f,v,apply)
    return not apply,"Directional wheel   /   Fit to "..corners[i%2==1 and i+1 or i-1]
   end
  end
- if not apply then return true,k==rack and "E   Return to rack" or k=="run_changer" and "E   Use tire changer" or k=="run_counter" and "E   Tire service" or "E   Fit "..p.name end
+ if not apply then return true,k==rack and "E   Return to rack" or "E   Fit "..p.name end
  local id=S.grip10
  u.hand,u.part,u.looseWheel=p.k,p.id,id
  local entry=profile.service500[v.model]
@@ -1693,10 +1965,24 @@ function M.grip240(S,eye,f,v,apply)
   local c=state(S.data)
   c.spare[p.sku]=c.owned[p.sku] or nil
   c.owned[p.sku]=true
-  c[wear068[p.k] or (p.k=="clutch" and "clutchWear" or p.k=="shaft" and "shaftWear160" or "autoWear160")]=v.coreWear090
+  if drive513.support(p.k,p.id) then
+   c[wear068[p.k] or (p.k=="clutch" and "clutchWear" or p.k=="shaft" and "shaftWear160" or "autoWear160")]=v.coreWear090
+  end
+  if p.k=="ratio" then
+   c.used[p.sku]=v.coreWear090
+   -- Its ring gear, still in the hands, belongs with the pinion in the axle.
+   v.drive240,v.coreSku090,v.coreWear090=p.sku,nil,nil
+  end
+  -- Bolting a snapped shaft back in leaves it snapped.
+  if v.broken090 then c.broken=true end
   if v.coreAuto090 then c.auto060=c.auto060 or {};c.auto060[p.sku]=v.coreAuto090 end
  end
  if not ok then
+  if v.coreSku090 then
+   -- Everything of this number is a loose part now.
+   local c=state(S.data)
+   if apart and c.staged[p.k]==p.id then c.staged[p.k]=c[p.k] end
+  end
   u.hand,u.part,u.looseWheel,u.tireSide=nil,nil,nil,nil
   S.grip10=id
  end
@@ -1707,13 +1993,50 @@ local half=math.pi*.5
 local shelf={
  front={-1.19,.38},rear={1.18,.38},
  gearbox={-.62,.27},bell={-.04,.34},diff={.35,.295},ratio={.69,.30},
- flywheel={-.62,.834},clutch={-.33,.834},pressure={-.03,.834},bearing={.2,.834},converter={.52,.834},shaft={0,1.36}
+ plate={.86,.834},flywheel={-.62,.834},clutch={-.33,.834},pressure={-.03,.834},bearing={.2,.834},converter={.52,.834},shaft={0,1.36}
 }
 local depth={.091,.105,.113,.141,.144,.127}
 local function tireDepth(i,n) return i<=2 and n==4 and .067 or depth[n] or .10 end
 local function model(k,n) return lookup[k..n].mesh end
+-- The rubber mount stays on the crossmember, held by one nut from below.
+function M.rubber186(show,id,p,q)
+ show("transMount186"..id,"transMount186",p+q*vec3(0,0,.072),q)
+ show("mountNut186"..id,"u5driveBolt160",p+q*vec3(0,0,.018),quatFromEuler(math.pi,0,0)*q)
+end
+-- On the floor a manual box stands on its case like in the car, instead of
+-- lying on its side.
+local function upright(S,id,o,p,q)
+ local z,y=q*vec3(0,0,1),q*vec3(0,1,0)
+ if id==S.grip10 or o.haul390 or not o.across240 or math.abs(z.z)>.05 or math.abs(y.z)>.05 then return end
+ local b=shadetree_bounds1000[o.model]
+ local middle=p+q*vec3(b.x,b.y,b.z+b.h*.5)
+ local rot=quatFromDir(up,z)
+ local base=middle-up*(o.h*.5)
+ return base-rot*vec3(b.x,b.y-b.l*.5,b.z+b.h*.5),rot
+end
 function M.loose513(S,id,o,p,q,show)
- if automatic.loose(S,id,o,p,q,show) then return true end
+ if o.drive240 or o.coreSku090 then
+  local spec=lookup[o.coreSku090 or o.drive240]
+  if spec and (spec.k=="gearbox" or spec.k=="shaft") then
+   if o.model=="r50_gearbox" or o.model=="r50_shaft" then
+    native500.renew186(o,spec.mesh,shadetree_bounds1000)
+    S.dirtyBench1000=true
+    return true
+   end
+   if spec.k=="gearbox" and spec.id<4 then
+    local a,r=upright(S,id,o,p,q)
+    if a then show("part"..id.."_"..o.model,o.model,a,r);return true end
+   end
+  end
+ end
+ if o.drive240=="cross090" then M.rubber186(show,id,p,q) end
+ if S.atPose186 then S.atPose186[id]=nil end
+ if S.unit186 then S.unit186[id]=nil end
+ if o.bell186 or (o.coreSku090 or o.drive240 or ""):match("^gearbox[456]$") then
+  local drawn=automatic.loose(S,id,o,p,q,show)
+  trans186.loose(S,id,o,p,q,show)
+  if drawn then return true end
+ elseif automatic.loose(S,id,o,p,q,show) or drive186.loose(S,id,o,p,q,show) then return true end
  if o.drive240 and not o.broken090 and (o.coreSku090 or o.drive240):match("^shaft[123]$") and id~=S.grip10 and not o.haul390 and o.x and
   not (shadetree_delivery170 and shadetree_delivery170.inside and shadetree_delivery170.inside(o.x,o.y)) then
   S.joint068=S.joint068 or {}
@@ -1735,11 +2058,16 @@ function M.loose513(S,id,o,p,q,show)
   end
  end
  local spec=lookup[o.coreSku090 or o.drive240]
+ if spec and spec.k=="ratio" and o.half186~="pinion" then
+  local m=cond180.pick(o.model,state(S.data).used[spec.sku] or 0,o.model)
+  if m~=o.model then show("part"..id.."_"..m,m,p,q);return true end
+ end
  if not spec or not drive513.support(spec.k,spec.id) then return false end
  local inside=id==S.grip10 and S.inspect105
+ if spec.k=="shaft" and not inside then show("slipYoke186"..id,"slipYoke186",p,q) end
  local c=o.coreSku090 and {used={[o.coreSku090]=o.coreWear090}} or state(S.data)
  local m=drive513.model(c,spec.k,spec.id,o.model,false,inside)
- if o.broken090 and not inside then m="u5tube160"..spec.id.."Broken513" end
+ if o.broken090 and not inside then m=cond180.pick("u5tube160"..spec.id,100,"u5tube160"..spec.id.."Broken513") end
  if inside then p,q=drive513.inspect(S,spec.k,o,o.yaw)
  elseif id==S.grip10 then S.driveTurn513=nil end
  if not inside and m==o.model then return false end
@@ -1809,10 +2137,11 @@ function M.position(S,spawn,move,q)
  end
  if not u then
   local parked=(hasPost(S.data) and "post" or "floor")..(stow and "+jack" or "")
+  S.buttons130=nil
   if S.underParked==parked then return end
-  if shadetree_running600 then shadetree_running600.equipment(S,place) end
+  if not S.road170 and shadetree_running600 then shadetree_running600.equipment(S,place) end
   stowJack()
-  if hasPost(S.data) then
+  if not S.road170 and hasPost(S.data) then
    for _,sign in ipairs({-1,1}) do
     local base=at(sign*1.52,0,0)
     local orient=sign>0 and R or R*quatFromEuler(0,0,math.pi)
@@ -1834,20 +2163,32 @@ function M.position(S,spawn,move,q)
  local front=(hubs[1]+hubs[2])*.5
  local centre=(front+rear)*.5
  local forward,right=R*vec3(0,1,0),R*vec3(1,0,0)
- local function onCar(x,y,z) return centre+R*vec3(x,y,z) end
+ -- The axles droop on a lift. The clutch housing, gearbox and pipe flanges
+ -- are attached to the engine, not to the average wheel hub height.
+ local fixed=centre
+ local home192=S.mount
+ if S.data.service and S.data.service.stage~="vehicle" then home192=S.carBay181 and S.carBay181.mount end
+ if home192 and S.id and S.data.service and S.rear1000 and S.liftBase then
+  local datum=home192-R*vec3(0,1.20,.44)
+  if (datum-centre):length()<.28 then fixed=datum end
+ end
+ local function onCar(x,y,z) return fixed+R*vec3(x,y,z) end
  local function floor(x,y,z)
-  local p=onCar(x,y,0)
+  local p=centre+R*vec3(x,y,0)
   return vec3(p.x,p.y,S.centre.z+z)
  end
  local stub=quatFromDir(up,forward*(-1))
  local horizontal=quatFromEuler(0,-half,0)*R
- if hasPost(S.data) or u.lift=="post" then
+ S.buttons130=nil
+ if not S.road170 and (hasPost(S.data) or u.lift=="post") then
+ S.buttons130={}
  for _,sign in ipairs({-1,1}) do
   local base=floor(sign*1.52,0,0)
   local orient=sign>0 and R or R*quatFromEuler(0,0,math.pi)
   place("post"..sign,"u5post",base,orient)
   place((preview and "fold" or "arms")..sign,preview and "u5fold" or "u5arms",base+up*((u.lift=="post" or S.lifting and not u.lift and u.descending=="post") and h or 0),orient)
-  if sign>0 then t.post=base+R*vec3(0,-.156,1.20) end
+  S.buttons130[sign]=base+R*vec3(0,-.156*sign,1.20)
+  if sign>0 then t.post=S.buttons130[sign] end
  end
  end
  if h<.08 and wheelsOff(c) then
@@ -1855,7 +2196,7 @@ function M.position(S,spawn,move,q)
  end
  if preview then stowJack() else
  if u.rig350 then
-  jack(S).position(S,u,centre,hasPost(S.data),place,t)
+  jack(S).position(S,u,centre,not S.road170 and hasPost(S.data),place,t)
  else
  local jack=floor(-.69,-.68,0)
  place("jack","u5jack",jack)
@@ -1869,13 +2210,23 @@ function M.position(S,spawn,move,q)
  end
  end
  -- Roll the supporting cradle aside with the gearbox so the crank face is reachable.
- local supporting=u.transJack and c.gearbox>0
+ local engine=u.transJack=="engine"
+ local supporting=u.transJack==true and (c.gearbox>0 or c.jack186~=nil)
  -- Park the gearbox lift outside either side-entry path of the rolling jack.
- local tj=supporting and floor(0,.315,0) or u.transJack and floor(.85,.55,0)
+ local axled=u.transJack=="axle"
+ local tj=engine and floor(0,1.24,0) or axled and floor(0,-1.42,0) or supporting and floor(0,.315,0) or u.transJack and floor(.85,.55,0)
   or u.rig350 and floor(2.28,.53,0) or floor(1.69,-.56,0)
  local low=u.lift=="jack" or not hasPost(S.data)
+ local short=low
+ local load=supporting and trans186.saddle(c,onCar) or engine and onCar(0,1.24,-.218) or axled and rear-forward*.03-up*.120
+ -- The column stands under whatever it carries.
+ if load and not engine then local v=load-S.centre;tj=S.centre+v-up*v.z end
+ if load then local l,s=under180.column(S,load);low,short=low or l,s end
+ -- Parked with a gearbox on it: the ram all the way down.
+ if not u.transJack and c.jack186 then load=tj+up*(low and .335 or 1.155) end
  place("transJack",low and "u5lowJack" or "u5transJack",tj)
- if supporting then place("cradle",low and "u5lowCradle" or "u5cradle",onCar(0,.315,c.gearbox>3 and -.18 or -.093)) end
+ if load then place("cradle",short and "u5lowCradle" or "u5cradle",load) end
+ S.jackAt186=load or tj
  t.transJack=tj+R*vec3(.11,0,low and .28 or .91)
  end
  local native=shadetree_chassis.nativeWheels240 and shadetree_chassis.nativeWheels240(S,hubs,c)
@@ -1894,7 +2245,8 @@ function M.position(S,spawn,move,q)
   local face=p+right*(side*(shadetree_chassis.wheelFace240 or .067))
   if not shadetree_running600 then place("stud"..i,"u5hub",p,r) end
   t["wheel"..i]=face
-  if n>0 and not (native and native[i]) then
+  local own=native and native[i] and c.hurt180 and c.hurt180[tostring(i)]
+  if n>0 and (own or not (native and native[i])) then
    local mesh,w=model(axle(i),n),tireDepth(i,n)
    if shadetree_running600 then mesh,w=shadetree_running600.wheelModel(S.data,i,n) end
    -- The lug targets and valve must rotate with the rim during a spin
@@ -1903,7 +2255,8 @@ function M.position(S,spawn,move,q)
    if shadetree_running600 and shadetree_running600.motion370 then r=shadetree_running600.motion370(S,i,r) end
    local inverse=r~=rest and rest.inversed and rest:inversed()
    if inverse then face=p+r*(inverse*(face-p));t["wheel"..i]=face end
-   place("wheel"..i,mesh,p,r)
+   -- The bent wheel is already there, on the car.
+   if not own then place("wheel"..i,mesh,p,r) end
    local running=S.data.vehicle600 and S.data.vehicle600.running
    local edge=i<=2 and running and running.edge068 and running.edge068[profile.wheel(i,n)] or 0
    if math.abs(edge)>15 then
@@ -1919,7 +2272,7 @@ function M.position(S,spawn,move,q)
    if cover then
     local key="cap090"..i
     t[key]=p+right*(side*.09)
-    place(key,"hubcap090",p+right*(side*.088),r)
+    if not own then place(key,cond180.mesh("hubcap090",1),p+right*(side*.088),r) end
    end
    local seats=showroom and showroom.seats(mesh)
    if seats and seats.valve then
@@ -1949,23 +2302,23 @@ function M.position(S,spawn,move,q)
   end
  end
  S.underSeats={}
- local function fitted(k,p,r,point,visible)
+ local function fitted(k,p,r,point,visible,scale)
   S.underSeats[k]=p
   local m=({shaft="tube160",pressure="clamp160",flywheel="fly160",converter="pack160"})[k]
   if c[k]>0 then
    local mesh=m and "u5"..m..(k=="converter" and math.min(3,c[k]) or c[k]) or model(k,c[k])
-   place(k,drive513.model(c,k,c[k],mesh,true),p,r)
+   place(k,drive513.model(c,k,c[k],mesh,true),p,r,scale)
   end
   if visible or u.hand==k then t[k]=point end
  end
  local down=quatFromEuler(math.pi,0,0)*R
  local aft=quatFromDir(up,forward*(-1))
- local function driveBolt(id,j,seat,axis,r)
+ local function driveBolt(id,j,seat,axis,r,bare)
   local key=id.."Bolt"..j
   local loose=math.floor(secured(c,id)/2^(j-1))%2==0
   local level=c.turn068 and c.turn068[key] or (loose and 0 or 3)
   local p=seat+axis*(.016*(3-level)/3)
-  place(key,"u5driveBolt160",p,r)
+  if not bare then place(key,"u5driveBolt160",p,r) end
   if not u.hand then t[key]=p+axis*.014 end
  end
  -- With no pipe fitted, aim at the empty hangers. Only a legacy
@@ -1974,7 +2327,12 @@ function M.position(S,spawn,move,q)
  if pipes>0 or not preview then
   local socket=pipes==0 and S.rear1000 and freight(S.data)
   local p=(pipes>0 or socket) and onCar(0,0,0) or floor(-2.25,.62,.116)
-  if not socket then place("pipes",model("pipes",pipes>0 and pipes or c.staged.pipes),p,R) end
+  if not socket then
+   local mesh=model("pipes",pipes>0 and pipes or c.staged.pipes)
+   -- The turbo crossover and downpipe take the place of both front pipes.
+   if pipes>0 and S.data.service and S.data.service.stage=="vehicle" and shadetree_turbo130 and shadetree_turbo130.has(S.data,"turboHot130") then mesh="u5pipes"..pipes.."t186" end
+   place("pipes",mesh,p,R)
+  end
   for i,s in ipairs({-1,1}) do
    local x=.238*s
    if not u.hand and (not socket or S.grip10) then t[i==1 and "pipes" or "pipeRight"]=p+R*vec3(x,-.702,-.111) end
@@ -1986,15 +2344,29 @@ function M.position(S,spawn,move,q)
    end
   end
  end
- fitted("shaft",onCar(0,.09,.052),aft,onCar(0,-.55,.014),true)
- local yoke=onCar(0,-1.125,.052)
- if c.diff>0 then place("yoke","u5pin160",yoke,aft) end
+ -- 1.9.2: the yoke hangs with the axle. The shaft pivots at both joints and
+ -- its slip yoke slides along the gearbox output to make up the length.
+ -- The tube is cut to the car: this axle sits closer than the bench part spans.
+ local yoke=rear+forward*.385
+ local tail=onCar(0,.09,.064)
+ local reach=yoke-tail
+ local along=-reach:dot(forward)
+ local off186=(reach+forward*along):length()
+ local cut=math.max(.85,math.min(1,(along+.004)/1.21668))
+ local slide=math.max(-.03,math.min(.06,along-math.sqrt(math.max(0,(1.21668*cut)^2-off186^2))))
+ local origin=tail-forward*slide
+ local run=(yoke-origin):normalized()
+ local top=(up-run*up:dot(run)):normalized()
+ local slope=quatFromDir(top,run)
+ fitted("shaft",origin,slope,origin+run*(.640*cut)-top*.0163,true,cut)
+ if c.shaft>0 then place("slipYoke186","slipYoke186",origin,stub) end
  if c.shaft>0 then
-  place("straps","u5straps160",yoke,aft)
-  if not u.hand and not preview then t.joint068=yoke+forward*.136-up*.031 end
+  local pinion,high=forward*.99657+up*.08280,up*.99657-forward*.08280
+  place("straps","u5straps160",yoke,quatFromDir(high,pinion*(-1)))
+  if not u.hand and not preview then t.joint068=yoke-run*(.1362*cut)-top*.0238 end
   for i,s in ipairs({-1,1}) do
    for j,a in ipairs({1,-1}) do
-    driveBolt("strap",2*i-2+j,yoke+right*(.052*s)+forward*(.035*a)-up*.025,up*(-1),down)
+    driveBolt("strap",2*i-2+j,yoke+right*(.055*s)+high*(.0285*a)+pinion*.004,pinion,quatFromDir(high,pinion))
    end
   end
  end
@@ -2004,55 +2376,67 @@ function M.position(S,spawn,move,q)
   S.underSeats.gearbox=onCar(0,.38,.064)
  else fitted("gearbox",onCar(0,.38,.064),stub,onCar(.09,.37,-.045),true) end
  fitted("bell",onCar(0,.915,.064),stub,onCar(-.088,.79,-.093),c.gearbox==0)
- if c.gearbox>0 then place("ears","u5ears160",onCar(0,.689,.064),aft) end
+ if S.jackAt186 then
+  local g={place=place,bolt=driveBolt,t=t,onCar=onCar,aft=aft,forward=forward,right=right,inPlace=u.transJack==true}
+  if S.under then
+   trans186.under(S,c,g)
+   trans186.jackLoad(S,c,g,S.jackAt186)
+  end
+ end
  local off=crossOff(c)
  local anchor=off and floor(.82,.17,.092) or onCar(0,.156,-.070)
- if not c.crossLoose090 then place("cross","u5cross130",anchor,off and down or R)
+ if not c.crossLoose090 then
+  place("cross","u5cross130",anchor,off and down or R)
+  M.rubber186(place,"",anchor,off and down or R)
  else anchor=onCar(0,.156,-.070) end
  if not u.hand and (not off or c.gearbox~=0) then t.cross=anchor+right*.198-up*.027 end
- local function mount(name,j,p,axis,r,show)
-  local key=name.."Bolt"..j
-  local on=math.floor(mask130(c,name)/2^(j-1))%2==1
-  local level=on and 3 or c.turn068 and c.turn068[key] or 0
-  p=p+axis*(.029-level*.006)
-  place(key,boltModel,p,r)
-  if show and not u.hand then t[key]=p+axis*.009 end
- end
  for j,sign in ipairs({-1,1}) do
   if off then
    if not c.crossLoose090 then place("crossBolt"..j,boltModel,anchor+right*(.424*sign)+up*.013,R) end
   else
-   mount("cross",j,anchor+right*(.424*sign)+up*.018,up*(-1),down,true)
+   driveBolt("cross",j,anchor+right*(.424*sign)+up*.018,up*(-1),down)
+   driveBolt("mount",j,anchor+right*(.046*sign)+up*.066,up*(-1),down)
   end
   if c.gearbox>0 then
-   mount("case",j,onCar(.14*sign,.663,-.011),forward*(-1),aft,true)
-  elseif c.bell>0 then
-   mount("housing",j,onCar(.105*sign,.901,-.081),forward*(-1),aft,true)
+   driveBolt("case",j,onCar(.118*sign,.667,-.020),forward*(-1),aft)
+   driveBolt("case",j+2,onCar(.118*sign,.667,.148),forward*(-1),aft)
+  elseif c.bell>0 and not S.rear1000 then
+   for k=0,2 do
+    local i=(j-1)*3+k+1
+    local p=onCar((.105+.045*k)*sign,.901,-.081+.07*k)
+    place("housingBolt"..i,boltModel,p,aft)
+    if not u.hand then t["housingBolt"..i]=p-forward*.009 end
+   end
   end
  end
  local open=c.gearbox==0 and c.bell==0
- for _,spec in ipairs({{"flywheel",.91},{"clutch",.877},{"pressure",.854},{"bearing",.796},{"converter",.907}}) do
+ for _,spec in ipairs({{"flywheel",.91},{"clutch",.877},{"pressure",.854},{"bearing",.796},{"plate",.907},{"converter",.907}}) do
   local k=spec[1]
   local p=onCar(0,spec[2],.064)
   local clear=open and c[k]>0 and c[blocked[k]]==0
+  -- Its bolts sit behind the converter.
+  if k=="plate" and c.converter>0 then clear=false end
   fitted(k,p,aft,p-forward*.044-up*(k=="bearing" and 0 or k=="flywheel" and .095 or .071),clear)
   local id=joint[k]
   if clear and id then
    local n=hardware[id].n
-   local radius=k=="pressure" and .129 or k=="converter" and .149 or .045
-   local plane=k=="pressure" and .012 or k=="converter" and .019 or c.flywheel==3 and .023 or .033
+   local radius=k=="pressure" and .129 or k=="converter" and .126 or .045
+   local plane=k=="pressure" and .012 or k=="converter" and .0215 or k=="plate" and .003 or c.flywheel==3 and .023 or .033
+   -- The converter's nuts face the engine.
+   local head=forward*(k=="converter" and 1 or -1)
    for j=1,n do
     local a=(j-1)*math.pi*2/n-(k=="converter" and half or 0)
-    driveBolt(id,j,p-forward*plane+right*(radius*math.cos(a))+up*(radius*math.sin(a)),forward*(-1),aft)
+    driveBolt(id,j,p-forward*plane+right*(radius*math.cos(a))+up*(radius*math.sin(a)),head,k=="converter" and quatFromDir(up,head) or aft)
    end
   end
  end
+ if open and c.clutch==0 and c.converter==0 and c.plate==0 then place("pilotBushing186","pilotBushing186",onCar(0,.905,.064),aft) end
  local back=quatFromDir(up,forward*(-1))
- if c.diff>0 then place("diff","u5carrier120"..({1,2,3,3,2})[c.diff],rear-forward*.121,back) end
- t.diff=rear-forward*.121+right*.154
- S.underSeats.diff=rear-forward*.121
+ drive186.rear(S,c,{place=place,bolt=driveBolt,t=t,rear=rear,right=right,forward=forward,J=yoke,
+  model=function(_,n) return "u5carrier120"..({1,2,3,3,2})[n] end})
  -- Captive hardware travels with the cover, including during placement.
- local face=rear-forward*.218
+ local face=rear-forward*drive186.face
+ if c.diff>0 and not c.gasket186 and freight(S.data) then place("gasket186","coverGasket186",face+forward*.001,back) end
  if c.coverOff then
   local held=u.hand=="cover501"
   local pose=held and M.floor501(S) or not held and c.cover501
@@ -2085,13 +2469,8 @@ function M.position(S,spawn,move,q)
    t["coverBolt"..j]=point-forward*.009
   end
  end
- local through=c.diff>0 and c.coverOff
- local gear=rear-forward*.111
- if c.diff==0 or through then
-  fitted("ratio",gear,quatFromDir(up,right),gear-forward*.11,c.diff==0 or through)
- end
  if preview then
-  if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear,preview=true}) end
+  if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear,preview=true,springs=drive186.clamps(place,rear,R,S,hubs)}) end
   t={};return finish()
  end
  local bench=at(2.48,-3.38,0)
@@ -2135,12 +2514,12 @@ function M.position(S,spawn,move,q)
  if u.hand then
   local k=u.hand
   if k=="board501" or k=="cover501" then
-   if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear}) end
+   if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear,springs=drive186.clamps(place,rear,R,S,hubs)}) end
    t={cover=k=="cover501" and t.cover or nil}
    return finish()
   end
   if u.rig350 and jack(S).carrying(u) then
-   if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear}) end
+   if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear,springs=drive186.clamps(place,rear,R,S,hubs)}) end
    t={}
    return finish()
   end
@@ -2171,11 +2550,11 @@ function M.position(S,spawn,move,q)
   else only[k]=t[k] end
   t=only
  end
- if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear}) end
+ if shadetree_running600 then shadetree_running600.position(S,spawn,move,q,{place=place,t=t,hubs=hubs,front=front,rear=rear,springs=drive186.clamps(place,rear,R,S,hubs)}) end
  finish()
 end
 
-function M.target(S,eye,f)
+local function seen(S,eye,f)
  local u=S.under
  if u and (u.hand=="board501" or u.hand=="cover501") then
   if u.hand=="cover501" and shadetree_service.aim(S,eye,f,S.underTargets,.115)=="cover" then return "cover" end
@@ -2195,8 +2574,28 @@ function M.target(S,eye,f)
    if cap then return cap end
   end
  end
- local target,angle=shadetree_service.aim(S,eye,f,S.underTargets,.048)
- if target and shadetree_running600 and shadetree_running600.exposed and not shadetree_running600.exposed(S,eye,f,target,angle) then target=nil end
+ -- A shielded bolt drops out before scoring, so the exposed one behind the
+ -- same crosshair is still offered.
+ local exposed=shadetree_running600 and shadetree_running600.exposed
+ local target,angle=shadetree_service.aim(S,eye,f,S.underTargets,.048,nil,nil,nil,function(k,a)
+  if k=="caseBolt3" or k=="caseBolt4" then
+   -- The two upper flange bolts sit above the pipes and the crossmember.
+   local depth=(S.underTargets[k]-eye):dot(f)
+   for other,p in pairs(S.underTargets) do
+    if other~=k and other:find("Bolt") then
+     local v=p-eye
+     local d=v:dot(f)
+     if d>.05 and d<depth-.05 and (v-f*d):length()<.02 then return false end
+    end
+   end
+  end
+  return not exposed or exposed(S,eye,f,k,a)
+ end)
+ if target=="post" and not postAt(S,eye,f) then target=nil end
+ S.spanContact142=nil
+ if u and not u.hand and shadetree_running600 and shadetree_running600.spanPick142 then
+  target=shadetree_running600.spanPick142(S,eye,f,target,target and angle)
+ end
  if u and not u.hand and not target then
   local loose=S.underTargets and S.underTargets.coverLoose501
   target=loose and shadetree_service.aim(S,eye,f,{coverLoose501=loose},.123) or boardAt(S,eye,f)
@@ -2220,16 +2619,23 @@ function M.target(S,eye,f)
  if not target and S.under and not S.under.hand and not (S.posture155 and S.posture155.roll) and postAt(S,eye,f) then return "post" end
  return target
 end
+-- 1.8.3: a jack, stands or the creeper leave chassis work on. From over the
+-- fender its bolts used to answer through the engine for the parts on top.
+function M.target(S,eye,f)
+ local k=seen(S,eye,f)
+ if k and S.under and not S.under.hand and under180.through(S,eye,S.underTargets and S.underTargets[k]) then return end
+ return k
+end
 function M.act(S,eye,f,delta)
  return M.use(S,M.target(S,eye,f),delta)
 end
 local function label(S,k)
  local u,c=S.under,state(S.data)
- if S.lifting then return "Lift moving   /   Keep clear" end
+ if S.lifting then return k=="post" and "K   Stop here   /   Scroll   Set height" or "Lift moving   /   Keep clear" end
  if u.hand=="board501" or u.hand=="cover501" then
-  if k=="cover" then return state(S.data).ratio==0 and "Fit the gear assembly first" or "E   Seat differential cover" end
+  if k=="cover" then return state(S.data).ratio==0 and "Fit the gear assembly first" or "E   Fit differential cover" end
   local name=u.hand=="board501" and "Creeper" or "Diff cover"
-  return name..(M.floor501(S) and "   /   E   Set down   /   Scroll   Rotate" or "   /   Aim at clear floor")
+  return name..(M.floor501(S) and "   /   E   Set down   /   Scroll   Turn" or "   /   Aim at clear floor")
  end
  if k=="joint068" then return "E   Twist driveshaft at rear joint" end
  if k and k:match("^at[456]_") then return automatic.label(S,c,k) end
@@ -2271,20 +2677,23 @@ local function label(S,k)
   if why then return why end
  end
  if k=="post" then
+  if u.rig350 and u.rig350.ownSent then return "Lower the jack and clear the stands first" end
   if u.lift~="post" then return "K   Raise car on two-post lift" end
   local why=u.transJack and "Roll the transmission jack clear" or lowerBlock(S.data,u.lift=="post")
-  return why and "Before lowering   /   "..why or "K   Lower car"
+  return why and "Before lowering   /   "..why or under180.clearBelow(S) or "K   Lower car   /   Scroll   Set height"
  end
  if k=="jack" then return u.lift=="jack" and "K   Lower jack" or "K   Raise with floor jack" end
  if k=="stands" then return u.stands and "K   Retract stands" or "K   Position jack stands" end
+ local rearEnd=drive186.label(S,c,k) or trans186.label(S,c,k)
+ if rearEnd and not u.hand then return rearEnd end
  if k=="gearbox" and c.gearbox>0 then
   if c.shaft>0 then return "Gearbox   /   Remove the driveshaft" end
-  if not u.transJack then return "Gearbox   /   Set the yellow transmission jack" end
+  if u.transJack~=true then return "Gearbox   /   Set the yellow transmission jack" end
   if not crossOff(c) then return "Gearbox   /   Remove the crossmember" end
-  if mask130(c,"case")>0 then return "Gearbox   /   Scroll on both flange bolts" end
+  if bolts186.threaded(c,"case")>0 then return "Gearbox   /   Scroll on the flange bolts" end
  end
- if k=="bell" and c.bell>0 and mask130(c,"housing")>0 then return "Bellhousing   /   Scroll on both bolts" end
- if k=="transJack" then return u.transJack and "K   Roll transmission jack clear" or "K   Support transmission" end
+ if k=="bell" and c.bell>0 and bolts186.bellThreaded(S.data.service)>0 then return "Bellhousing   /   Scroll on its six bolts" end
+ if k=="transJack" then return u.transJack and "K   Roll transmission jack clear" or mount180.wants(S,u) and "K   Support engine" or not dropping(S.data,c) and drive186.wantsAxle(S,u) and "K   Support the axle" or "K   Support transmission" end
  if k=="pipes" or k=="pipeRight" then
   if c.pipes==0 and S.rear1000 and freight(S.data) then return "Exhaust hangers   /   Bring pipes" end
   if c.pipes==0 then return "E   Fit "..lookup["pipes"..c.staged.pipes].name.."   /   Scroll to browse" end
@@ -2299,16 +2708,12 @@ local function label(S,k)
   local tools=shadetree_tools1000
   if not tools then return "Tab   Choose a wrench" end
   local level=c.turn068 and c.turn068[k] or (on and 3 or 0)
-  local fit,advice=tools.feedback111(S,"under",k,level)
-  if fit=="fit" and level>0 and level<3 then advice="Stop "..level.." / 3" end
-  S.contact111=fit
-  if S.inspect105 then return tools.inspect("under",k) end
-  return h.label.."   /   "..count(secured(c,id),h.n).." of "..h.n.."   /   "..(advice or (on and "Scroll down   Loosen" or "Scroll up   Secure"))
+  return tools.line194(S,"under",k,level)
  end
  local id=joint[k]
  if id and c[k]>0 and secured(c,id)>0 then
   local h=hardware[id]
-  return h.label.."   /   "..count(secured(c,id),h.n).." bolts left   /   "..(id=="strap" and "1/2 in at rear axle" or "9/16 in")
+  return h.label.."   /   "..bolts186.left(id,count(secured(c,id),h.n)).."   /   "..(id=="strap" and "1/2 in at rear axle" or "9/16 in")
  end
  local rackKey=k:match("^rack_(.+)")
  if rackKey then
@@ -2326,14 +2731,7 @@ local function label(S,k)
   local level=lugLevel(c,i,tonumber(j))
   local on=level>0
   if S.rear1000 and shadetree_tools1000 then
-   local tools=shadetree_tools1000
-   local fit,advice=tools.feedback111(S,"under",k,level)
-   S.contact111=fit
-   S.contactSlot240=k
-   if S.inspect105 then return tools.inspect("under",k).."   /   "..level.." of 3" end
-   local hint=level==3 and "Scroll down   Loosen" or level==2 and "Up tighten   /   Down loosen" or level==1 and "Up tighten   /   Down loosen" or "Scroll up   Seat"
-   if fit=="final" then advice="Up with torque wrench   /   Down loosen" end
-   return level.." of 3   /   "..(advice or hint)
+   return shadetree_tools1000.line194(S,"under",k,level)
   end
   return corners[i].."   /   "..c.lugs[i].." of 5   /   K "..(on and "remove" or "secure").." lug "..j
  end
@@ -2353,48 +2751,37 @@ local function label(S,k)
   if not S.rear1000 and k:match("^wheel") and equipment.impact then
    return corners[i].."   Impact   Scroll down / up   "..(attached(c,i)==0 and "K remove wheel" or c.lugs[i].." of 5 tight")
   end
-  if k:match("^valve") and equipment.air then
-   return corners[i].."  "..c.psi[i].." psi   Scroll   /   E match opposite tire"
+  if k:match("^valve") then
+   local base=M.cold150(S.data,i,c.wheels[i])
+   return corners[i].."  "..c.psi[i].." psi"..(base and "   /   Cold baseline "..base or "")..
+    (equipment.air and "   Scroll   /   E match opposite tire" or "   /   Scroll to adjust")
   end
   if k:match("^wheel") and attached(c,i)>0 then
-   return string.format("%s   %s   /   Scroll each lug",corners[i],M.tread096(c.wear[i]))
+   return corners[i].."   /   Scroll each lug"
   end
-  local w=string.format("%s   %d psi   /   %s",corners[i],c.psi[i],M.tread096(c.wear[i]))
-  if k:match("^valve") then return w.."   /   Scroll to adjust" end
+  local w=corners[i].." wheel"
   return c.lugs[i]==0 and k:match("^wheel") and "K   Remove wheel   /   "..w or w
  end
- if k and k:match("^caseBolt") and not crossOff(c) then
-  local first=c.shaft>0 and "driveshaft" or "crossmember"
-  return "Transmission flange   /   The "..first.." comes off first"
- end
- local name,j=mountKey(k)
- if name then
+ if k and housingKey(k) then
+  local level=bolts186.bell(S.data.service,housingKey(k))
   local tools=shadetree_tools1000
-  local on=math.floor(mask130(c,name)/2^(j-1))%2==1
   if not tools then return "Tab   Choose a wrench" end
-  local fit,advice=tools.feedback111(S,"under",k,on and 3 or c.turn068 and c.turn068[k] or 0)
-  S.contact111=fit
-  if S.inspect105 then return tools.inspect("under",k) end
-  return mounts[name].."   /   "..count(mask130(c,name),2).." of 2   /   "..(advice or (on and "Scroll down   Loosen" or "Scroll up   Secure"))
+  return tools.line194(S,"under",k,level)
  end
  if k=="cross" then
-  if crossOff(c) then return c.crossLoose090 and "Crossmember rails   /   Bring the crossmember" or "K   Seat crossmember" end
-  if c.shaft>0 then return "Crossmember   /   Remove driveshaft" end
-  if not u.transJack then return "Crossmember   /   Set yellow jack" end
-  return mask130(c,"cross")==0 and not partialMount(c,"cross") and "K   Lift off crossmember" or "Crossmember   /   Scroll on both rail bolts"
+  if crossOff(c) then return c.crossLoose090 and "Crossmember rails   /   Bring the crossmember" or "K   Fit crossmember" end
+  if u.transJack~=true then return "Crossmember   /   Set yellow jack" end
+  return bolts186.threaded(c,"cross")+bolts186.threaded(c,"mount")==0 and "K   Lift off crossmember" or "Crossmember   /   Scroll on the rail and mount bolts"
  end
  local bolt=tonumber(k:match("^coverBolt(%d+)$"))
  if k=="cover" or bolt then
   local n=count(coverMask(c),coverBolts)
-  if c.coverOff then return c.ratio>0 and "E   Seat differential cover" or "Differential cover   /   Fit the gear assembly first" end
+  if c.coverOff then return c.ratio>0 and "E   Fit differential cover" or "Differential cover   /   Fit the gear assembly first" end
   if bolt then
    local level=coverLevel(c,bolt)
    local tools=shadetree_tools1000
    if not tools then return "Tab   Choose a wrench" end
-   local fit,advice=tools.feedback111(S,"under",k,level)
-   S.contact111=fit
-   if S.inspect105 then return tools.inspect("under",k) end
-   return "Bolt "..bolt.."   /   "..level.." of 3   /   "..(advice or (level==3 and "Scroll down   Loosen" or "Scroll   Turn"))
+   return tools.line194(S,"under",k,level)
   end
   if c.coverTurns501 then return "Diff cover   /   Bolts still threaded   /   Scroll to turn" end
   return n>0 and "Diff cover   /   "..n.." of "..coverBolts.." secured   /   Scroll on bolts" or "E   Lift off differential cover"
@@ -2411,9 +2798,40 @@ local function label(S,k)
    return names[k].."   /   "..(u.hand and "E fit" or freight(S.data) and "Nothing fitted" or "Take from yellow rack")
   end
   if k=="ratio" and c.diff>0 and c.coverOff then return "E   Remove "..lookup[k..c[k]].name.." gear assembly" end
-  return "E   Remove "..lookup[k..c[k]].name..(k=="clutch" and S.inspect105 and string.format("   %.0f%% worn",c.clutchWear) or k=="shaft" and c.broken and "   Torn off at the yoke" or "")
- end
+  return "E   Remove "..lookup[k..c[k]].name end
  return "K   Inspect"
+end
+-- What the crosshair is on, for the top line of the prompt.
+local side186={"Front left","Front right","Rear left","Rear right"}
+local plain186={post="Two-post lift",jack="Floor jack",stands="Jack stands",transJack="Transmission jack",place350="Lift pads",
+ cover="Differential cover",coverLoose501="Differential cover",gasket186="Rear axle housing",cross="Crossmember",joint068="Rear U-joint",
+ pipes="Exhaust",pipeRight="Exhaust",creeper160="Creeper",shaft="Driveshaft",bell="Bellhousing",converter="Torque converter"}
+function M.title186(S,k)
+ if not k then return end
+ if shadetree_running600 and shadetree_running600.title186 then
+  local t=shadetree_running600.title186(S,k)
+  if t then return t end
+ end
+ local c=state(S.data)
+ local t=drive186.title(c,k) or trans186.title(c,k) or M.automatic060.title(k) or plain186[k]
+ if t then return t end
+ if k:match("^stand[1-4]$") then return "Jack stand" end
+ local id=k:match("^pickup_(.+)$")
+ local v=id and S.data.bay1000 and S.data.bay1000.items[id]
+ if v then return v.label end
+ local what,i=k:match("^(%a+)([1-4])")
+ if side186[tonumber(i)] and (what=="wheel" or what=="valve" or what=="lug") then
+  return side186[tonumber(i)]..(what=="valve" and " tire valve" or what=="lug" and " lug nut" or " wheel")
+ end
+ return names[k:match("^rack_(.+)") or k]
+end
+-- The part goes on the top line, what can be done with it below.
+local function heading186(S,k,msg,result)
+ local title=M.title186(S,k)
+ local head,rest=msg:match("^(.-)   /   (.+)$")
+ local verb=head and (head:match("^[EK]   ") or head:match("^Scroll") or head:match("^%d") or head:match("^WASD") or head:match("^Before") or head:match("^Bolt %d"))
+ if head and not verb and (not title or not result or head:lower()==title:lower()) then return title or head,rest end
+ return title or "Under the car",msg
 end
 function M.draw(S,dt)
  local u=S.under
@@ -2421,7 +2839,9 @@ function M.draw(S,dt)
  if u.rig350 then jack(S).draw(S,dt) end
  local e,f=core_camera.getPosition(),core_camera.getForward()
  local k=M.target(S,e,f)
+ aim130.remember(S,"under",k)
  for key,p in pairs(S.underTargets or {}) do
+  if key==k and S.spanContact142 then p=S.spanContact142 end
   local r=p-e
   if r:length()<2.6 and r:dot(f)>.04 and (S.inspect105 or key==k) then
    if key==k then shadetree_service.focus(e,r) end
@@ -2430,24 +2850,27 @@ function M.draw(S,dt)
    debugDrawer:drawSphere(e+r:normalized()*.49,radius,key==k and ColorF(1,.72,.3,1) or ColorF(.2,.84,.99,.9))
   end
  end
- S.contact111,S.contactSlot240=nil,nil
- local msg=label(S,k)
+ S.contact111=nil
+ local msg,result=label(S,k)
  if u.ttl and u.ttl>0 then
   u.ttl=u.ttl-dt
-  if k==u.resultKey then msg=u.message else u.ttl=nil end
+  -- A bolt keeps its own panel. Only news it does not show may cover it.
+  local news=u.message
+  if S.contact111 then news=shadetree_tools1000.quiet194(news,S.data,true) end
+  if k~=u.resultKey then u.ttl=nil
+  elseif news and (not S.contact111 or S.contact111=="fit" or S.contact111=="hand") then msg,result=news,true;S.contact111=nil end
  end
  if not msg then return shadetree_workshop.hint() end
- local name="Chassis"
- if S.contact111 and k and not S.inspect105 and shadetree_tools1000 and shadetree_tools1000.caption240 then
-  name=shadetree_tools1000.caption240(S,"under",S.contactSlot240 or k,S.contactSlot240~=nil) or name
-  local i,j=k:match("^lug([1-4])_([1-5])$")
-  if i and S.rear1000 then
-   local n,dir=shadetree_tools1000.progress(S.data,"under",k)
-   name=name.."   "..lugLevel(state(S.data),tonumber(i),tonumber(j)).."/3"..(n>0 and (dir>0 and "   +" or "   -") or "")
-  end
-  -- The body of the prompt already includes progress. Keep the bolt name once.
-  if name~="Chassis" then msg=msg:gsub("^.-   /   (%d+ of %d+)","%1") end
+ if S.contact111 and shadetree_tools1000 then
+  local bolt,tip=shadetree_tools1000.split194(msg)
+  if bolt then return shadetree_workshop.hint(bolt,tip) end
  end
- shadetree_workshop.hint(name,msg)
+ local title=shadetree_running600 and shadetree_running600.caption142 and shadetree_running600.caption142(k)
+ local name
+ name,msg=heading186(S,k,msg,result)
+ -- Say the name once.
+ local head,rest=msg:match("^(.-)   /   (.+)$")
+ if head and head:lower()==name:lower() then msg=rest end
+ shadetree_workshop.hint(title or name,msg)
 end
 return M

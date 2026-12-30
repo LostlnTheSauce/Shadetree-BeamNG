@@ -6,6 +6,11 @@ local C=extensions and require("stgCool550") or dofile("mod/lua/common/stgCool55
 M.cool550=C
 local cable120=extensions and require("stgCable120") or dofile("mod/lua/common/stgCable120.lua")
 M.cable120=cable120
+local own186
+local function bay()
+ own186=shadetree_parts120 and shadetree_parts120.bay186 or own186 or (extensions and require("stgBay186") or dofile("mod/lua/common/stgBay186.lua"))
+ return own186
+end
 local names={radiator="Radiator",thermostat="Thermostat",electricFan="Auxiliary fan",battery="Battery",fuelFilter="Fuel filter",regulator="Fuel regulator",electricPump="Electric booster",
  upperHose="Upper radiator hose",lowerHose="Lower radiator hose",positive="Positive cable",ground="Ground strap",starterCable="Starter cable",chargeCable="Alternator lead",feed="Fuel inlet"}
 local list={
@@ -14,15 +19,15 @@ local list={
  {"electricFan",2,"Electric pusher fan",138,"Thermal switch","Assists the mechanical fan in slow traffic. Adds electrical load."},
  {"battery",2,"High reserve battery",155,"80 Ah","More reserve for repeated starts and auxiliary loads."},
  {"fuelFilter",2,"High flow filter",34,"Large element","Reduces pressure drop at full throttle. Supplied clean."},
- {"regulator",2,"Adjustable regulator",74,"3 to 9 psi","U / O at regulator in half psi steps. Too much pressure can flood the carb."},
+ {"regulator",2,"Adjustable regulator",74,"3 to 9 psi","Scroll at the regulator in half psi steps. Too much pressure can flood the carb."},
  {"electricPump",2,"Electric booster",169,"Low pressure","Assists the mechanical pump on long pulls. Requires battery power."},
- {"radiator",1,"Factory radiator",0,"Copper / brass","Disconnect both hoses before removal."},
+ {"radiator",1,"Factory radiator",0,"Copper / brass","Disconnect both hoses and take out both bolts before removal."},
  {"thermostat",1,"Factory thermostat",0,"195 F","Disconnect the upper hose for access."},
- {"battery",1,"Factory battery",0,"55 Ah","E on black clip, then red. E lifts the battery."},
- {"fuelFilter",1,"Factory fuel filter",0,"Paper element","Disconnect fuel inlet before removal."},
+ {"battery",1,"Factory battery",0,"55 Ah","Stock top-post battery with 1/2 in terminal clamps."},
+ {"fuelFilter",1,"Factory fuel filter",0,"Paper element","Disconnect the fuel inlet, then unscrew the filter by hand."},
  {"regulator",1,"Factory regulator",0,"Fixed 5.5 psi","Disconnect fuel inlet before removal."},
- {"fuelFilter",3,"Replacement element",12,"One use","Disconnect the brass inlet. Lift the filter and set it down. Press E at the empty cup, then refit the filter and line."},
- {"radiator",4,"Competition radiator",545,"High-density core","For sustained boost or spray. Release both hoses and lift out the old radiator. Reconnect both hoses and refill coolant."}
+ {"fuelFilter",3,"Replacement element",12,"One use","Disconnect the brass inlet. Unscrew the filter and set it down. Press E at the empty cup, then screw the filter back on and refit the line."},
+ {"radiator",4,"Competition radiator",545,"High-density core","For sustained boost or spray. Release both hoses and both bolts, then lift out the old radiator. Bolt the new one in, reconnect both hoses and refill coolant."}
 }
 local factory={radiator=1,thermostat=1,electricFan=0,battery=1,fuelFilter=1,regulator=1,electricPump=0}
 local cables={"upperHose","lowerHose","positive","ground","starterCable","chargeCable","feed"}
@@ -53,14 +58,70 @@ function M.valid(d)
   end
  end
  for _,k in ipairs(cables) do if type(s.links[k])~="boolean" then return false end end
+ if s.terminal142~=nil then
+  if type(s.terminal142)~="table" or s.fitted.battery==0 then return false end
+  for k,n in pairs(s.terminal142) do
+   if (k~="ground" and k~="positive") or (n~=1 and n~=2) or s.links[k] then return false end
+  end
+ end
+ if s.unplugged186~=nil and (s.unplugged186~=true or (s.fitted.electricFan or 0)==0) then return false end
+ if s.twist183~=nil and s.twist183~=0 and s.twist183~=1 and s.twist183~=2 then return false end
  return cable120.valid(s)
 end
 local function state(d) return d.systems or M.new() end
+-- Hand turns on the fuel filter, 0 to 3. Three is snug, and what older saves have.
+function M.twist183(d)
+ local s=state(d)
+ return (s.fitted.fuelFilter or 0)>0 and (s.twist183 or 3) or 0
+end
 local meter=setmetatable({},{__mode="k"})
 local function change(d,s)
  meter[d]=nil
  d.systems=s;s.revision=s.revision%1000000000+1
 end
+-- The intake deck is 108 mm below the engine origin. Its water outlet
+-- rises 51 mm from that deck. Both water necks use the same fasteners.
+M.neck142={id="thermostat",bolts={{-.033,0,.011},{.033,0,.011}}}
+-- 1.8.3: the housing stays on an intake that is lifted off. The loose intake
+-- carries this record until it goes back on or the housing is unbolted from it.
+function M.takeNeck184(d)
+ local s=state(d)
+ local n=s.fitted.thermostat
+ if not d.bay1000 or (n or 0)==0 then return end
+ local stops=d.bay1000.stops120
+ local rec={n=n,stops={}}
+ for i=1,2 do
+  local id="fixthermostat"..i
+  rec.stops[id]=stops and stops[id] or 3
+  if stops then stops[id]=nil end
+ end
+ if stops and not next(stops) then d.bay1000.stops120=nil end
+ s.fitted.thermostat,s.links.upperHose=0,false
+ if s.clamp550 then s.clamp550.upperHose=nil end
+ change(d,s)
+ return rec
+end
+function M.seatNeck184(d,rec)
+ local s=state(d)
+ if not M.validNeck184(rec) or s.fitted.thermostat>0 then return end
+ s.fitted.thermostat=rec.n
+ if rec.n>1 then s.paid[paidKey("thermostat",rec.n)]=true end
+ for id,n in pairs(rec.stops) do
+  if n<3 then d.bay1000.stops120=d.bay1000.stops120 or {};d.bay1000.stops120[id]=n end
+ end
+ change(d,s)
+end
+function M.validNeck184(rec)
+ if type(rec)~="table" or rec.n~=1 and rec.n~=2 or type(rec.stops)~="table" then return false end
+ for i=1,2 do
+  local n=rec.stops["fixthermostat"..i]
+  if n~=0 and n~=1 and n~=2 and n~=3 then return false end
+ end
+ return true
+end
+-- 1.8.3: two 1/2 in bolts hold the radiator stays to the support, at the
+-- same spots as on a customer car. A save without a record has them tight.
+M.tank183={id="radiator",bolts={{-.332,-.052,.326},{.332,-.052,.326}}}
 function M.parts120(d)
  local s=state(d)
  local parts={}
@@ -69,7 +130,8 @@ function M.parts120(d)
   if n~=3 then
    local key="m4"..k..n
    parts[#parts+1]={kind="maintenance",id=k,model=key,key=key,label=r[3],title=names[k],
-     owned=r[4]==0 or s.paid[paidKey(k,n)]==true,variant=n,installed=s.fitted[k]==n}
+     owned=r[4]==0 or s.paid[paidKey(k,n)]==true,variant=n,installed=s.fitted[k]==n,
+     bolts=k=="thermostat" and M.neck142.bolts or k=="radiator" and M.tank183.bolts or nil}
   end
  end
  return parts
@@ -88,7 +150,7 @@ function M.rows(d)
   local owned=r[4]==0 or (n==3 and s.element) or ((n==2 or n==4) and s.paid[paidKey(k,n)])
   local status=n==3 and s.element and "Ready" or s.fitted[k]==n and "Fitted" or s.staged[k]==n and "Staged" or owned and "On shelf" or "In stock"
   local spec=r[5].."  /  "..status
-  local tip=r[6].."  K at "..names[k]:lower().." in the bay."
+  local tip=r[6].."  E at "..names[k]:lower().." in the bay."
   local action=owned and (n==3 and "Ready" or "Stage") or "Buy + stage"
   local price=not owned and r[4] or nil
   rows[i]={family=k,mounted=n~=3 and (mounted[k] or "Empty") or nil,nextPart=n~=3 and nextPart[k] or nil,mesh="m4"..k..(n==3 and 2 or n),name=r[3],spec=spec,tip=tip,action=action,price=price,label=r[3],value=price and "$"..price or spec,detail=tip}
@@ -143,7 +205,7 @@ function M.buy(d,i)
  end
  d.systems=s
  if shadetree_parts120 then return true,r[3].."   /   "..(n==3 and "Ready" or shadetree_parts120.location(d,item.mesh)) end
- return true,r[3].." staged   /   K at "..names[k]:lower()
+ return true,r[3].." staged   /   E at "..names[k]:lower()
 end
 local sounds={impact=true,metal=true,pour=true,paint=true,socket=true,switch=true,lift=true,hose=true,charge=true,relay=true,spit=true,starve=true,blower=true,induction=true,squeal=true,beltSlip091=true,burble=true}
 function M.sound(k,volume,pitch)
@@ -168,17 +230,46 @@ function M.label(d,k)
   if hint then return hint end
  end
  local s=state(d)
- if k=="charger" then return string.format("Charger   %.0f%%   K / O charge",s.charge) end
+ if k=="charger" then return string.format("Charger   %.0f%%   E charge",s.charge) end
  local key=shadetree_parts120 and "E" or "K"
- if s.links[k]~=nil then return names[k].."   "..key..(s.links[k] and " disconnect" or " connect") end
+ if k=="fanPlug186" then return bay().plugLabel(d) end
+ if s.links[k]~=nil then
+  local why=s.links[k] and bay().block(d,k)
+  return names[k].."   "..(why and "/   "..why or key..(s.links[k] and " disconnect" or " connect"))
+ end
  local n=s.fitted[k]
  if not n then return "" end
  if k=="fuelFilter" and n==0 and s.element then return key.." fit new element" end
  if shadetree_parts120 and n==0 then return shadetree_parts120.label(d,"maintenance",k) end
- if n==0 then return names[k]..(s.staged[k]==0 and "   Order at laptop" or "   K fit") end
- local info=k=="radiator" and shadetree_crash410 and shadetree_crash410.damaged(d,"cooling") and "   Core leaking" or k=="regulator" and n==2 and string.format("   U / O   %.1f psi",s.pressure)
-  or k=="battery" and string.format("   %.0f%%",s.charge) or ""
+ if k=="fuelFilter" then
+  local turns=M.twist183(d)
+  if s.links.feed and turns==3 then return names[k].."   /   Release fuel inlet first" end
+  return turns==0 and "E   Lift fuel filter   /   Scroll up to tighten" or "Scroll   "..names[k].."   /   "..turns.."/3 by hand"
+ end
+ local why=n>0 and bay().block(d,k)
+ if why then return names[k].."   /   "..(k=="regulator" and n==2 and string.format("Scroll   %.1f psi   /   ",s.pressure) or "")..why end
+ if n==0 then return names[k]..(s.staged[k]==0 and "   Order at laptop" or "   E fit") end
+ local info=k=="regulator" and n==2 and string.format("   Scroll   %.1f psi",s.pressure) or ""
  return (k=="radiator" and n==4 and "Competition radiator" or names[k])..info.."   "..key.." remove"
+end
+function M.turnTerminal142(d,k,delta)
+ local B=shadetree_battery130
+ local s=state(d)
+ if s.fitted.battery==0 then return false,"Fit a battery first" end
+ local why=B.check(d,k,delta)
+ if why then return false,why end
+ if not delta or delta==0 then return false,B.hint(d,k) end
+ local n=B.level142(s,k)+(delta>0 and 1 or -1)
+ if n<0 or n>3 then return false,B.hint(d,k) end
+ -- The clamp stays on the post while loose. Only the seated stop conducts.
+ local was=B.level142(s,k)
+ s.links[k]=n==3
+ local turns=s.terminal142 or {}
+ turns[k]=(n==1 or n==2) and n or nil
+ s.terminal142=next(turns) and turns or nil
+ change(d,s)
+ if bay().spark(d,k,was,n) then return true,"The wrench touched the body   /   "..B.hint(d,k) end
+ return true,B.hint(d,k)
 end
 function M.act(d,k,delta,variant)
  if shadetree_battery130 and (delta or 0)==0 and (k=="battery" or k=="positive" or k=="ground" or k=="charger") then
@@ -190,10 +281,23 @@ function M.act(d,k,delta,variant)
  delta=delta or 0
  local sound="metal"
  local hose=k=="upperHose" or k=="lowerHose"
+ if shadetree_battery130 and (k=="ground" or k=="positive") and (delta==0 or shadetree_battery130.level142(s,k)>0) then
+  return false,shadetree_battery130.hint(d,k)
+ end
  if delta~=0 and (k=="ground" or k=="positive") then
   local ok,msg=cable120.scrub(s,k)
   if ok then change(d,s);M.sound("metal",.1,1.7) end
   return ok,msg
+ end
+ if k=="fanPlug186" then
+  if delta~=0 then return false,M.label(d,k) end
+  local ok,msg=bay().plug(d)
+  if ok then change(d,s);M.sound("switch") end
+  return ok,msg
+ end
+ if (l[k]==true or (f[k] or 0)>0) and delta==0 then
+  local why=bay().block(d,k)
+  if why then return false,why end
  end
  if C.rubber(k) then return C.change(d,k) end
  if hose then
@@ -219,7 +323,15 @@ function M.act(d,k,delta,variant)
   s.charge=math.min(100,s.charge+10);sound="charge"
  elseif k=="regulator" and delta~=0 and f.regulator==2 then
   s.pressure=math.max(3,math.min(9,s.pressure+(delta>0 and .5 or -.5)));sound="socket"
- elseif delta~=0 then return false,"Use K"
+ elseif k=="fuelFilter" and delta~=0 and f.fuelFilter>0 then
+  local n=M.twist183(d)
+  if delta<0 and l.feed then return false,"Release fuel inlet" end
+  local to=n+(delta>0 and 1 or -1)
+  if to<0 or to>3 then return false,M.label(d,k) end
+  s.twist183=to<3 and to or nil
+  change(d,s);M.sound("metal",.12,1.5)
+  return true,M.label(d,k)
+ elseif delta~=0 then return false,"E at the part"
  elseif l[k]~=nil then
   if not l[k] then
    if (k=="positive" or k=="ground") and f.battery==0 then return false,"Fit the battery first" end
@@ -230,30 +342,42 @@ function M.act(d,k,delta,variant)
    if fitted and k=="starterCable" and fitted.starter==0 then return false,"Fit the starter motor first" end
    if k=="feed" and (f.fuelFilter==0 or f.regulator==0) and not (shadetree_efi120 and shadetree_efi120.feed(d)) then return false,"Fit filter and regulator first" end
   end
-  l[k]=not l[k];sound=(k=="feed" or k:find("Hose")) and "hose" or "switch"
+  l[k]=not l[k];bay().fitted(d,k,l[k]);sound=(k=="feed" or k:find("Hose")) and "hose" or "switch"
  elseif f[k]~=nil then
   if k=="battery" and f.battery>0 and (l.positive or l.ground) then return false,"Disconnect both battery terminals" end
   if k=="radiator" and (l.upperHose or l.lowerHose) then return false,"Release both hoses" end
-  if k=="thermostat" and l.upperHose then return false,"Release upper hose" end
+  if k=="thermostat" then
+   if f[k]==0 and not shadetree_assembly.manifold(d) then return false,"Fit the intake manifold first" end
+   if l.upperHose and d.service.stage=="vehicle" then return false,"Release upper hose" end
+  end
   if (k=="fuelFilter" or k=="regulator" or k=="electricPump") and l.feed then return false,"Release fuel inlet" end
+  if k=="fuelFilter" and f[k]>0 and M.twist183(d)>0 then return false,"Unscrew the fuel filter first" end
   if shadetree_parts120 and d.bay1000 and not variant and not (k=="fuelFilter" and f[k]==0 and s.element) then return false,"Pick up a matching part first" end
   if f[k]==0 then
    if shadetree_efi120 and shadetree_efi120.replaces(d,k) then return false,"Remove EFI equipment first" end
    if not variant and s.staged[k]==0 then return false,"Order at laptop first" end
    if k=="fuelFilter" and s.element and not variant then
     if s.last120 and s.last120.fuelFilter and s.values120 then s.values120[s.last120.fuelFilter]=0 end
-    s.element=false;s.clog=0;change(d,s);M.sound("socket");return true,shadetree_parts120 and "Element replaced   /   Refit the filter" or "Element replaced   K fit filter"
+    s.element=false;s.clog=0;change(d,s);M.sound("socket");return true,shadetree_parts120 and "Element replaced   /   Fit the filter" or "Element replaced   E fit filter"
    end
    if shadetree_battery130 and k=="battery" then l.positive=false;l.ground=false end
    f[k]=variant or s.staged[k]
+   d.systems=s;bay().fitted(d,k,true)
+   if k=="fuelFilter" then s.twist183=0 end
    if k=="fuelFilter" and f[k]==2 and not s.cleanUsed then s.clog=0;s.cleanUsed=true end
    if k=="battery" and f[k]==2 and not s.reserveUsed then s.charge=100;s.reserveUsed=true end
   else
-   if k=="radiator" and shadetree_crash410 and shadetree_crash410.damaged(d,"cooling") then
-    C.seed(d,k,math.max(C.wear(d,k),86))
-    shadetree_crash410.done(d,"cooling")
+   -- The dent or split stays with the radiator, only the car's own bent
+   -- beams are forgotten.
+   if k=="radiator" and shadetree_crash410 then shadetree_crash410.done(d,"cooling") end
+   if k=="thermostat" then
+    -- A stand has no radiator. A takeoff must not reconnect to a
+    -- remembered radiator hose when the engine returns to the vehicle.
+    l.upperHose=false
+    if s.clamp550 then s.clamp550.upperHose=nil end
    end
-   f[k]=0
+   f[k]=0;bay().fitted(d,k,false)
+   if k=="fuelFilter" then s.twist183=nil end
   end
  else return false,"Unknown equipment" end
  change(d,s)
@@ -270,7 +394,7 @@ function M.age096(d,rpm,throttle,dt)
  local flow=math.max(0,math.min(1,rpm/5600))*(.15+.85*math.max(0,math.min(1,throttle or 0)))
  local was=s.clog
  s.clog=math.min(95,was+dt*dirt*(.0012+.02*flow))
- return true,math.floor(was/4)~=math.floor(s.clog/4)
+ return true,math.floor(was/4)~=math.floor(s.clog/4) or was<=85 and s.clog>85
 end
 -- Charge and filter restriction stay with each variant through swaps.
 function M.fit120(d,row,on)
@@ -292,7 +416,7 @@ end
 -- A new cable from hand goes on in place of the one hanging loose.
 function M.renew120(d,k,wear)
  local s=state(d)
- if s.fitted.battery==0 or s.links[k] then return end
+ if s.fitted.battery==0 or s.links[k] or s.terminal142 and s.terminal142[k] then return end
  local eaten=s.eaten120 and s.eaten120[k]
  local old=cable120.renew(s,k,wear)
  change(d,s);M.sound("metal")
@@ -302,7 +426,7 @@ function M.fault(d)
  local s=state(d);local l,f=s.links,s.fitted
  if f.battery==0 or not l.positive or not l.ground then return "No battery power" end
  if not l.starterCable then return "Starter cable disconnected" end
- if not l.feed or (f.regulator==0 or f.fuelFilter==0 or s.clog>85) and not (shadetree_efi120 and shadetree_efi120.feed(d)) then return "No fuel pressure" end
+ if not l.feed or (f.regulator==0 or f.fuelFilter==0 or M.twist183(d)<3 or s.clog>85) and not (shadetree_efi120 and shadetree_efi120.feed(d)) then return "No fuel pressure" end
 end
 -- Only send configuration and charge revisions across the GE / vehicle boundary.
 local drive091=extensions and require("stgDrives091") or dofile("mod/lua/common/stgDrives091.lua")
@@ -316,11 +440,22 @@ function M.packet(d)
  local fuel=not d.links or d.links.fuel~=false
  local p={s.revision,math.floor(s.charge*100+.5),f.battery>0 and l.ground and l.positive and f.battery or 0,
   l.chargeCable and a.alt>0 and a.pulley~=0 and (not d.aux or d.aux.belt230~=false) and top.belt and 1 or 0,l.upperHose and l.lowerHose and f.radiator or 0,f.thermostat,
-  f.electricFan,a.fan,a.pulley,(l.feed and f.fuelFilter>0 and f.regulator>0) and a.pump or 0,
-  f.electricPump,f.fuelFilter,math.floor(s.clog),f.regulator==2 and s.pressure or 5.5,d.loc and d.loc.quad==0 and 1 or 0,
+  f.electricFan,a.fan,a.pulley,(l.feed and M.twist183(d)==3 and f.regulator>0) and a.pump or 0,
+  f.electricPump,f.fuelFilter,s.clog>85 and math.ceil(s.clog) or math.floor(s.clog),f.regulator==2 and s.pressure or 5.5,d.loc and d.loc.quad==0 and 1 or 0,
   d.bottom and d.bottom.stroke or 3.51,math.max(a.left,a.right),top.pump and top.belt and 1 or 0,
   d.spark and d.spark.timing or 10,fuel and 1 or 0,starter and cable120.quality(s) or 0}
+ -- A shifted tray interrupts the starter's high current path. Low-draw
+ -- accessories and open-circuit voltage remain available for diagnosis.
+ if C.cond180.broken(d,"battery") then p[21]=0 end
+ if C.cond180.broken(d,"alt") then p[4]=0 end
+ if C.cond180.broken(d,"fan") then p[8]=0 end
  C.packet(d,s,p)
+ bay().packet(d,p)
+ local blower=shadetree_performance and shadetree_performance.blower186
+ if blower then
+  p[14]=p[14]*(1-blower.starve(d))
+  if blower.spill(d) then p[20]=0 end
+ end
  local outer,inner=drive091.project(d)
  if outer>=60 or inner>=60 then
   p[22],p[23],p[24]=p[22] or 0,p[23] or 0,p[24] or 0
@@ -338,6 +473,7 @@ end
 -- Open circuit at B+ reads the generator's own terminal potential.
 -- Keep the two-probe and single-point meters on the same vehicle sample.
 function M.generator091(d,rpm)
+ if C.cond180.broken(d,"alt") then return 0 end
  local a=d.aux and d.aux.fitted
  local p=a and a.pulley or 1
  if not (d.top and d.top.belt) or p==0 or a and (d.aux.belt230==false or a.alt==0) then return 0 end

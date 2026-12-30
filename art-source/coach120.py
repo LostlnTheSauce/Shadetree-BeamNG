@@ -147,6 +147,7 @@ for i in (1,2,3):
         for x in (-.408,.408):box('rubber',x,.047,.023,.068,.057,.184)
     save('coach120blade'+str(i))
 
+# body186.py replaces the blade3 and race meshes written here. Run it afterwards.
 # Lightweight non-structural competition blades. Eight 1.2 kg contact nodes on
 # two triangulated rails. Stock fenders, grilles and attachment points untouched.
 native_materials={}
@@ -174,6 +175,6 @@ for side,sign,z0,y0 in [('F',-1,.339,-2.185),('R',1,.355,2.623)]:
             for idx in range(index*2+h):
                 if idx>=index*2-2:beams.append([node,group+str(idx)])
             for anchor in anchors:beams.append([node,anchor])
-    parts['stg120_race_'+side]=dict(slotType='barstow_bumper_'+side,information=dict(authors='Shadetree',name='Alder sprint blade '+side,value=320),flexbodies=[['mesh','[group]:','nonFlexMaterials'],[mesh,[group]]],nodes=nodes,beams=beams)
+    parts['stg120_race_'+side]=dict(slotType='barstow_bumper_'+side,information=dict(authors='Shadetree',name='Race bumper, '+('front' if side=='F' else 'rear'),value=320),flexbodies=[['mesh','[group]:','nonFlexMaterials'],[mesh,[group]]],nodes=nodes,beams=beams)
 (vehicle/'stg120_blades.jbeam').write_text(json.dumps(parts,indent=2))
 (vehicle/'stg120_blades.materials.json').write_text(json.dumps(native_materials,indent=2))

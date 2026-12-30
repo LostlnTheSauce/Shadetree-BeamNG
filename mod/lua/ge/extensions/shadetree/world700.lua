@@ -12,7 +12,7 @@ local sites={
  {name="Rich's lot",x=-812,y=914,h=75},
  {name="Alder dragway",x=-201,y=-204,h=119,tip="Stop before either staging beam to choose Free pass or Race Wes."},
  {name="Bore & Stroke",x=-573,y=159,h=101,tip="The red sign beside Alder Auto Parts. Book machining on the laptop. Pick up completed work here to save the 45-minute trip."},
- {name="Alder Auto Parts",x=-569.5,y=162.4,h=100.55,tip="Bring your shop pickup for reserved parcels beside the blue counter. E takes a box, then E loads it at the truck bed. Counter samples ship straight home."}
+ {name="Alder Auto Parts",x=-569.5,y=162.4,h=100.55,tip="Bring your car or the shop pickup for reserved parcels beside the blue counter. E takes a box, then E loads it in your trunk or the shop pickup. Counter samples ship straight home."}
 }
 -- Public IDs are also the phone's saved order. Keep seller slots 4..8 stable.
 local destinations={[0]=1,2,9,8,3,4,5,6,7,10}
@@ -583,7 +583,7 @@ local function deal069(s,t,k,act,delta)
    local site=pedal and (m.index<0 and "At rest" or m.index>0 and "Spring loaded" or "First resistance") or
     (m.index<0 and "Inner groove" or m.index>0 and "Outer groove" or "Centre groove")
    if not act then
-    return site.."   /   "..(pedal and "mm" or "32nds"),"E   Stow   /   Wheel   "..(pedal and "Press or release" or "Move probe")
+    return site.."   /   "..(pedal and "mm" or "32nds"),"E   Stow   /   Scroll   "..(pedal and "Press or release" or "Move probe")
    end
    putAway080(t,v)
    return true,"Gauge stowed"
@@ -594,7 +594,7 @@ local function deal069(s,t,k,act,delta)
    local free,depth,edge=O.readings080(c.clutchWear,c.wear[1])
    local target=pedal and free or depth
    t.meter080={k=k,value=0,contact=target,target=target,index=0,time=8,edge=edge}
-   return observe(k,pedal and "Free travel in mm   /   Wheel   Press or release" or "Depth in 32nds   /   Wheel   Compare shoulders")
+   return observe(k,pedal and "Free travel in mm   /   Scroll   Press or release" or "Depth in 32nds   /   Scroll   Compare shoulders")
   end)
  end
  if k==9 then
@@ -614,7 +614,7 @@ local function deal069(s,t,k,act,delta)
    return true,"Offer $"..t.bid080.."   /   E   Make offer"
   end
   if not act then
-   return a.seller.."   /   "..a.point080.."   /   one offer","E   Offer $"..cash.."   /   Wheel   $"..a.step080.."   /   Asking $"..a.price
+   return a.seller.."   /   "..a.point080.."   /   one offer","E   Offer $"..cash.."   /   Scroll   $"..a.step080.."   /   Asking $"..a.price
   end
   return decide("Make offer",function()
    local ok,msg=O.visit069(d,t.seller,a.seed,"bid",cash)
@@ -908,6 +908,13 @@ function M.atMill()
  if not (west() and gameplay_walk.isWalking()) then return false end
  return (core_camera.getPosition()-vec3(-573,159,102)):length()<3.25
 end
+-- E at the counter collects finished work first. Otherwise it opens the book.
+function M.booking184(d)
+ if not d or not M.atMill() or not shadetree_machine700 or not road or road.data~=d or road.busy or road.carry400 or road.parcel510 then return false end
+ local r=shadetree_machine700.rows(d,3)[1]
+ return not (r and r.action=="Pick up")
+end
+function M.west184() return west() end
 local function office(s)
  if s.road or s.loft130 or not gameplay_walk.isWalking() then return end
  local p=core_camera.getPosition()
@@ -937,7 +944,8 @@ local function counter(s,eye)
  if not o then return end
  local p=s.store+rot*vec3(2.56,-.30,D.pallet.h)
  local f=core_camera.getForward()
- local ray=p+z*(D.box.h*.5)-eye
+ local _,height=D.carton141(o)
+ local ray=p+z*(height*.5)-eye
  local t=ray:dot(f)
  return o,p,t>.04 and t<2.7 and (ray-f*t):length()<.33
 end
@@ -959,8 +967,11 @@ local function drawParcel(s,eye,spawn,move)
  if visible then
   if not s.objects.counterPallet510 then
    spawn("counterPallet510","deliveryPallet170",true)
-   spawn("counterOrder510","deliveryBox170",true)
   end
+  local model=shadetree_delivery170.carton141(held or o)
+  local key=model=="mailer141" and "counterFlat141" or "counterOrder510"
+  if not s.objects[key] then spawn(key,model,true) end
+  if s.showParcel510 and s.showParcel510~=key then move(s.showParcel510,s.store-z*20,rot) end
   move("counterPallet510",s.store+rot*vec3(2.56,-.1,0),rot)
   if held then
    q=quatFromDir(core_camera.getForward(),z)
@@ -968,11 +979,11 @@ local function drawParcel(s,eye,spawn,move)
   elseif walking and (p-eye):length()<9 and debugDrawer and debugDrawer.drawTextAdvanced then
    debugDrawer:drawTextAdvanced(p+z*.51,"PICKUP   /   ST-"..o.id,ColorF(1,.89,.52,1),true,false,ColorI(12,18,24,210))
   end
-  move("counterOrder510",p,q)
-  s.showParcel510=true
+  move(key,p,q)
+  s.showParcel510=key
  elseif s.showParcel510 then
   move("counterPallet510",s.store-z*20,rot)
-  move("counterOrder510",s.store-z*20,rot)
+  move(s.showParcel510,s.store-z*20,rot)
   s.showParcel510=nil
  end
 end
@@ -1044,8 +1055,8 @@ end
 local function pickup(d)
  local r=shadetree_machine700.rows(d,3)[1]
  if r and r.action=="Pick up" then return shadetree_machine700.buy(d,1,3) end
- if r and r.action=="Courier return" then return false,"Switch delivery to self-haul in Work orders to collect here" end
- return false,r and r.action~="Up to date" and r.spec or "Book block or head work on the laptop first"
+ if r and r.action=="Courier return" then return false,"Switch delivery to self-haul on the shop order to collect here" end
+ return false,r and r.action~="Up to date" and r.spec or "Book block or head work at this counter first"
 end
 -- The windshield is the title. Quoting never debits cash. Changing the
 -- transport method or stripping one more part invalidates confirmation.
@@ -1085,8 +1096,8 @@ local function title094(s,i,act,delta)
  local key=a.vin..":"..mode..":"..cost
  local confirmed=t.confirm094==key and t.until094 and t.until094>0
  local price=money and (mode=="recover" and "  $"..a.price.." + $"..a.freight or cost>0 and "  $"..cost or "") or ""
- local hint=arrived and (mode=="cancel" and "Wheel   Keep project" or "Wheel   Cancel")
-  or mode=="cancel" and "No charge" or deck and "Wheel   Change tow" or "Nonrunner"
+ local hint=arrived and (mode=="cancel" and "Scroll   Keep project" or "Scroll   Cancel")
+  or mode=="cancel" and "No charge" or deck and "Scroll   Change tow" or "Nonrunner"
  if mode~="cancel" and shadetree_crash410 and not t.sample094 and not t.damage094 then
   t.sample094=shadetree_crash410.request420(v,function(blocks)
    t.sample094=nil
@@ -1130,8 +1141,8 @@ function M.action(s,delta)
  local held=parcel(s)
  if held then
   if delta~=0 then return false,"G   Leave at the counter" end
-  local ok,why=room(s,eye)
-  if not ok then return false,why.."   /   G   Leave at counter" end
+  local ok=room(s,eye)
+  if not ok then return false,"Carry it to your trunk or the shop pickup   /   G   Leave at counter" end
   local loaded,msg=shadetree_delivery170.load510(s.data,held.id)
   if loaded then s.parcel510=nil end
   return loaded,msg
@@ -1140,13 +1151,13 @@ function M.action(s,delta)
  if target and delta==0 and not s.carry400 then
   order.hold510=true
   s.parcel510=order.id
-  return true,shadetree_delivery170.title(order).."   /   Carry to pickup bed"
+  return true,shadetree_delivery170.title(order).."   /   Carry to your trunk or the shop pickup"
  end
  local row=display(s,eye)
  if row and row>0 and delta==0 then s.samples=nil;return checkout(s.data,row) end
  if M.atMill() then
   if s.road then return pickup(s.data) end
-  return true,"Bore & Stroke",delta==0 and 29 or delta<0 and 44 or 45
+  return true,"Bore & Stroke",29
  end
  local target=coreTarget(s,eye,core_camera.getForward())
  if target then return inspect064(s,target,delta) end
@@ -1257,7 +1268,8 @@ local function render400(s,spawn,move,eye)
     local q=quatFromEuler(0,0,t.angle*math.pi/12)
     local p=t.center
     if b then p=p-q*vec3(b.x,b.y,b.z+b.h*.5) end
-    prop("find094_"..t.row.."_"..t.lot.."_"..t.model,t.model,p,q)
+    local shape=shadetree_salvage700.shape180(t.model,t.wear)
+    prop("find094_"..t.row.."_"..t.lot.."_"..shape,shape,p,q)
    end
   end
  end
@@ -1269,6 +1281,7 @@ local function render400(s,spawn,move,eye)
   local pos=eye+q*vec3(.14,.68,-.26)
   q=q*quatFromEuler(0,0,(atHand.angle or 0)*math.pi/12)
   if b then pos=pos-q*vec3(b.x,b.y,b.z+b.h*.5) end
+  model=shadetree_salvage700.shape180(model,atHand.wear)
   prop("yardPart400_"..model,model,pos,q)
  elseif s.focus400 then
   local i=s.focus400.row
@@ -1281,7 +1294,7 @@ local function render400(s,spawn,move,eye)
     local origin,q=frame(s,v,t)
     local center=origin+q*vec3(a.x,a.y,a.z)
     local wheel=a.fasteners and a.fasteners[2]==5
-    local under=a.key=="bumper_F" or a.key=="oilpump"
+    local under=a.key=="bumper_F" or a.key=="oilpump" or a.key=="oilpan"
     for j,p in ipairs(fasteners(a,center,q)) do
      local level=a.turns and a.turns[j] or 3
      local r=wheel and q*quatFromEuler(0,a.x<0 and -1.57 or 1.57,0) or under and q*quatFromEuler(0,math.pi,0) or q
@@ -1453,21 +1466,21 @@ local function tick(s,dt,spawn,move)
  end
  local held=parcel(s)
  if held then
-  local ok,why=room(s,p)
-  return shadetree_delivery170.title(held),(ok and "E   Load pickup" or why).."   /   G   Leave at counter"
+  local ok=room(s,p)
+  return shadetree_delivery170.title(held),(ok and "E   Load pickup" or "Carry to your trunk or the shop pickup").."   /   G   Leave at counter"
  end
  local order,_,target=counter(s,p)
- if target then return "ALDER AUTO PARTS",shadetree_delivery170.title(order).."   /   E   Take to pickup" end
+ if target then return "ALDER AUTO PARTS",shadetree_delivery170.title(order).."   /   E   Pick up box" end
  local row,r=display(s,p)
  if r then
   local price=s.data.business and s.data.business.economy and r.price and ("   $"..r.price) or ""
   return "ALDER AUTO PARTS",r.name..(r.price and ("   /   E   Buy"..price.."   /   Home pallet") or ("   /   "..(r.location or "Owned")))
  end
  if M.atMill() then
-  return "BORE & STROKE",s.road and "E   Check or collect your machine work" or "E   Block    /    U   Heads    /    O   Work orders"
+  return "BORE & STROKE",s.road and "E   Book or collect machine work" or "E   Book machine work"
  end
  if row then return "ALDER AUTO PARTS","Aim at a counter sample to check the price" end
- if near<12 and order then return "ALDER AUTO PARTS","Collect ST-"..order.id.." beside the blue counter   /   Bring your pickup" end
+ if near<12 and order then return "ALDER AUTO PARTS","Collect ST-"..order.id.." beside the blue counter" end
  if near<12 then return "SERVICE LOT","Blue counter   /   Parts     Red counter   /   Machine work" end
  if s.carry400 then
   local t=s.carry400
@@ -1477,7 +1490,7 @@ local function tick(s,dt,spawn,move)
   end
   local can=shadetree_tow700 and shadetree_tow700.space390 and shadetree_tow700.space390(s.data,p)
   local verb=can and "E   Pay and load pickup" or (p-y-vec3(-10,0,1.2)):length()<2.7 and "E   Pay at booth" or "Carry to pickup or red booth"
-  return t.label.."   /   $"..t.price,verb.."   /   G   Set down   /   Wheel   Rotate"
+  return t.label.."   /   $"..t.price,verb.."   /   G   Set down   /   Scroll   Turn"
  end
  if dist>45 and not cars[5] and not hold then return end
  local k=coreTarget(s,p,core_camera.getForward())
@@ -1572,13 +1585,18 @@ function M.carry400(s)
  local t=s or road
  return t and (t.carry400 or t.parcel510)
 end
+-- The box in hand from the counter, and what happens once the car's trunk has it.
+function M.parcel184(d)
+ return road and road.data==d and gameplay_walk.isWalking() and parcel(road) or nil
+end
+function M.stowed184() if road then road.parcel510=nil end end
 function M.input400(s,W,key,value)
  local a=s or road
  if not a or a.busy or not a.data or not gameplay_walk.isWalking() then return end
  if parcel(a) then
   if key=="store" then
    a.parcel510=nil
-   a.notice290={text="Held at the counter   /   Resume delivery from Deliveries",time=1.65}
+   a.notice290={text="Held at the counter   /   Laptop to have it delivered",time=1.65}
   end
   return true
  end
@@ -1663,46 +1681,16 @@ function M.input400(s,W,key,value)
  return true
 end
 -- Overlapping warehouse and yard spotlights redraw the bay many times at
--- night. Keep the closest overhead shadow, and leave brightness, visibility
--- and the map's day/night switch alone. Never write the map or user settings.
-local shadows502
-local function restore502()
- if not shadows502 then return end
- local saved=shadows502
- shadows502=nil
- for id,original in pairs(saved) do
-  local o=scenetree.findObjectById(id)
-  if o and o:getClassName()=="SpotLight" and o:getField("castShadows",0)=="0" then
-   o:setField("castShadows",0,original)
-  end
- end
-end
+-- night. Leave brightness, visibility and the map's day/night switch alone.
+-- Never write the map or user settings.
+local lamps180=extensions and require("stgLamps180")
+local function restore502() if lamps180 then lamps180.restore() end;M.dim502=nil end
 function M.shopLights502(s)
- if not (s and s.loft130 and s.centre and shadetree_loft130.inside(s.centre)
-     and gameplay_walk.isWalking() and not (editor and editor.active)
-     and (core_camera.getPosition()-s.centre):length()<(shadows502 and 20 or 16)) then
-  restore502()
-  return
- end
- if shadows502 or not west() then return end
- shadows502={}
- local closest,nearest=nil,math.huge
- for _,name in ipairs(scenetree.findClassObjects("SpotLight")) do
-  local o=scenetree.findObject(name)
-  if o and not o:isHidden() then
-   local offset=o:getPosition()-s.centre
-   local dist=offset:length()
-   if offset.z>2 and dist<100 and o:getField("castShadows",0)=="1" then
-    local id=o:getID()
-    shadows502[id]="1"
-    if dist<nearest then nearest=dist;closest=id end
-   end
-  end
- end
- if closest then shadows502[closest]=nil end
- for id in pairs(shadows502) do
-  scenetree.findObjectById(id):setField("castShadows",0,"0")
- end
+ if not lamps180 then return end
+ local near=s and s.loft130 and s.centre and shadetree_loft130.inside(s.centre) and gameplay_walk.isWalking()
+  and not (editor and editor.active) and (core_camera.getPosition()-s.centre):length()<(M.dim502 and 20 or 16) and west()
+ M.dim502=near or nil
+ lamps180.step(near and s.centre)
 end
 M.onExtensionUnloaded=restore502
 function M.clear()
@@ -1715,7 +1703,7 @@ function M.leave()
  pickup069=nil
  M.clear();route,viewed,waypoint=nil,nil,nil
 end
-function M.onClientEndMission() pickup069=nil;restore502();cars={};active=nil;focus=nil;road=nil;route=nil;waypoint=nil;viewed=nil end
+function M.onClientEndMission() pickup069=nil;if lamps180 then lamps180.forget() end;cars={};active=nil;focus=nil;road=nil;route=nil;waypoint=nil;viewed=nil end
 function M.home()
  if shadetree_loft130 then return shadetree_loft130.home() end
  return point(1),quatFromDir(vec3(-1,0,0),z)

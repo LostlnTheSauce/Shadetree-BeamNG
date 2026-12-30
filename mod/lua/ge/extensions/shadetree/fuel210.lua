@@ -2,8 +2,9 @@
 -- liters match the Barstow's native mainTank. Only the UI uses US gallons.
 local M={}
 local gal=3.785411784
-local grades={"Regular 87","Premium 93","Race 100","E85"}
-local price={4,5,12,3}
+-- 1.9.4: one kind of gas, 93 octane (tune.lua). Older saves carry a grade from
+-- 1 to 4 and a jug of 3 or 4. Both stay valid and pour as gas.
+local price=4
 local fmt=string.format
 local live,token,pumps=nil,0,nil
 local function within(x,hi) return type(x)=="number" and x>=0 and x<=hi end
@@ -12,18 +13,19 @@ function M.valid(d)
  local a=tank(d)
  if a==nil then return true end
  return type(a)=="table" and within(a.capacity,200) and a.capacity>=1 and within(a.liters,a.capacity)
-  and type(a.grade)=="number" and grades[a.grade]~=nil
+  and (a.grade==1 or a.grade==2 or a.grade==3 or a.grade==4)
   and ((a.jug==nil and a.left==nil) or ((a.jug==3 or a.jug==4) and within(a.left,5*gal+.00001) and a.left>.0001))
 end
 function M.fresh(d)
  local b=shadetree_business.ensure(d)
- if not b.fuel210 then b.fuel210={liters=8*gal,capacity=80,grade=d.tune and d.tune.fuel or 1} end
+ if not b.fuel210 then b.fuel210={liters=8*gal,capacity=80,grade=1} end
 end
 function M.prepare(d)
  local a=tank(d)
- if a and (d.tune and d.tune.fuel or 1)~=a.grade then
-  d.tune=d.tune or shadetree_tune.new()
-  d.tune.fuel=a.grade
+ if a then a.grade=1 end
+ shadetree_tune.gas194(d.tune)
+ for _,e in pairs(type(d.rack)=="table" and d.rack or {}) do
+  if type(e)=="table" then shadetree_tune.gas194(e.tune) end
  end
 end
 local function west() return (getCurrentLevelIdentifier() or ""):lower()=="west_coast_usa" end
@@ -31,24 +33,24 @@ local function stations()
  if pumps then return pumps end
  local items={}
  if west() then
-  for _,s in ipairs({{"apex_commercial","Apex Commercial",true},{"apex","Apex",true},
+  for _,s in ipairs({{"apex_commercial","Apex Commercial"},{"apex","Apex"},
    {"nodeline","Nodeoline"},{"tyranos_island","Tyrannos Island"},
    {"trilobite_city_garage","Trilobite City"},{"trilobite_garage","Trilobite"}}) do
    for i=1,24 do
     local obj=scenetree.findObject("fuel_"..s[1].."_pump_area_"..i)
     if not obj then break end
-    items[#items+1]={pos=obj:getPosition(),name=s[2],e85=s[3]}
+    items[#items+1]={pos=obj:getPosition(),name=s[2]}
    end
   end
  end
  if #items>0 then pumps=items end
  return items
 end
-local function nearest(pos,ethanol)
+local function nearest(pos)
  local best,dist=nil,math.huge
  for _,t in ipairs(stations()) do
   local m=(t.pos-pos):length()
-  if m<dist and (not ethanol or t.e85) then best,dist=t,m end
+  if m<dist then best,dist=t,m end
  end
  return best,dist
 end
@@ -61,54 +63,46 @@ local function charge(d,n,title)
  shadetree_business.post700(d,b,title,-n)
  return true
 end
-local function quote(a,g,fromJug)
- local drain=a.grade~=g and a.liters>.0001
+-- Fills up in one go, or as far as the cash reaches.
+local function quote(d,a,fromJug)
  -- Avoid charging a whole dollar for a displayed 0.0 gal top-off after idle.
- local room=a.capacity-(drain and 0 or a.liters)
- local amount=room<.05*gal and 0 or math.min(fromJug and a.left or 5*gal,room)
- return amount,fromJug and 0 or math.ceil(amount*price[g]/gal-1e-7),drain
+ local room=a.capacity-a.liters
+ if room<.05*gal then return 0,0 end
+ if fromJug then return math.min(a.left,room),0 end
+ local b=d.business
+ if b.economy then room=math.min(room,math.max(0,math.floor(b.cash))*gal/price) end
+ return room,math.ceil(room*price/gal-1e-7)
 end
 function M.view(d,S)
  local a=tank(d)
- local rows={}
- for i,g in ipairs({1,2,4}) do
-  rows[i]={id=i,name=grades[g],value=fmt("$%d / gal",price[g]),action="Route",
-   tip=({"The stock 353 starts here. Use the pump on foot with the engine off.",
-   "More knock margin. Higher octane alone may give no extra power.",
-   "At Apex pumps. Check fuel capacity and retune for the higher fuel demand."})[i]}
- end
- for i,g in ipairs({3,4}) do
-  rows[i+3]={id=i+3,name=grades[g].."  /  5 gal jug",value=fmt("$%d",5*price[g]),action="Buy jug",
-   tip=g==3 and "For high compression or boost when you need extra knock margin." or "Check your tune and injector capacity first."}
- end
- return {grade=grades[a and a.grade or d.tune and d.tune.fuel or 1],gallons=a and a.liters/gal or 0,
-  capacity=(a and a.capacity or 80)/gal,ready=not not a,jug=a and grades[a.jug] or nil,left=a and a.left and a.left/gal or 0,
-  held=not not (live and live.d==d and live.held),rows=rows}
+ return {gallons=a and a.liters/gal or 0,capacity=(a and a.capacity or 80)/gal,ready=not not a,
+  jug=a and a.jug and "Gas" or nil,left=a and a.left and a.left/gal or 0,held=not not (live and live.d==d and live.held),
+  rows={{id=1,name="Gas",value=fmt("$%d / gal",price),action="Route",tip="The nearest pump. Park next to it, switch off and step out."},
+   {id=2,name="Gas  /  5 gal jug",value=fmt("$%d",5*price),action="Buy jug",tip="For a car that is dry at home. It waits behind the rear bumper."}}}
 end
 function M.act(d,S,i,commit)
- if i==1 or i==2 or i==3 then
+ if i==1 then
   if not core_groundMarkers or not west() then return false,"Travel to West Coast USA first" end
-  local p,m=nearest(S and S.centre or core_camera.getPosition(),i==3)
+  local p,m=nearest(S and S.centre or core_camera.getPosition())
   if not p then return false,"No pump nearby" end
   core_groundMarkers.setPath(p.pos)
   return true,fmt("%s   /   %.0f m   /   Park at a pump and step out",p.name,m),false
  end
- if i~=4 and i~=5 then return false,"Choose a fuel" end
+ if i~=2 then return false,"Choose the pump or a jug" end
  local a=tank(d)
  if not a or not S or S.primary1000 then return false,"Return to the Barstow in the main bay" end
  if a.jug then return false,"Use the jug behind the rear bumper first" end
- local g=i-1
- if a.grade==g and a.capacity-a.liters<.05*gal then return false,"Tank full" end
+ if a.capacity-a.liters<.05*gal then return false,"Tank full" end
  local b=d.business
  local cash,journal=b.cash,{}
  for k,row in ipairs(b.journal) do journal[k]=row end
- if not charge(d,5*price[g],grades[g].." jug") then return false,"Not enough cash for that jug" end
- a.jug,a.left=g,5*gal
+ if not charge(d,5*price,"Gas jug") then return false,"Not enough cash for that jug" end
+ a.jug,a.left=3,5*gal
  if commit and not commit() then
   a.jug,a.left,b.cash,b.journal=nil,nil,cash,journal
   return false,"Could not save. No jug purchased."
  end
- return true,grades[g].."   /   Pick up behind the rear bumper",true
+ return true,"Gas jug   /   Pick up behind the rear bumper",true
 end
 
 -- Probe once on legacy saves. Restore on vehicle rebind, never on a normal
@@ -116,6 +110,7 @@ end
 local function request(v,liters)
  token=token+1
  live.delay=.45
+ live.assigned151=liters~=nil
  local cmd=[[
  local t=energyStorage and energyStorage.getStorage("mainTank")
  if t and t.setRemainingVolume and t.capacity and t.capacity>0 then
@@ -135,12 +130,20 @@ function M.receive(id,k,liters,cap,rpm)
  local b=shadetree_business.ensure(d)
  local a=b.fuel210
  liters=math.min(cap,liters)
+ if a and not live.assigned151 and shadetree_dev151 and liters<a.liters-.000001 and a.capacity==cap then
+  local rate=shadetree_dev151.fuel()
+  if rate~=1 then
+   liters=math.max(0,a.liters-(a.liters-liters)*rate)
+   local v=scenetree.findObjectById(id)
+   if v then request(v,liters) end
+  end
+ end
  if not a then
-  b.fuel210={liters=liters,grade=d.tune and d.tune.fuel or 1,capacity=cap}
+  b.fuel210={liters=liters,grade=1,capacity=cap}
   return true
  end
  if math.abs(a.liters-liters)>.0001 or a.capacity~=cap or a.liters>cap then
-  if a.liters>gal*2 and liters<=gal*2 then ui_message("Low fuel   /   Park at a pump and step out",4,"stgFuel") end
+  if a.liters>gal*2 and liters<=gal*2 then require("stgSay193").say("The fuel gauge is close to empty",4,"stgFuel") end
   a.liters,a.capacity=liters,cap
   return true
  end
@@ -207,73 +210,54 @@ local function target(S,v)
  local pump=nearPump(v)
  if pump then return "pump",pump end
 end
-local function choose(pump)
- if live.pump~=pump then
-  live.pump,live.select,live.confirm=pump,nil,nil
- end
-end
-function M.selecting()
- return live and live.select~=nil or false
-end
+-- There is nothing left to pick at the pump. controls800.lua still asks.
+function M.selecting() return false end
 function M.held() return live and live.held or false end
-local function summary(a,g,fromJug)
- local n,cost,drain=quote(a,g,fromJug)
- if n<.0001 then return "Tank full" end
- local msg=n<.05*gal and "<0.1 gal" or fmt("%.1f gal",n/gal)
- if cost>0 then msg=msg.."   $"..cost end
- if drain and live.confirm==g then return fmt("K   Drain %.1f gal, add %s   /   %s cancel",a.liters/gal,msg,label("store","G")) end
- return "K   "..(drain and "Review change" or fromJug and "Pour" or "Buy").."   "..msg
+local function summary(a,fromJug)
+ local n,cost=quote(live.d,a,fromJug)
+ if a.capacity-a.liters<.05*gal then return "Tank full" end
+ if n<.05*gal then return "Not enough cash" end
+ local msg=fmt("%.1f gal",n/gal)
+ if fromJug then return "K   Pour   "..msg end
+ return fmt("K   %s   %s   $%d",a.liters+n>a.capacity-.05*gal and "Fill up" or "Add",msg,cost)
 end
 
 -- Only update the saved record after an explicit purchase or pour. Save the
 -- project before touching native fuel. Keep a journal snapshot for rollback.
-local function fill(a,g,fromJug,v,commit)
+local function fill(a,fromJug,v,commit)
  local d=live.d
  local b=d.business
- local n,cost,drain=quote(a,g,fromJug)
- if n<.0001 then return "Tank full" end
- if drain and live.confirm~=g then
-  live.confirm=g
-  return "Grade change discards the fuel left in your tank. Confirm or cancel."
- end
- local before={liters=a.liters,grade=a.grade,jug=a.jug,left=a.left,cash=b.cash,tune=d.tune,journal={}}
+ local n,cost=quote(d,a,fromJug)
+ if a.capacity-a.liters<.05*gal then return "Tank full" end
+ if n<.05*gal then return "Not enough cash" end
+ local before={liters=a.liters,jug=a.jug,left=a.left,cash=b.cash,journal={}}
  for k,x in ipairs(b.journal) do before.journal[k]=x end
- if cost>0 and not charge(d,cost,grades[g].." pump") then return "Not enough cash" end
- a.liters,a.grade=math.min(a.capacity,(drain and 0 or a.liters)+n),g
+ if cost>0 and not charge(d,cost,"Gas") then return "Not enough cash" end
+ a.liters=math.min(a.capacity,a.liters+n)
  if fromJug then
   a.left=a.left-n
   if a.left<.00011 then a.left,a.jug=nil,nil end
  end
- M.prepare(d)
  if not commit() then
-  a.liters,a.grade,a.jug,a.left,b.cash,d.tune,b.journal=before.liters,before.grade,before.jug,before.left,before.cash,before.tune,before.journal
-  M.prepare(d)
+  a.liters,a.jug,a.left,b.cash,b.journal=before.liters,before.jug,before.left,before.cash,before.journal
   return "Could not save. No fuel or cash changed."
  end
- live.held,live.select,live.confirm=nil,nil,nil
+ live.held=nil
  request(v,a.liters)
- return fmt("%s   /   %.1f gal in tank",grades[g],a.liters/gal)
+ return nil
 end
 function M.input(S,v,key,delta,commit)
  if not live or not v or live.id~=v:getID() or (S and live.d~=S.data) then return false end
  local a=tank(live.d)
  local t,p=target(S,v)
  if not t then return false end
- choose(p)
- local function msg(text) ui_message(text,3,"stgFuel");return true end
- if key=="store" and (live.held or live.select) then
-  local held=live.held
-  live.held,live.select,live.confirm=nil,nil,nil
-  return msg(held and "Jug stowed behind the bumper" or "Pump cancelled")
- elseif key=="cycle" and live.select and p then
-  local list=p.e85 and {1,2,4} or {1,2}
-  local i=live.select==4 and 3 or live.select
-  live.select,live.confirm=list[(i-1+(delta>0 and 1 or -1))%#list+1],nil
+ local function msg(text) if text then require("stgSay193").say(text,3,"stgFuel") end;return true end
+ if key=="store" and live.held then
+  live.held=nil
   return true
- elseif key~="use" then return live.held or live.select~=nil end
+ elseif key~="use" then return live.held or false end
  if t=="jug" then
   live.held=true
-  live.confirm=nil
   return true
  end
  if t=="held" then return msg("Aim at the center of the rear license plate") end
@@ -282,44 +266,31 @@ function M.input(S,v,key,delta,commit)
   v:queueLuaCommand("electrics.setIgnitionLevel(0)")
   return msg("Stopping engine. Wait for it to stop before filling.")
  end
- if p and not live.select then
-  live.select=(a.grade==4 and p.e85 or a.grade<=2) and a.grade or 1
-  return true
- end
- return msg(fill(a,p and live.select or a.jug,not p,v,commit))
+ return msg(fill(a,not p,v,commit))
 end
 function M.tick(d,v,S,dt,idle)
  if not d or not v then live=nil;return end
  update(d,v,dt)
  if idle or not gameplay_walk.isWalking() or not available(S) then
-  live.held,live.confirm,live.select,live.pump=nil,nil,nil,nil
+  live.held=nil
   if not idle and not gameplay_walk.isWalking() and v:getVelocity():length()<2 then
    local p,m=nearest(v:getPosition())
    if p and m<5.8 and live.parking~=p.name then
     live.parking=p.name
-    ui_message(p.name.."   /   Park and step out. Face a pump to choose fuel.",4,"stgFuel")
+    require("stgSay193").say(p.name.."   /   Park and step out. Face a pump to fill up.",4,"stgFuel")
    elseif m>9 then live.parking=nil end
   end
   return
  end
  local t,p=target(S,v)
- choose(p)
- if not t then live.held,live.confirm=nil,nil;return end
+ if not t then live.held=nil;return end
  local a=tank(d)
- local store=label("store","G")
- if t=="jug" then return fmt("%s   /   %.1f gal",grades[a.jug],a.left/gal),"K   Pick up jug" end
- if t=="held" then
-  live.confirm=nil
-  return grades[a.jug],"Aim at rear plate   /   "..store.."   Stow jug"
- end
+ if t=="jug" then return fmt("Gas   /   %.1f gal",a.left/gal),"K   Pick up jug" end
+ if t=="held" then return "Gas jug","Aim at rear plate   /   "..label("store","G").."   Stow jug" end
  if not live.rpm then return "Fuel","Checking tank" end
  if live.rpm>40 then return "Fuel","K   Stop engine before filling" end
- if t=="pour" then return grades[a.jug],summary(a,a.jug,true) end
- if not live.select then
-  return p.name,fmt("K   Choose fuel   /   %s   %.1f gal",grades[a.grade],a.liters/gal)
- end
- local g=live.select
- return fmt("%s   $%d/gal   /   %s grade   %s cancel",grades[g],price[g],label("cycle","Wheel"),store),summary(a,g,false)
+ if t=="pour" then return "Gas jug",summary(a,true) end
+ return fmt("%s   /   $%d a gallon   /   %.1f gal in the tank",p.name,price,a.liters/gal),summary(a,false)
 end
 -- Props are owned and removed by the workshop. Reuse the mesh while the jug
 -- is carried. In a moving car it goes back into storage until the next stop.
@@ -327,7 +298,7 @@ function M.render(S,spawn,move)
  local a=tank(S.data)
  local v=scenetree.findObjectById(S.id)
  if not S.centre or not v then return end
- local key=a and a.jug and not S.primary1000 and (a.jug==3 and "fuelJug210100" or "fuelJug210E85")
+ local key=a and a.jug and not S.primary1000 and "fuelJug210100"
  if S.lastJug210 and S.lastJug210~=key then
   move(S.lastJug210,S.centre-vec3(0,0,150),S.rot)
  end

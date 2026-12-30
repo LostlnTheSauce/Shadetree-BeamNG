@@ -1,6 +1,9 @@
 -- A battery is one ordinary parts120 item wherever it goes. The charger is a
 -- fixed work surface. Its time stamp is on the loose battery, never on the car.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
+local bay186=extensions and require("stgBay186") or dofile("mod/lua/common/stgBay186.lua")
+if shadetree_parts120 and shadetree_parts120.bay186 then bay186=shadetree_parts120.bay186 end
 local freight090=extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua")
 -- Garage-local service cabinet. The front faces -Y.
 M.station={x=-3.28,y=2.62,z=0}
@@ -54,16 +57,16 @@ function M.guide(d)
   if o then
    local n,t=reading(d,o)
    if t>0 then return line("Charging   /   "..percent(n),"Use the orange charger face to wait "..span(t).." or keep working.","E on the battery lifts it early. The leads disconnect automatically.") end
-   return line("Battery charged","E on the battery at the orange charger to pick it up.","Set it in the empty tray "..tray..". Connect red first, then black.")
+   return line("Battery charged","E on the battery at the orange charger to pick it up.","Set it in the empty tray "..tray..". Bolt the hold-down, then both clamps.")
   end
   local key=s.last120 and s.last120.battery or "m4battery1"
   local n=s.values120 and s.values120[key] or 100
   local where=shadetree_parts120 and shadetree_parts120.location(d,key) or "Back shelves"
   return line("Battery out   /   "..where,n<25 and "Find the orange charger on the left bench. E on the pad." or "Carry a battery to the empty tray "..tray..". E seats it.",
-    n<25 and "Use E on the charger face to skip the wait." or "Red lead first, black last.")
+    n<25 and "Use E on the charger face to skip the wait." or "The hold-down takes two 1/2 in nuts.")
  end
  if not s.links.positive or not s.links.ground then
-  return line("Battery disconnected",not s.links.positive and "E on the red positive post first." or "E on the black negative post last.","Look "..tray..".")
+  return line("Battery disconnected",not s.links.positive and "Tighten the red positive clamp." or "Tighten the black negative clamp.","1/2 in wrench. Scroll up at the post "..tray..".")
  end
 end
 function M.key(k)
@@ -71,41 +74,41 @@ function M.key(k)
  if k=="clipPositive130" then return "positive" end
  return k
 end
+-- Old saves store just the two endpoints. Only partial turns need extra state.
+function M.level142(s,k)
+ return s.terminal142 and s.terminal142[k] or (s.links[k] and 3 or 0)
+end
 function M.hint(d,k)
  if k~="battery" and k~="positive" and k~="ground" and k~="clipGround130" and k~="clipPositive130" then return end
  local s=d.systems or shadetree_systems.new()
  k=M.key(k)
  if k=="battery" then
   if s.fitted.battery==0 then return "Empty battery tray   /   E with battery to seat" end
-  local nextStep=s.links.ground and "E on black clip first" or s.links.positive and "E on red clip" or
-    "E   Lift"
+  local nextStep=(M.level142(s,"ground")>0 or M.level142(s,"positive")>0) and "Cables still clamped" or bay186.block(d,"battery") or "E   Lift"
   return "Battery "..percent(s.charge).."   "..voltage(s.charge).."   /   "..nextStep
  elseif k=="positive" or k=="ground" then
   local name=k=="positive" and "Red (+)" or "Black (-)"
-  if s.links[k] then return name.."   E   Release clip" end
+  local turns=M.level142(s,k)
+  if turns>0 then return name.." clamp   "..turns.."/3   /   1/2 in   Scroll to turn" end
   local C=shadetree_systems.cable120
   local n=C and C.amount(s,k) or 0
   local eaten=s.eaten120 and s.eaten120[k]
-  return name.."   E   Attach clip"..(n>(eaten and 47 or 0) and "   /   Wheel   Scrub the clamp" or eaten and "   /   Copper strands eaten away" or "")
+  return name.."   1/2 in   Scroll up at post"..(n>(eaten and 47 or 0) and "   /   Scroll on loose clamp to scrub" or eaten and "   /   Copper strands eaten away" or "")
  end
 end
 local function running(d)
  local v=shadetree_workshop and shadetree_workshop.lastVitals and shadetree_workshop.lastVitals()
  return d.service.stage=="vehicle" and v and (not v.id or v.id==d.serial) and (v.rpm or 0)>100
 end
-function M.check(d,k)
+function M.check(d,k,delta)
  if running(d) then return "Switch off the engine first" end
  local s=d.systems or shadetree_systems.new()
  if k=="charger" then return "Lift the battery and take it to the orange charger" end
  if s.fitted.battery==0 then return end
  if k=="battery" then
-  if s.links.ground then return "Release the black (-) clip first" end
-  if s.links.positive then return "Release the red (+) clip" end
-
- elseif k=="positive" or k=="ground" then
-  if k=="positive" and s.links.positive and s.links.ground then return "Release black (-) first" end
-  if k=="ground" and not s.links.ground and not s.links.positive then return "Attach red (+) first" end
-
+  if M.level142(s,"ground")>0 then return "The black (-) clamp is still on its post" end
+  if M.level142(s,"positive")>0 then return "The red (+) clamp is still on its post" end
+  return bay186.block(d,"battery")
  end
 end
 function M.surface(box)
@@ -128,12 +131,12 @@ end
 -- Called before generic place/drop. Only E at the charger docks a battery.
 -- Looking at the battery itself still gives the regular pickup action.
 function M.stationAction(S,eye,f,execute)
- if not S.centre or S.carry or S.hand or S.hold or S.under or S.coach or S.diagnosis or S.spray or S.primary1000 or
+ if not S.centre or S.carry or S.hand or S.hold or S.under and shadetree_direct1000.tied192(S) or S.coach or S.diagnosis or S.spray or S.primary1000 or
     shadetree_direct1000.busy(S) then return end
  local d=S.data
  local held=d.bay1000.items[S.grip10]
  -- The same deck-lid pull works for a wet kit without the relocation kit.
- if d.performance and d.performance.kit and (not held or held.sku120=="p5bottle" or held.sku120=="p9exchange") and S.lock230 then
+ if d.performance and d.performance.kit and (not held or held.sku120 and (held.sku120=="p9exchange" or held.sku120:match("^p5") or held.sku120:match("^p12"))) and S.lock230 then
   local p=S.lock230-eye
   local t=p:dot(f)
   if t>.025 and t<2.3 and (p-f*t):length()<.19 then
@@ -166,10 +169,17 @@ function M.stationAction(S,eye,f,execute)
      local ok,msg=freight090.tray(S,held,execute)
      return ok,msg,"Battery relocation"
     end
-    if not execute then return true,a.rear160 and "E   Return leads to engine bay" or "E   Fit tray and run leads","Battery relocation" end
+    if not execute then
+     local why=a.rear160 and bay186.block(d,"tray")
+     if why then return false,why,"Battery relocation" end
+     return true,a.rear160 and "E   Return leads to engine bay" or "E   Fit tray and run leads","Battery relocation"
+    end
+    local why=a.rear160 and bay186.block(d,"tray")
+    if why then return false,why end
     a.rear160=not a.rear160 or nil
-    if held then return true,"Tray fitted. E again to seat the battery." end
-    return true,a.rear160 and "Tray fitted. Carry the battery here." or "Battery leads returned to the engine bay."
+    bay186.fitted(d,"tray",a.rear160)
+    if held then return true,"Tray on the rails   /   Four bolts, 1/2 in" end
+    return true,a.rear160 and "Tray on the rails   /   Four bolts, 1/2 in" or "Battery leads returned to the engine bay."
    end
   end
  end
@@ -262,18 +272,18 @@ function M.position(S,spawn,move,q,v)
   for i=1,3 do
    if i==3 or nint>=10^(3-i) then
     local j=math.floor(nint/10^(3-i))%10
-    part("display"..i.."_"..j,p+face230*vec3(-.29+i*.039,-.160,1.084),face230,"cell130d"..j)
+    part("display"..i.."_"..j,p+face230*vec3(-.1645+i*.0215,-.1468,1.0885),face230,"cell130d"..j)
    end
   end
   part(n>=100 and "full130" or "charging130",p,face230)
- end
+ else part("idle184",p,face230) end
  if v and S.node then
   local up=v:getDirectionVectorUp():normalized()
   q=quatFromDir(v:getDirectionVector():normalized(),up)
   p=v:getPosition()+v:getNodePosition(S.node)-up*.130
  elseif S.transfer or S.primary1000 then p=nil
  else p=S.mount end
- S.batteryAccess160=nil
+ S.batteryAccess160,S.bay186=nil,nil
  if p then
   local s=(S.primary1000 and S.base1000 or d).systems or shadetree_systems.new()
   local t=S.maintenanceTargets
@@ -296,6 +306,16 @@ function M.position(S,spawn,move,q,v)
     if closed then targets=false end
    end
   end
+  -- The trim around the front battery is outside the central hood proxy.
+  -- Hide both the case and the clips on the closed engine bay, never the
+  -- relocated trunk battery or a loose battery on its charger.
+  if not rear and S.hood180=="closed" then
+   if t then
+    t.battery,t.positive,t.ground,t.clipGround130,t.clipPositive130=nil,nil,nil,nil,nil
+   end
+   targets=false
+  end
+  S.bay186={seat=point,rear=rear and (S.batteryAccess160 and S.batteryAccess160.latch and "closed" or true) or nil,base=rear and point or nil}
   local function lead(k,attached)
    if rear then part((attached and "rearOn160" or "rearFree160")..k,point,q)
    else part((attached and "m4" or "free130")..k,p,q) end
@@ -319,18 +339,24 @@ function M.position(S,spawn,move,q,v)
    t.battery=point+q*(s.fitted.battery==0 and vec3(0,0,-.149) or vec3(0,-.042,.031))
   end
   if s.fitted.battery>0 then
-   local model="m4battery"..s.fitted.battery
+   local model=cond180.mesh("m4battery"..s.fitted.battery,cond180.fitted(S.data,"m4battery"..s.fitted.battery))
    part(model,point,q)
    for _,k in ipairs({"ground","positive"}) do
     local sign=k=="ground" and -1 or 1
-    lead(k,s.links[k]);crud(k,s.links[k])
+    local attached=M.level142(s,k)>0
+    lead(k,attached);crud(k,attached)
+    if not rear and k=="positive" and attached and cond180.broken(S.data,"battery") then part("crush170Cable",p,q) end
     if targets then
-     t[k]=point+q*vec3(sign*.077,0,.054)
-     if not s.links[k] then t[k=="ground" and "clipGround130" or "clipPositive130"]=point+q*vec3(sign*.077,-.108,.033) end
+     -- Cross bolt on the split ears. Keep the empty post as the refit target.
+     t[k]=point+q*(attached and vec3(sign*.077+.011,.0234,.036) or vec3(sign*.077,0,.054))
+     if not attached then t[k=="ground" and "clipGround130" or "clipPositive130"]=point+q*vec3(sign*.077,-.108,.033) end
     end
    end
   end
  end
+ local D=S.primary1000 and S.base1000 or d
+ local a=D.vehicle600
+ bay186.position(S,spawn,move,q,p and S.bay186 and S.bay186.seat,S.bay186 and S.bay186.rear,S.bay186 and S.bay186.base,D)
  for id in pairs(S.batteryModels130 or {}) do if not visible[id] then move(id,S.centre-vec3(0,0,30),S.rot) end end
  S.batteryModels130=visible
 end

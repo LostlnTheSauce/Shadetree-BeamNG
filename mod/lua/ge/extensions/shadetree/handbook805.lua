@@ -3,9 +3,9 @@
 local M={}
 -- Named garages: the player picks tool, size and torque. Wheel down loosens, up tightens.
 local named={
- [3]={tip="Wheel down loosens, up tightens. Alt C spanner, Alt Scroll size, Alt R tools. Alt V and Alt N / M for torque."},
+ [3]={tip="Scroll down loosens, up tightens. Alt C spanner, Alt Scroll size, Alt R tools. Alt V and Alt N / M for torque."},
  [5]={tip="Alt V for the torque wrench, Alt Scroll to 5/8 in, Alt N / M to 65 ft-lb. Scroll up until it clicks."},
- [6]={rows={[4]={"Pivot","5/8 in. Wheel up until all 16 rockers are tight."},[5]={"Valve covers","3/8 in. Wheel up until all eight bolts are tight."}}},
+ [6]={rows={[4]={"Pivot","5/8 in. Scroll up until all 16 rockers are tight."},[5]={"Valve covers","One gasket per cover. Scroll down on a loose cover to peel it. Fit a gasket to the lip, then tighten four 3/8 in bolts per side."}}},
  [7]={rows={[2]={"Manifold","Alt Scroll to 9/16 in for the eight rail bolts."},[3]={"Carburetor","Match the flange. Alt Scroll to 1/2 in for all four nuts."}}}
 }
 function M.pages(named1100)
@@ -38,7 +38,7 @@ function M.pages(named1100)
    title="Torque stops", kicker="Fastener chart", art="torque",
    intro="Only three jobs on this engine need the torque wrench. One pass at the final number is all it takes.",
    rows={
-    {"Main caps","65 ft-lb, center cap first, then outward"},
+    {"Main caps","65 ft-lb. Center out recommended, either side first."},
     {"Rod caps","35 ft-lb, both bolts on each cap"},
     {"Head bolts","65 ft-lb, 1 to 8 as drawn"},
     {"Wheels, covers, intake","Snug all of them, then tighten criss-cross"},
@@ -51,10 +51,10 @@ function M.pages(named1100)
    intro="Set valve timing before closing the front cover. Moving the distributor changes spark timing only.",
    rows={
     {"Camshaft","Slide in the cam before fitting lifters."},
-    {"Sprockets","Fit the cam gear and crank gear."},
+    {"Sprockets","Either gear can go on as soon as its shaft is in. The chain needs both."},
     {"Timing marks","Chain off. Scroll the cam gear: its dot down, crank dot up."},
     {"Seal the drive","Fit chain, gasket and cover. Dot to dot is #6 compression."},
-    {"Finish the front","Fit balancer, pump and belt. Scroll the centre bolt with 3/4 in to turn 15°."}
+    {"Finish the front","Tighten the cover. Fit the pump and balancer in either order, then the belt. Turn the center bolt with 3/4 in."}
    },
    tip="One tooth out costs power. Two teeth out prevent firing. Check here if a fresh build cranks without catching."
   },
@@ -78,7 +78,7 @@ function M.pages(named1100)
     {"Pushrod","With the head fitted, seat the rod on the lifter."},
     {"Rocker arm","Check the spring and seat the arm over the pushrod."},
     {"Pivot","Run it down tight. Repeat for all 16 rockers."},
-    {"Valve covers","Fit both covers and tighten all eight bolts."}
+    {"Valve covers","Seat a gasket inside each cover lip. Fit both covers and tighten all eight bolts."}
    },
    tip="Stand, engine off. Turn the crank until the rocker rests. Scroll its brass screw with the screwdriver to Set. Loose ticks. Too tight leaks compression."
   },
@@ -110,7 +110,7 @@ function M.pages(named1100)
    title="Before first fire", kicker="Oil and coolant", art="oil",
    intro="Close the oil system from the inside out. Check the coolant jacket separately before filling either circuit.",
    rows={
-    {"Inside the sump","Fit the oil pump and pickup before the pan."},
+    {"Inside the sump","Bolt up the oil pump and pickup before the pan."},
     {"Seal the sump","Fit the filter, pan gasket and pan. Tighten all eight bolts."},
     {"Engine oil","Full capacity is 5 US quarts."},
     {"Coolant","Check the water pump, heads and intake. Fill to 100%."},
@@ -146,7 +146,7 @@ function M.pages(named1100)
    title="Won't start", kicker="Test cart", art="gauge",
    intro="Listen as you turn the key. After a carb swap, give the pump a moment to refill the bowl while cranking.",
    rows={
-    {"Silence","Check both battery clips, the harness and starter cable."},
+    {"Silence","Check both 1/2 in battery clamps, the harness and starter cable."},
     {"Clicks or drags","Read the battery posts. Try the orange charger."},
     {"Spins freely","Check fuel pressure, coil, cap, rotor and plug leads."},
     {"Kicks or pops","Check initial timing. The stock 353 uses 10° BTDC."},

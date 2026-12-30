@@ -31,7 +31,9 @@ local function equal(a,b)
  for k in pairs(b) do if a[k]==nil then return false end end
  return true
 end
+local save180=extensions and require("stgSave180")
 local function write(p,d)
+ if save180 then local done=save180.write(p,d);if done~=nil then return done end end
  local ok,r=pcall(jsonWriteFile,p,d,true)
  return ok and r~=false and equal(read(p),d)
 end
@@ -181,6 +183,54 @@ local function commit(a,d,g)
  local path=generation(a.id,(a.serial-1)%3+1)
  return write(path,{meta=fill(a,d),body=d,guests=g and next(g) and g or nil})
 end
+-- Named developer snapshots are separate from autosaves and the three rewind generations.
+-- Restoring always creates a new verified slot. Never swap files under a running world.
+local function snapPath(i) return "settings/shadetree_lab151_"..selected.id.."_"..i..".json" end
+function M.snapshots151()
+ local list={}
+ if selected then
+  for i=1,24 do
+   local p=read(snapPath(i))
+   if p and p.body and p.name then list[#list+1]={id=i,name=p.name,date=p.date} end
+  end
+ end
+ return list
+end
+function M.snapshot151(name)
+ if not selected or selected.friend or selected.id=="mp" then return false,"Solo garages only" end
+ local d=read(M.paths(selected.id))
+ if not valid(d,selected.story) or not finite(d,0) then return false,"Garage failed validation" end
+ local first,last=1,23
+ if name==false then first,last=24,24 end
+ for i=first,last do
+  if i==24 or not exists(snapPath(i)) then
+   local p={body=d,story=selected.story,name=label(name,"Before developer edits"),date=os.date("%b %d  %H:%M:%S")}
+   if not write(snapPath(i),p) then return false,"Snapshot verification failed" end
+   return true,"Snapshot saved"
+  end
+ end
+ return false,"23 snapshots used. Archive a snapshot file to free space."
+end
+function M.fork151(snapshot,name,data,story)
+ if not selected or selected.friend or selected.id=="mp" then return false,"Solo garages only" end
+ if snapshot then
+  if not int(snapshot,1,24) then return false,"Select a snapshot" end
+  local p=read(snapPath(snapshot))
+  if not p or p.story~=selected.story then return false,"Snapshot unavailable" end
+  data,story=p.body,p.story
+ elseif not data then data,story=read(M.paths(selected.id)),selected.story end
+ if not valid(data,story) or not finite(data,0) then return false,"Invalid build or garage" end
+ for i=1,max do
+  local id=string.format("%02d",i)
+  if not used(id) then
+   local a={id=id,name=label(name,"Lab "..id),player=selected.player,story=story,seconds=0,updated=os.time(),serial=1}
+   if not commit(a,data) then return false,"Could not verify the new garage" end
+   write(M.paths(id),data)
+   return true,"Open "..a.name.." (#"..id..") in Load Garage. Current garage unchanged."
+  end
+ end
+ return false,"All 32 garage slots are occupied"
+end
 function M.create(o)
  if type(o)~="table" or not int(o.story,1,10) then return nil,"Choose a story" end
  local id
@@ -315,7 +365,9 @@ function M.checkpoint(location,image)
  if not commit(a,d,lodgers) then return false,"Could not verify checkpoint" end
  -- Keep the backup no older than the head. Best effort: a partial backup
  -- fails validation and recovery falls through to the checkpoint.
- if not equal(read(b),d) then write(b,d) end
+ local same=save180 and save180.encode(d)
+ if same then if save180.bytes(b)~=same then write(b,d) end
+ elseif not equal(read(b),d) then write(b,d) end
  for k in pairs(selected) do if a[k]==nil then selected[k]=nil end end
  for k,v in pairs(a) do selected[k]=v end
  timer=0

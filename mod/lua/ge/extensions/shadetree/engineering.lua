@@ -9,7 +9,7 @@ local fields={
  {"el","Exhaust lift",490,400,630,5,".%03d in","Check the exhaust valve near overlap."},
  {"lsa","Lobe separation",110,102,118,1,"%d°","Wider lobe spacing reduces overlap."},
  {"icl","Intake centerline",106,98,120,1,"%d° ATDC","A smaller number advances the cam. Chain indexing adds to this."},
- {"cc","Chamber volume",64,54,80,1,"%d cc","Smaller chambers raise compression and octane demand."},
+ {"cc","Chamber volume",64,54,80,1,"%d cc","Smaller chambers raise compression and make it ping sooner."},
  {"flow","Intake port flow",240,170,330,5,"%d cfm","Large ports help at high RPM. Check carb capacity."},
  {"spring","Spring seat load",125,95,165,5,"%d lb","A higher load raises the estimated float threshold at the cost of friction."}
 }
@@ -210,7 +210,7 @@ end
 local cards={
  {"Hauler 202","Small primaries and strong low-speed response. Try the factory intake.",{202,210,440,450,114,110,74,190,110}},
  {"Boulevard 218","Street gearing, four barrels and moderate overlap. Check part-throttle response.",{218,226,480,490,110,106,64,240,125}},
- {"Long Mile 232","High speed breathing with a wider separation. Check octane margin.",{232,240,515,530,112,108,62,270,140}},
+ {"Long Mile 232","High speed breathing with a wider separation. Watch for pinging.",{232,240,515,530,112,108,62,270,140}},
  {"Lights Out 244","Long duration, tighter spacing and more spring. Check piston clearance on your own block.",{244,252,560,570,108,104,60,300,155}}
 }
 function M.rows(d)
@@ -246,12 +246,12 @@ function M.rows(d)
   local n=b.size==0 and b.staged or b.size
   rows[17]={name="Roots drive",mesh="r6Case"..n,action="Refresh",
    spec=est and fmt("4,500 rpm   /   %.1f psi   /   %.0f°F IAT",est.psi,est.iat*1.8+32) or "Complete blower drive for projection",
-   tip=est and fmt("%.0f rotor rpm. %.1f hp drive loss. %.0f%% slip. %.0f%% belt left.",est.rpm,est.shaftHP,est.slip*100,100-b.wear)
+   tip=est and fmt("%.0f rotor rpm. %.1f hp drive loss. %.0f%% slip.",est.rpm,est.shaftHP,est.slip*100)
     or "4V intake, blower manifold, case, drive pulleys, idler, belt, adapter, twin carbs and fuel block."}
   if est then
    rows[18]={name="Charge margin",mesh="r6Rail",action="Refresh",
     spec=fmt("%.3f lambda   /   %.0f%% knock risk",est.lambda,100*est.knock),
-    tip="Bench fuel pressure. Watch the gauge under load. Check timing, octane and fuel flow if you hear pinging."}
+    tip="Bench fuel pressure. Watch the gauge under load. Check timing and fuel flow if you hear pinging."}
   end
  end
  return rows

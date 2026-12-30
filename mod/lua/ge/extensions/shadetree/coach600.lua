@@ -4,6 +4,7 @@ local freight090=extensions and require("stgFreight090") or dofile("mod/lua/comm
 local wear513=extensions and require("stgServiceWear513")
 local native350
 local showroom=extensions and require("shadetreeShowroom440")
+local weight183=extensions and require("stgWeight183") or dofile("mod/lua/common/stgWeight183.lua")
 local function carrier()
  if not native350 then
   native350=core_vehicles and require("shadetreePanel350") or dofile("mod/lua/common/shadetreePanel350.lua")
@@ -58,7 +59,7 @@ slot("wheeliebar","Wheelie bars",.35,-2.93,.26,false,nil,nil,450)
 -- Append catalog entries to preserve the numeric IDs of old pending orders.
 for _,side in ipairs({"F","R"}) do
  local k="bumper_"..side
- local part={label="Alder sprint blade • "..(side=="F" and "front" or "rear"),part="stg120_race_"..side,price=320,key=k,id=3,sku=k.."3"}
+ local part={label="Race bumper, "..(side=="F" and "front" or "rear"),part="stg120_race_"..side,price=320,key=k,id=3,sku=k.."3"}
  byKey[k].parts[3]=part;items[#items+1]=part
 end
 -- Keep the original part and every old order index intact. Laminate panels
@@ -171,6 +172,48 @@ end
 physical("seats_R",{"bench"},{0,-1.14,.707},{-2.127,-7.53,.38},.38,{{-.57,-.651,.41},{.57,-.651,.41}},"1/2")
 local body=extensions and require("shadetreeCoach500") or dofile("mod/lua/common/shadetreeCoach500.lua")
 body.register(fields,byKey,items,skus,mounts,specs,slot,trim,trimOrder)
+-- A second of the same part is its own part: own dents, paint and place on the
+-- floor. It sits at 1000 + the number of the first, so no old order moves.
+local second,stock={},{}
+for i,it in ipairs(items) do stock[i]=it end
+for i,it in ipairs(stock) do
+ local f=byKey[it.key]
+ f.firsts186=f.firsts186 or #f.parts
+end
+for i,it in ipairs(stock) do
+ local f=byKey[it.key]
+ local x={}
+ for k,v in pairs(it) do x[k]=v end
+ x.id=it.id+f.firsts186
+ x.sku,x.first186=it.key..x.id,it
+ f.parts[x.id],second[1000+i]=x,x
+ if skus[it.sku] then skus[x.sku]=x end
+ if it.factor then composites[#composites+1]=x end
+end
+for i=1,#items do stock[#stock+1]=second[1000+i] end
+setmetatable(items,{__index=second})
+M.stock186=stock
+-- The variant a part is, whichever of the two it is.
+function M.base186(k,n)
+ local f=byKey[k]
+ return f and n and n>f.firsts186 and n-f.firsts186 or n
+end
+local plainFit=body.fit
+local function fitBody(p,k,id)
+ local q={}
+ for key,n in pairs(p) do q[key]=M.base186(key,n) end
+ return plainFit(q,k,M.base186(k,id))
+end
+-- A second of the same part bolts on like the first.
+ local function pins(g,id) return body.pins(g,M.base186(g.key,id)) end
+ local noun=body.noun
+-- Bolts and prompts speak of the variant that is really on the car.
+local function name186(a,k)
+ local it=byKey[k].parts[a and a.panels and a.panels[k] or 0]
+ return ((it and it.label or byKey[k].name):gsub(" •.*$",""))
+end
+-- What holds a fitted part. Only its own list, one variant can bolt on elsewhere.
+local function held186(a,g) return pins(g,a.panels[g.key]) end
 local function quick(it) return it and it.key=="hood" and it.factor end
 local function mountingHint(k)
  if k=="hood" then return "Raise hood. Look under both rear hinges." end
@@ -179,8 +222,8 @@ local function mountingHint(k)
  if k:match("^fender_") then return "Raise hood. Check the inner fender rail." end
  if k:match("^bumper_") then return "Look up under both bumper brackets." end
  local g=mounts[k]
- if g and #g.bolts==0 then return "E to release or seat the fitting." end
- return g and g.hint or "Scroll over bolts"
+ if g and #g.bolts==0 and not g.sets then return "E to release or seat the fitting." end
+ return g and g.hint or "Turn the bolts first."
 end
 local function painted(it) return it and mounts[it.key] and (it.key=="hood" or it.key=="trunk" or it.key:match("^door_") or it.key:match("^fender_")) end
 local function coat(a,it) return a.coats160 and a.coats160[it.sku] end
@@ -256,13 +299,16 @@ function M.refresh160(v,d)
  sprayed160[id]=next(current) and current or nil
 end
 function M.spec120(id) return specs[id] end
+-- The fixings of one variant of a part, for tests and the picture tour.
+function M.pins186(k,id) return mounts[k] and pins(mounts[k],id or 1) end
+function M.parent186(k) return byKey[k] and byKey[k].parent end
 local function level(a,g,i)
  local bolts=a.fasteners120 and a.fasteners120[g.key]
  return bolts and bolts[i] or (a.panels[g.key]>0 and 3 or 0)
 end
 local function missing(a,g,want)
  local n=0
- for i=1,#g.bolts do if level(a,g,i)~=want then n=n+1 end end
+ for i=1,#held186(a,g) do if level(a,g,i)~=want then n=n+1 end end
  return n
 end
 local function bundled(a,k,id)
@@ -271,7 +317,7 @@ end
 local function location(a,it)
  local parent=bundled(a,it.key,it.id)
  if parent then return "Attached to "..parent.label end
- return a.panels[it.key]==it.id and "Installed" or a.loose120 and a.loose120[it.sku] and "On ground" or it.model and "On rack" or "On shelf"
+ return a.panels[it.key]==it.id and "Installed" or a.loose120 and a.loose120[it.sku] and "On ground" or it.model and "With the spares" or "On shelf"
 end
 local scale,serial={},0
 local function pendingBody(a,tree,cfg)
@@ -280,7 +326,7 @@ local function pendingBody(a,tree,cfg)
   local k=field.k
   local slot=M.find(tree,field.id)
   local part=field.parts[a.panels[k]]
-  if part and body.fit(a.panels,k,part.id) then part=nil end
+  if part and fitBody(a.panels,k,part.id) then part=nil end
   if (slot and slot.chosenPartName or "")~=(part and part.part or "") then return true end
   if part and part.seat then
    local seat=M.find(slot,"race_"..k)
@@ -306,7 +352,7 @@ function M.weigh120(id,kg,token)
  if scale.id==id and scale.token==token and type(kg)=="number" and kg>0 and kg<1e5 then scale.kg=kg end
 end
 local function readScale(a)
- if scale.owner~=a then return "Visit the scale beside the rack" end
+ if scale.owner~=a then return "Not weighed yet" end
  if scale.pending then return "Close garage to sync body • weigh again" end
  if not scale.kg then return "Reading vehicle…" end
  return string.format("%.1f kg  /  %.0f lb",scale.kg,scale.kg*2.20462262)
@@ -314,6 +360,25 @@ end
 function M.hood(d)
  local a=d.vehicle600
  return a and a.panels and a.panels.hood or a and a.bare and 0 or 1
+end
+-- Bolts of the small pieces that came off with a panel, kept with that panel.
+-- A saved row from before a part changed its fixings grows or shrinks to fit.
+local function rows186(a)
+ for k,row in pairs(type(a.fasteners120)=="table" and a.fasteners120 or {}) do
+  local g=mounts[k]
+  local n=g and type(row)=="table" and byKey[k].parts[a.panels[k]] and #held186(a,g)
+  if n==0 then a.fasteners120[k]=nil
+  elseif n then
+   for i=1,n do if row[i]==nil then row[i]=3 end end
+   for i=#row,n+1,-1 do row[i]=nil end
+  end
+ end
+ for sku,set in pairs(type(a.packed186)=="table" and a.packed186 or {}) do
+  if not (type(a.pack350)=="table" and a.pack350[sku]) then a.packed186[sku]=nil
+  elseif type(set)=="table" then
+   for k in pairs(set) do if type(a.pack350[sku])=="table" and not a.pack350[sku][k] then set[k]=nil end end
+  end
+ end
 end
 -- Preserve the old strip switches and default rear plate on pre-0.50 saves.
 -- Never guess the contents of an already detached panel.
@@ -342,7 +407,7 @@ function M.ensure(d)
   if a.bare then
    a.paint=4;a.weather=1
    local c=shadetree_undercar.ensure(d)
-   for _,k in ipairs({"gearbox","clutch","pressure","bearing","flywheel","bell","converter","shaft","diff","ratio","pipes"}) do c[k]=0 end
+   for _,k in ipairs({"gearbox","clutch","pressure","bearing","flywheel","plate","bell","converter","shaft","diff","ratio","pipes"}) do c[k]=0 end
    c.lug340=nil
    for i=1,4 do c.wheels[i]=0;c.mask[i]=0;c.lugs[i]=0 end
    c.managed=true
@@ -350,6 +415,7 @@ function M.ensure(d)
   end
  end
  upgrade(a)
+ rows186(a)
  return a
 end
 function M.valid(d)
@@ -405,13 +471,33 @@ function M.valid(d)
   end
  end
  if a.locate~=nil and not byKey[a.locate] and not trim[a.locate] then return false end
+ rows186(a)
  if a.fasteners120~=nil then
   if type(a.fasteners120)~="table" then return false end
   for k,bolts in pairs(a.fasteners120) do
    local g=mounts[k]
-   if not g or type(bolts)~="table" or a.panels[k]==0 or #bolts~=#g.bolts then return false end
-   for i,n in pairs(bolts) do if not g.bolts[i] or not integer(n,3) then return false end end
-   for i=1,#g.bolts do if not integer(bolts[i],3) then return false end end
+   if not g or type(bolts)~="table" or a.panels[k]==0 or #bolts~=#held186(a,g) then return false end
+   for i,n in pairs(bolts) do if not held186(a,g)[i] or not integer(n,3) then return false end end
+   for i=1,#held186(a,g) do if not integer(bolts[i],3) then return false end end
+  end
+ end
+ if a.packed186~=nil then
+  if type(a.packed186)~="table" then return false end
+  for sku,set in pairs(a.packed186) do
+   if type(set)~="table" or type(a.pack350[sku])~="table" then return false end
+   for k,row in pairs(set) do
+    local g=mounts[k]
+    if not g or type(row)~="table" then return false end
+    local want=#pins(g,a.pack350[sku][k])
+    for i,n in pairs(row) do if not integer(i,want) or i==0 or not integer(n,3) then return false end end
+    if #row~=want then return false end
+   end
+  end
+ end
+ if a.scrap170~=nil then
+  if type(a.scrap170)~="table" or type(a.loose120)~="table" then return false end
+  for sku,v in pairs(a.scrap170) do
+   if v~=true or not skus[sku] or not a.loose120[sku] then return false end
   end
  end
  if a.loose120~=nil then
@@ -453,7 +539,7 @@ function M.valid(d)
   local c=a.sprayed
   if type(c)~="table" or not integer(c.paint,#paints) or c.paint==0 or not integer(c.accent,#paints) or c.accent==0 or not integer(c.finish,3) or c.finish==0 or not integer(c.tint,63) then return false end
  end
- for _,it in ipairs(items) do
+ for _,it in ipairs(stock) do
   if a.owned[it.sku]~=nil and a.owned[it.sku]~=true then return false end
 
  end
@@ -473,7 +559,7 @@ function M.fault(d,check)
  if a.panels.steer==0 then return "Steering wheel missing" end
  if a.panels.seat_FL==0 then return "Fit driver seat" end
  for _,f in ipairs(fields) do
-  if (check~="ignition" or f.k:match("^seat")) and mounts[f.k] and a.panels[f.k]>0 and missing(a,mounts[f.k],3)>0 then return "Secure "..f.name end
+  if (check~="ignition" or f.k:match("^seat")) and mounts[f.k] and a.panels[f.k]>0 and missing(a,mounts[f.k],3)>0 then return "Secure "..name186(a,f.k) end
  end
 end
 -- A seat on loose bolts slides on its floor track.
@@ -488,10 +574,12 @@ end
 -- Vibration backs off partially tightened body fasteners. The body record
 -- owns actual turns. A transient distance counter cannot create loose bolts.
 local vibration350=setmetatable({},{__mode="k"})
+-- Heard from the driver seat, so a loose dash is a buzz, not a flapping panel.
+local inside186={interior=true,steer=true,shiftlight=true,cluster=true,doorpanel_L=true,doorpanel_R=true}
 function M.road350(d,metres)
  local a=d and d.vehicle600
  if not a or not a.fasteners120 or metres<=0 then return end
- local names,changed,first,pins
+ local names,changed,first,hoodPins,outside
  for _,field in ipairs(fields) do
   local k=field.k
   local row=a.fasteners120[k]
@@ -509,19 +597,21 @@ function M.road350(d,metres)
     end
    end
    if loose then
+    if not inside186[k] then outside=true end
     if not vibration350[row] then first=true end
     vibration350[row]=math.max(.001,nextTurn%320)
     names=names or {}
-    if isPin then pins=true end
-    names[#names+1]=isPin and "Hood pins unlocked" or field.name
+    if isPin then hoodPins=true end
+    names[#names+1]=isPin and "Hood pins unlocked" or name186(a,field.k)
    else
     vibration350[row]=nil
    end
   end
  end
  if changed or first then
+  if not outside then return changed and "The buzz inside the car is getting louder" or "Something inside the car buzzes",changed or nil end
   if changed then return "Something on the body is flapping",true end
-  if pins then return "The hood lifts and shudders in the wind" end
+  if hoodPins then return "The hood lifts and shudders in the wind" end
   return "A tinny rattle comes from the bodywork"
  end
 end
@@ -565,10 +655,10 @@ function M.configure(config,d)
  for _,f in ipairs(fields) do
   local n=p[f.k]
   local t=find(config.partsTree,f.id)
-  if n>0 and body.fit(p,f.k,n) then n=0 end
+  if n>0 and fitBody(p,f.k,n) then n=0 end
   -- A parent variant change clears its child tree. Explicitly write empty
   -- child choices too, or BeamNG will silently install a default part.
-  if not t and f.parent and p[f.parent]>0 and f.k~="cluster" and not body.fit(p,f.k,n) then
+  if not t and f.parent and p[f.parent]>0 and f.k~="cluster" and not fitBody(p,f.k,n) then
    local parent=find(config.partsTree,byKey[f.parent].id)
    if parent then
     parent.children=parent.children or {}
@@ -628,8 +718,24 @@ local function due(a,d)
  for _,o in ipairs(a.orders) do if o.at<=now(d) then n=n+1 end end
  return n
 end
+-- Everything on its way, for the laptop's delivery list.
+function M.orders184(d)
+ local a,out=M.ensure(d),{}
+ for n,o in ipairs(a.orders) do
+  local m=math.max(0,math.ceil(o.at-now(d)))
+  out[n]={name=items[o.i] and items[o.i].label or "Body part",here=m==0 or nil,when=m>=60 and string.format("%d h %02d min away",math.floor(m/60),m%60) or m.." min away"}
+ end
+ return out
+end
 local function pending(a,i)
  for _,o in ipairs(a.orders) do if o.i==i then return o end end
+end
+-- Which of the two can be ordered. Nil once both are here or on the way.
+local function free186(a,i)
+ for _,n in ipairs({i,1000+i}) do
+  local it=items[n]
+  if it and not a.owned[it.sku] and a.panels[it.key]~=it.id and not pending(a,n) and not bundled(a,it.key,it.id) then return n end
+ end
 end
 local function cost(d,n)
  local b=shadetree_business.ensure(d)
@@ -643,23 +749,33 @@ local function bent(a,it)
  return a.takeoffs500 and a.takeoffs500[it.sku] and a.takeoffs500[it.sku].bent
   or a.impact410 and a.impact410[it.key]==it.id
 end
+-- Glass and lamps with no fasteners have no bench life of their own. A broken
+-- one on the shelf is thrown out when its replacement is ordered.
+local function spent180(a,it) return not mounts[it.key] and a.owned[it.sku] and a.panels[it.key]~=it.id and bent(a,it) and true or false end
 -- A subsequent drive saves only active JBeam sections. Keep removed sections
 -- with their own SKU so a new panel cannot inherit the old panel's damage,
 -- even if both variants share one native JBeam.
 local function damageKey(it)
  local k=it.key
  if k=="hood" or k=="trunk" or k=="grille" or k:match("^glass_") or k:match("^door_")
-   or k:match("^bumper_") or k:match("^fender_") then return k end
+   or k:match("^bumper_") or k:match("^fender_") or k:match("^taillight_") or k:match("^quarterglass_") or k:match("^brace_F") then return k end
  return "part_"..it.part
 end
+-- A door window is recorded inside its door.
+local crash180=extensions and require("stgCrash170") or dofile("mod/lua/common/stgCrash170.lua")
+local function paned(k) local s=k:match("^doorglass_([LR])$");return s and "door_"..s end
 local function detachDamage(a,it)
  local k=damageKey(it)
  local block=a.damage420 and a.damage420[k]
+ local door=paned(it.key)
+ if door and a.damage420 and a.damage420[door] then
+  a.damage420[door],block=crash180.pane(a.damage420[door])
+ end
  local marked=a.impact410 and a.impact410[it.key]==it.id
  if block or marked then
   a.takeoffs500=a.takeoffs500 or {}
   a.takeoffs500[it.sku]={block=block,bent=marked or nil}
-  if block then a.damage420[k]=nil end
+  if block then a.damage420[k]=nil;a.damage420=crash180.trim(a.damage420) end
   if marked then a.impact410[it.key]=nil end
  end
 end
@@ -668,12 +784,30 @@ local function attachDamage(a,it)
  if not saved then return end
  if saved.block then
   a.damage420=a.damage420 or {}
-  a.damage420[damageKey(it)]=saved.block
+  local door=paned(it.key)
+  if door then a.damage420[door]=crash180.glaze(a.damage420[door],saved.block)
+  else a.damage420[damageKey(it)]=saved.block end
  end
  if saved.bent then a.impact410=a.impact410 or {};a.impact410[it.key]=it.id end
  a.takeoffs500[it.sku]=nil
 end
-local function market(d,i)
+-- Metal value of one panel. Also the least a bent one is worth.
+local weight183=extensions and require("stgWeight183") or dofile("mod/lua/common/stgWeight183.lua")
+local function pounds184(it)
+ local t=weight183.part((it.first186 or it).sku)
+ return tonumber(t and t:match("(%d+) lb"))
+end
+local function scrap180(it)
+ return ({hood=16,trunk=12,grille=5,rollcage=17,bumper=9,fender=7,door=13,seat=4})[it.key:match("^%a+")] or 2
+end
+-- A dent costs resale by how bad it is, never below scrap.
+local function resale180(a,it,condition)
+ if not bent(a,it) then return math.floor(it.price*.25*condition) end
+ local n=shadetree_shane180 and shadetree_shane180.dent(a,it) or 0
+ local share=n>0 and .20-.16*math.min(1,n/85) or .10
+ return math.max(scrap180(it),math.floor(it.price*share*condition))
+end
+local function market(d,i,held)
  local a=M.ensure(d)
  local it=items[i]
  if not it or not mounts[it.key] or pending(a,i) then return end
@@ -687,9 +821,9 @@ local function market(d,i)
  if installed or bundled(a,it.key,it.id) or a.pack350 and a.pack350[sku] then return end
  local w=shadetree_workshop
  local S=w and w.input800 and w.input800()
- if S and S.data==d and S.coach and S.coach.held==sku then return end
+ if not held and S and S.data==d and S.coach and S.coach.held==sku then return end
  local condition=(a.used500 and a.used500[sku] or 100)/100
- return math.floor(it.price*(bent(a,it) and .10 or .25)*condition)
+ return resale180(a,it,condition)
 end
 function M.used500(d,i)
  local _,price,n=market(d,i)
@@ -700,20 +834,72 @@ function M.used500(d,i)
  table.insert(d.vehicle600.orders,{i=i,at=now(d)+60,used500=n})
  return true,items[i].label.." • "..n.."% condition • arriving in one hour"
 end
-function M.sell500(d,i)
- local price=market(d,i)
- if not price then return false,"Set down a separate, uninstalled part first" end
- local it=items[i]
+local function retire170(d,it)
  local a=d.vehicle600
- local b=shadetree_business.ensure(d)
- if b.economy then b.cash=b.cash+price end
- for _,key in ipairs({"owned","used500","loose120","shapes350","sheen160","coats160","takeoffs500","finds094","lay100"}) do
+ for _,key in ipairs({"owned","used500","loose120","shapes350","sheen160","coats160","takeoffs500","finds094","lay100","scrap170","packed186"}) do
   if a[key] then a[key][it.sku]=nil end
  end
  if a.locate==it.key then a.locate=nil end
  if a.rack500==it.sku then a.rack500=nil end
  if shadetree_crash410 and shadetree_crash410.damaged(d,it.key,it.id) then shadetree_crash410.done(d,it.key) end
+end
+function M.sell500(d,i)
+ local price=market(d,i)
+ if not price then return false,"Set down a separate, uninstalled part first" end
+ local it=items[i]
+ local b=shadetree_business.ensure(d)
+ if b.economy and b.cash+price>2147483647 then return false,"Balance limit" end
+ if b.economy then b.cash=b.cash+price end
+ retire170(d,it)
  return true,"Sold "..it.label..(b.economy and " • +$"..price or "")
+end
+-- Panels keep their own shape, ownership and damage until the shared bin sale.
+local bin170=extensions and require("stgBin100") or dofile("mod/lua/common/stgBin100.lua")
+-- What is still fitted to a loose panel rides along to the scrap man.
+local function riders184(a,it)
+ local t={}
+ for k,n in pairs(a.pack350 and a.pack350[it.sku] or {}) do
+  local x=byKey[k] and byKey[k].parts[n]
+  if x then t[#t+1]=x end
+ end
+ table.sort(t,function(x,y) return x.sku<y.sku end)
+ return t
+end
+local function value170(S,it)
+ local a=S.data.vehicle600
+ if not it or not a.owned[it.sku] then return nil,"Only loose parts you own" end
+ for i,v in ipairs(stock) do
+  if v==it then
+   if not mounts[it.key] or a.panels[it.key]==it.id or bundled(a,it.key,it.id) then break end
+   -- By weight. What shape it is in is nobody's business.
+   local sum,lb=scrap180(it),pounds184(it) or scrap180(it)*4
+   for _,x in ipairs(riders184(a,it)) do
+    if not x.key:match("^lettering") then sum,lb=sum+scrap180(x),lb+(pounds184(x) or scrap180(x)*4) end
+   end
+   return sum,nil,lb
+  end
+ end
+ return nil,"Separate the part before scrapping it"
+end
+function M.binParts170(S,add)
+ local a=S.data.vehicle600
+ for sku in pairs(a and a.panels and a.scrap170 or {}) do
+  local it=skus[sku]
+  local floor=a.loose120 and a.loose120[sku]
+  if floor and (not S.coach or S.coach.held~=sku) then
+   local value,_,lb=value170(S,it)
+   if value then add(sku,value,it,lb) end
+  end
+ end
+end
+function M.binTake170(S,it)
+ local a=S.data.vehicle600
+ for _,x in ipairs(riders184(a,it)) do retire170(S.data,x) end
+ if a.pack350 then a.pack350[it.sku]=nil end
+ retire170(S.data,it)
+ if S.cages350 then S.cages350[it.sku]=nil end
+ S.coachChanged=true
+ S.bayScan=0
 end
 local modes={"Fit parts","Mask panels","Restore body","Spot paint"}
 local bench={
@@ -722,13 +908,13 @@ local bench={
  {"Spray finish","Apply the selected colors • E at orange bench"}}
 local guides={
  {"From a bare shell","Fit the chassis","Press E at the red jack. Support the car on stands and fit front and rear hardware before fitting brakes. Bleed the brakes last."},
- {"Wheels and tires","Mount, balance, fit","Choose wheels in Chassis, tires in Tire shop. Use the changer and balancer. Seat each wheel and tighten the lugs. Finish with the alignment check."},
+ {"Wheels and tires","Order a set, fit it","Wheels come mounted and balanced, as a pair or a set of four. Seat each wheel and tighten the lugs. Set camber, caster and toe at the parts on the car."},
  {"The long block","Build on the stand","Use E on the stand grip to turn the engine over. Torque the heads in the pattern from the shop manual, fit the intake and ignition and connect accessories. The engine manual covers each stage."},
  {"Cabin and sheet metal","Panels and trim","Open a door, hood or trunk to reach the hinges. Scroll to turn the bolts, then E on the loose panel to lift it. Fitted glass, trim and mirrors travel with the door. E sets it down or seats it."},
  {"Blower clearance","Make room","Release the hinges and lift the hood with E. Select matching drive and blower parts in the speed shop. Check fuel delivery, ignition, temperature and belt condition under load."},
  {"Finishing school","Two-tone paint","Pick colors in Paint. Choose Mask panels there, then press E on each panel. Select Restore body and use the orange bench three times. Close the garage to apply native changes."},
- {"Deliveries","One trip","Skip to delivery under Clock. Press E on the carton beside the outdoor pallet. Panels and seats go to the body rack. Scroll there to choose a variant and E to carry it."},
- {"Customer work","Listen first","Accept a ticket in Service bay and walk to the car marked BAY 2. Aim at the parts behind the complaint and press {use} to inspect. Compare readings before ordering on the laptop. Use the right tools, then repeat the test before hand-back."},
+ {"Deliveries","One trip","Wait for it on the laptop or rest on the couch. Press E on the carton beside the outdoor pallet. Panels and seats go against the wall by the roll-up door. Scroll there to choose a variant and E to carry it."},
+ {"Customer work","Listen first","Take a job under Work on the laptop and walk to the car marked BAY 2. Aim at the parts behind the complaint and press {use} to inspect. Compare readings before ordering on the laptop. Use the right tools, then repeat the test before hand-back."},
  {"First drive","Keep an eye on pressure","Start with a short run. Check oil pressure, water and oil temperatures. Stop and investigate a knock or rising temperatures. Test changes one at a time on the strip."}}
 function M.rows(d,page)
  local a=M.ensure(d)
@@ -750,40 +936,52 @@ function M.rows(d,page)
  elseif page==3 then
   row("Receiving",due(a,d).." ready   /   "..#a.orders.." ordered","Collect all arrived parts with E on the carton beside the pallet. Use Clock to skip ahead.","Skip to delivery")
   for _,o in ipairs(a.orders) do row(items[o.i].label,math.max(0,o.at-now(d)).." min","One carton collects every delivered part for this Barstow.") end
-  for _,it in ipairs(items) do if a.owned[it.sku] and a.panels[it.key]~=it.id then row(it.label,location(a,it),it.model and "Find this panel on the rack or where you left it. Lift with E and carry to the car." or "Choose it for installation at the empty socket.",it.model and "Locate" or "Select") end end
+  for _,it in ipairs(stock) do if a.owned[it.sku] and a.panels[it.key]~=it.id then row(it.label,location(a,it),it.model and "Find this panel with the spares by the roll-up door or where you left it. Lift with E and carry to the car." or "Choose it for installation at the empty socket.",it.model and "Locate" or "Select") end end
  elseif page==5 then
   for _,f in ipairs(fields) do
    local it=f.parts[a.panels[f.k]]
-   row(f.name,it and it.label or "Open socket",mounts[f.k] and #mounts[f.k].bolts==0 and mountingHint(f.k) or quick(it) and "Raise hood. E to release each red hinge pin, then E on the hood to lift it." or mounts[f.k] and mountingHint(f.k).." Scroll each bolt, then E to lift." or "Paint & body rack  /  E fits or removes this piece. Mark the location here.","Locate")
+   row(f.name,it and it.label or "Open socket",mounts[f.k] and #pins(mounts[f.k],a.panels[f.k])==0 and "E to release or seat the fitting." or quick(it) and "Raise hood. E to release each red hinge pin, then E on the hood to lift it." or mounts[f.k] and mountingHint(f.k).." Turn out each "..noun(pins(mounts[f.k],a.panels[f.k]),1)..", then E to lift." or "Paint & body rack  /  E fits or removes this piece. Mark the location here.","Locate")
   end
-  row("Vehicle scale",readScale(a),"Live Barstow node mass. Close the garage after body changes and reweigh at the body rack.")
+  row("Vehicle scale",readScale(a),"Live Barstow node mass. Close the garage after body changes, then press the reweigh button by the scale sign.")
  else
   for i,it in ipairs(items) do
-   local stock=a.owned[it.sku] or a.panels[it.key]==it.id
+   local have=(a.owned[it.sku] or a.panels[it.key]==it.id) and not spent180(a,it)
    local order=pending(a,i)
-   local tip=it.key=="cluster" and "Oil pressure, water, oil temperature, boost, AFR, volts, fuel pressure and transmission temperature." or it.model and "Remove the old part. Carry the replacement from the body rack with E, seat it and tighten the bolts." or "Choose this part and use Paint & body rack. Remove its old counterpart, then E to install."
-   if it.factor then tip=(stock and "" or "Gray gelcoat. ")..(quick(it) and "E on each red ring to lock the hinge pins. " or "Use the stock mounts. ").."Close the workshop and reweigh. Spot paint each panel under Paint." end
+   local another=have and free186(a,i) or order and free186(a,i)
+   local tip=it.key=="cluster" and "Oil pressure, water, oil temperature, boost, AFR, volts, fuel pressure and transmission temperature." or it.model and "Remove the old part. Carry the replacement with E, seat it and tighten the "..(mounts[it.key] and noun(pins(mounts[it.key],it.id),2) or "bolts").."." or "Choose this part and use Paint & body rack. Remove its old counterpart, then E to install."
+   if it.factor then tip=(have and "" or "Gray gelcoat. ")..(quick(it) and "E on each red ring to lock the hinge pins. " or "Use the stock mounts. ").."Close the workshop and reweigh. Spot paint each panel under Paint." end
    if painted(it) and coat(a,it) then tip=paintNames[coat(a,it)].." • "..tip end
-   if it.part:match("^stg120_race") then tip="9.6 kg lightweight race blade. No plate or marker lights. "..tip end
-   row(it.label,stock and location(a,it) or order and "In transit" or "Delivery in 60 min",tip,stock and (it.model and "Locate" or "Select") or order and "Check order" or "Order",not stock and not order and it.price or 0)
+   if it.part:match("^stg120_race") then tip="Light fiberglass bumper for the strip. Two aluminum brackets bolt to the stock mounts. No plate or marker lights. "..tip end
+   row(it.label,have and location(a,it) or order and "In transit" or "Delivery in 60 min",tip,another and "Order" or have and (it.model and "Locate" or "Select") or order and "Check order" or "Order",(another or not have and not order) and it.price or 0)
    local listing=r[#r]
    listing.category500=byKey[it.key].category
+   listing.weight183=weight183.part(it.sku)
    listing.slot501=it.key=='roof_accessory' and it.part~='cargo_load_roofbars' and 'beacon501' or it.key
+   if it.part:match("^stg120_race") then listing.shot185="race_"..it.key:sub(-1) end
+   if it.key=="cluster" then listing.shot185="cluster" end
    local name=it.preview500 or it.part
    if showroom and showroom.supports(name) then listing.preview440=name end
    if mounts[it.key] then
     local sell,used,grade=market(d,i)
-    listing.offer500=i;listing.sell500=sell;listing.used500=used
+    local spare=1000+i
+    if not sell and a.owned[items[spare].sku] then sell=market(d,spare) else spare=i end
+    listing.offer500=spare;listing.sell500=sell;listing.used500=used
+    if sell then
+     if a.scrap170 and a.scrap170[it.sku] then listing.spec="On the scrap pile" end
+     listing.tip=bent(a,it) and "Sell it as it is, or have Shane’s Frames look at it first." or "Sell this loose part or toss it on the scrap pile."
+    end
     local condition=a.used500 and a.used500[it.sku] or order and order.used500
-    if bent(a,it) then listing.spec=listing.spec.." • damaged"
-    elseif condition then listing.spec=listing.spec.." • used "..condition.."%" end
-    if #mounts[it.key].bolts==0 then listing.tip="Carry from the body rack. E to release or seat the fitting." end
+    if condition and not bent(a,it) then listing.spec=listing.spec.." • used "..condition.."%" end
+    if #pins(mounts[it.key],it.id)==0 then listing.tip="Carry it over. E to release or seat the fitting." end
     if grade then listing.tip="Used • "..grade.."% condition. "..(painted(it) and "Donor paint. " or "")..listing.tip end
     if a.pack350 and a.pack350[it.sku] then listing.tip="Attached pieces travel with this part. Separate them on the car before selling." end
    end
   end
-  row("Trunk battery kit",a.rear160 and "In trunk" or a.owned.cell160 and "Owned" or "Prewired tray","Lift the battery out. Collect the tray and press E above the plate to open the trunk. E on the right rails installs the tray. Seat the battery and connect red, then black.",a.owned.cell160 and "Instructions" or "Order",a.owned.cell160 and 0 or 195)
-  r[#r].slot501="cell160"
+  -- With deliveries the electrical shelf lists the one kit there is.
+  if not (shadetree_delivery170 and d.bay1000) then
+  row("Trunk battery kit",a.rear160 and "In trunk" or a.owned.cell160 and "Owned" or "Prewired tray","Lift the battery out. Collect the tray and press E above the plate to open the trunk. E on the right rails installs the tray. Bolt it down, then the battery and its hold-down.",a.owned.cell160 and "Instructions" or "Order",a.owned.cell160 and 0 or 195)
+  r[#r].slot501="cell160";r[#r].shot185="trayBase160"
+  end
  end
  return r
 end
@@ -811,13 +1009,19 @@ function M.buy(d,i,page)
    if a.panels[k]>0 then a.choice[k]=a.panels[k]
    else a.rack500=k..a.choice[k] end
   end
-  a.locate=k;a.mode=1;return true,"Marked on the body rack"
+  a.locate=k;a.mode=1;return true,"Marked by the roll-up door"
  end
  if page==3 then
   if i==1 then return shadetree_clock600.buy(d,5) end
   local record=M.rows(d,page)[i]
   if not record then return false,"Choose a delivery" end
   local name=record.name
+  local fetch
+  for _,v in ipairs(stock) do if v.label==name and a.owned[v.sku] and a.panels[v.key]~=v.id then fetch=v;break end end
+  if fetch then
+   a.choice[fetch.key]=fetch.id;a.mode=1;a.locate=fetch.key;a.rack500=fetch.sku
+   return true,fetch.label.." • "..location(a,fetch)
+  end
   for j,v in ipairs(items) do if v.label==name then i=j;break end end
  end
  if (page==1 or not page) and i==#items+1 then
@@ -830,14 +1034,26 @@ function M.buy(d,i,page)
  local it=items[i]
  if not it then return false,"Select part" end
  if a.panels[it.key]==it.id then a.owned[it.sku]=true end
+ local another=(a.owned[it.sku] and not spent180(a,it) or bundled(a,it.key,it.id) or pending(a,i)) and free186(a,i)
+ if another then
+  if not cost(d,it.price) then return false,"Insufficient funds" end
+  shadetree_clock600.skip(d,0)
+  table.insert(a.orders,{i=another,at=now(d)+60})
+  return true,"Ordered • Clock can skip the wait"
+ end
  local package=bundled(a,it.key,it.id)
  if package then
   a.choice[package.key]=package.id;a.locate=package.key;a.mode=1
   return true,"Attached to "..package.label.." • "..location(a,package)
  end
  if pending(a,i) then return false,"Check Receiving" end
- if not a.owned[it.sku] then
+ local spent=spent180(a,it)
+ if spent or not a.owned[it.sku] then
   if not cost(d,it.price) then return false,"Insufficient funds" end
+  if spent then
+   a.owned[it.sku]=nil;a.takeoffs500[it.sku]=nil
+   if a.shapes350 then a.shapes350[it.sku]=nil end
+  end
   shadetree_clock600.skip(d,0)
   table.insert(a.orders,{i=i,at=now(d)+60})
   return true,"Ordered • Clock can skip the wait"
@@ -869,6 +1085,11 @@ end
 local function savedDent(a,k)
  return a.impact410 and a.panels[k]>0 and a.impact410[k]==a.panels[k] and a.shapes350 and a.shapes350[k..a.panels[k]]
 end
+-- The car itself comes back bent wherever its damage is on record. The stored
+-- copy is only for a dent the car knows nothing about.
+local function standin(a,k)
+ return not (a.damage420 and a.damage420[k]) and savedDent(a,k)
+end
 local function mask(S,v,a)
  restore(S,v)
  local cfg=core_vehicle_manager.getVehicleData(S.id).config
@@ -887,9 +1108,9 @@ local function mask(S,v,a)
   local t=find(cfg.partsTree,f.id)
   local part=f.parts[a.panels[f.k]]
   local seat=part and part.seat and find(t,"race_"..f.k)
-  if not part or part.seat and (not seat or seat.chosenPartName~=part.seat) or savedDent(a,f.k) or S.sag350 and S.sag350[f.k] or mounts[f.k] and t and t.chosenPartName~=f.parts[a.panels[f.k]].part then hide(t) end
+  if not part or part.seat and (not seat or seat.chosenPartName~=part.seat) or standin(a,f.k) or S.sag350 and S.sag350[f.k] or mounts[f.k] and t and t.chosenPartName~=f.parts[a.panels[f.k]].part then hide(t) end
  end
- if body.fit(a.panels,"lettering",a.panels.lettering) then hide(find(cfg.partsTree,"barstow_lettering")) end
+ if fitBody(a.panels,"lettering",a.panels.lettering) then hide(find(cfg.partsTree,"barstow_lettering")) end
  M.refresh160(v,S.data)
  S.coachChanged=false
 end
@@ -985,7 +1206,7 @@ function M.onUpdate(dt,sim)
      S.job=shadetree_service600.current(S.data)
      if shadetree_workshop.save800 and not shadetree_workshop.save800() then msg="Running. Reopen the work order to save." end
     end
-    S.notice,S.noticeTime=msg,4
+    S.notice170=msg
    end
    a.rpm=nil
   end
@@ -999,7 +1220,7 @@ function M.onUpdate(dt,sim)
  if a.age>=(a.diagnose and a.passed and 32 or 5) or a.wall>=(a.diagnose and 65 or 12) then
   if not a.passed then
    S.bayRetry30=a.ticket
-   S.notice,S.noticeTime="No running RPM after starter release. Check the car and press E to retry.",7
+   S.notice170="It cranked but did not catch"
   end
   endCrank(car)
  end
@@ -1026,8 +1247,17 @@ function M.restore()
  end
  parked=nil
 end
+-- Two cars of the player's to look after. The one left behind keeps its
+-- open panels and bare hubs until it is bound again.
+local left184={}
+function M.hold184(id)
+ if parked and parked.id~=id then left184[parked.id]=parked;parked=nil end
+ if not parked then parked=left184[id] end
+ left184[id]=nil
+end
 function M.reset(id)
  sprayed160[id]=nil
+ left184[id]=nil
  if scale.id==id then scale={} end
  if parked and parked.id==id then parked=nil end
 end
@@ -1097,6 +1327,33 @@ end
 function M.parkingPoint(loft,k)
  if loft then return vec3(k=="bayCar" and 2.50 or -3.22,19.2,0) end
  return vec3(k=="bayCar" and 14.95 or 19.02,-.3,0)
+end
+-- A customer's whole car. Everything its record says is on it, hood included.
+function M.visit184(car,p,q)
+ local pc=jsonReadFile("vehicles/barstow/353m.pc") or {}
+ pc.parts=pc.parts or {}
+ local body=car.vehicle600
+ upgrade(body)
+ for _,field in ipairs(fields) do
+  local id=body.panels[field.k]
+  if field.k~="cluster" then pc.parts[field.id]=id>0 and field.parts[id].part or "" end
+ end
+ if panelBits(body)>0 then pc.vars=pc.vars or {};pc.vars[flag]=panelBits(body) end
+ if body.panels.interior==0 then pc.parts.barstow_interior="barstow_interior" end
+ if body.panels.trunk==0 or body.panels.grille==0 then pc.parts.barstow_lettering="" end
+ -- The same engine package as the player's own car, so the workshop can open it.
+ pc.parts.barstow_mod="stg400_installed"
+ local options={config=pc,pos=p,rot=q,autoEnterVehicle=false}
+ local paint=body.factory and body.factory[1]
+ if paint then
+  pc.paints={paint,body.factory[2] or paint,paint}
+  options.paint,options.paint2,options.paint3=pc.paints[1],pc.paints[2],pc.paints[3]
+ end
+ local obj=core_vehicles.spawnNewVehicle("barstow",options)
+ if not obj then return end
+ M.refresh160(obj,{vehicle600=body})
+ obj:queueLuaCommand("input.event('parkingbrake',1,1);electrics.setIgnitionLevel(0)")
+ return obj
 end
 local function park(S,k,body)
  local present=S[k] and scenetree.findObjectById(S[k])
@@ -1189,7 +1446,7 @@ end
 local function stage(a,delta)
  local list={}
  local n=1
- for _,it in ipairs(items) do
+ for _,it in ipairs(stock) do
   local g=mounts[it.key]
   if g and g.common and stored(a,it) then
    list[#list+1]=it
@@ -1240,7 +1497,7 @@ local function room100(S,a,sku,body,reach)
   if k~=sku and skus[k] then others[k]=body100(a,skus[k],v[1],v[2],v[3],v[4],a.lay100 and a.lay100[k]) end
  end
  local bay=S.data.bay1000
- for key,v in pairs(bay and bay.items or {}) do if not v.haul390 and S.grip10~=key then others["bay_"..key]=v end end
+ for key,v in pairs(bay and bay.items or {}) do if not (v.haul390 or v.trunk170 or v.road170) and S.grip10~=key then others["bay_"..key]=v end end
  local surfaces=shadetree_bay1000 and shadetree_bay1000.supports340(S)
  local ok,_,px,py=shadetree_loose1000.probe(others,surfaces,body,body.x,body.y,0,body.yaw,{stack=false})
  if ok and (px-body.x)^2+(py-body.y)^2<=(reach or 1)^2 then return px,py end
@@ -1324,6 +1581,74 @@ local function spot100(S,a,it,x,y,z,yaw)
   if px then return px,py,yaw,r or nil,body end
  end
 end
+-- Spare panels lean on the bare wall inside the roll-up door, tallest at the
+-- back, each on the one behind it. Seats and bumpers stand along the same wall.
+local WALL184=7.0
+local stacks184={{-10.95,"hood","trunk","door_L","door_R"},{-9.0,"fender_L","fender_R"}}
+local spots184={seat_FL={6.6,-7.5},seat_FR={6.6,-6.85},seats_R={6.62,-5.75},bumper_F={6.83,-3.7},bumper_R={6.52,-3.7}}
+local function against184(face,lean)
+ local out=vec3(-1,0,0)
+ for turn=0,6,2 do
+  local q=frame100(turn)
+  local side=q*vec3(1,0,0)
+  if math.abs(side.x)>.99 then
+   local rest=lay100.angle(face,lean,q,face.flat and out or vec3(0,0,1))
+   local r=lay100.spin("y",rest)*q
+   local top=r*vec3(face.flat and (side:dot(out)>0 and 1 or -1) or 0,0,face.flat and 0 or 1)
+   local painted=r*vec3(face.out[1],face.out[2],face.out[3])
+   if painted:dot(out)>.5 and (face.flat or top:dot(out)<0) then return turn,rest end
+  end
+ end
+end
+local function spare184(a,staged)
+ local out={}
+ for _,row in ipairs(stacks184) do
+  local list={}
+  for i=2,#row do
+   local it=shelf(a,row[i])
+   local w,l,h=nil,nil,nil
+   if it then w,l,h=box100(a,it) end
+   if w then
+    local face=face100(a,it)
+    local tall,thick=h,w
+    if face and face.flat then tall,thick=w,h end
+    list[#list+1]={it=it,face=face,tall=tall,thick=thick}
+   end
+  end
+  table.sort(list,function(b,c)
+   if (b.face~=nil)~=(c.face~=nil) then return b.face~=nil end
+   if b.tall~=c.tall then return b.tall>c.tall end
+   return b.it.sku<c.it.sku
+  end)
+  local tilt=.2
+  local s,c=math.sin(tilt),math.cos(tilt)
+  local foot
+  for _,p in ipairs(list) do
+   local turn,rest
+   if p.face then turn,rest=against184(p.face,p.face.flat and math.pi*.5-tilt or tilt) end
+   if turn then
+    foot=foot or p.tall*s+.015
+    out[p.it.sku]={WALL184-foot+p.tall*s*.5-p.thick*c*.5,row[1],0,turn,rest=rest}
+    foot=foot+p.thick/c+.02
+   else
+    -- Too deep to lean, like a fender with its inner panel. It stands.
+    foot=(foot or .02)+.02
+    out[p.it.sku]={WALL184-foot-p.thick*.5,row[1],0,0}
+    foot=foot+p.thick
+   end
+  end
+ end
+ local turn=(frame100(2)*vec3(0,1,0)).x<0 and 2 or 6
+ for k,p in pairs(spots184) do
+  local it=mounts[k] and shelf(a,k)
+  if it then out[it.sku]={p[1],p[2],0,turn} end
+ end
+ if staged then
+  local w,l=box100(a,staged)
+  out[staged.sku]={math.min(6.7,WALL184-.06-math.max(w or .4,l or .4)*.5),-12.4,0,0,rest=flat100(a,staged,0) or nil}
+ end
+ return out
+end
 local function trestle(S,spawn,move,t)
  if shadetree_scale160 then shadetree_scale160.floor(S,spawn,move) end
  local a=S.data and S.data.vehicle600
@@ -1332,9 +1657,9 @@ local function trestle(S,spawn,move,t)
   if S.loft130 then x=x-1.93;y=y+.87 end
   return at(x,y,z)
  end
- if not S.objects.rack600 then spawn("rack600");move("rack600",rackAt(-2.99,-5.79,0),S.rot) end
- if not S.objects.coach120scale then spawn("coach120scale");move("coach120scale",rackAt(-2.17,-5.87,0),S.rot) end
- if shadetree_scale160 then readout160(S,a,rackAt(-2.17,-5.87,0),spawn,move) end
+ if not S.loft130 and not S.objects.rack600 then spawn("rack600");move("rack600",rackAt(-2.99,-5.79,0),S.rot) end
+ if not S.loft130 and not S.objects.coach120scale then spawn("coach120scale");move("coach120scale",rackAt(-2.17,-5.87,0),S.rot) end
+ if shadetree_scale160 and not S.loft130 then readout160(S,a,rackAt(-2.17,-5.87,0),spawn,move) end
  if not a or not a.panels then return end
  upgrade(a)
  local work=t and (S.coach or walkup(S)) and (a.mode or 1)==1
@@ -1342,16 +1667,20 @@ local function trestle(S,spawn,move,t)
  settle100(S,a)
  S.boxes100=t and {} or S.boxes100
  if work then
-  if held then t.store120=rackAt(-2.99,-5.79,.73)
-  else t.scale120=rackAt(-2.17,-5.94,1.11) end
+  if held then t.store120=S.loft130 and at(6.55,-10.2,.75) or rackAt(-2.99,-5.79,.73)
+  else t.scale120=S.loft130 and shadetree_scale160 and shadetree_scale160.button184(S) or rackAt(-2.17,-5.94,1.11) end
  end
  local staged=stage(a)
+ local spares=S.loft130 and spare184(a,staged) or {}
  local attached={}
  for k,g in pairs(mounts) do
   local display=g.common and staged or shelf(a,k)
   for _,it in ipairs(byKey[k].parts) do
    local key="loose120_"..it.sku
    local floor=a.loose120 and a.loose120[it.sku]
+   local slot=floor and key or "rack6_"..k
+   local spare=not floor and display==it and spares[it.sku]
+   floor=floor or spare
    local pos,q,tip
    if held==it.sku then
     -- Keep the centre of the pick ray free, with long panels edge-on.
@@ -1366,8 +1695,8 @@ local function trestle(S,spawn,move,t)
     local fall=falling350[floor]
     pos=at(floor[1],floor[2],floor[3]+(fall and fall[1].z or 0))
     q=quatFromEuler(0,0,floor[4]*math.pi/4)*S.rot
-    if work and not held and not fall then t[key]=pos+vec3(0,0,g.mid) end
-    local rest,face=a.lay100 and a.lay100[it.sku],lay100.faces[k]
+    if work and not held and not fall then t[slot]=pos+vec3(0,0,g.mid) end
+    local rest,face=spare and spare.rest or a.lay100 and a.lay100[it.sku],lay100.faces[k]
     local w,l,h,mid,ref=box100(a,it)
     if w then
      local moving=fall or lay100.tipping(floor)
@@ -1378,7 +1707,7 @@ local function trestle(S,spawn,move,t)
       tip.q=lay100.spin(face.axis,now)*q
       tip.on=true
      end
-     if work and not held and not moving then S.boxes100[key]=tip;if tip.on then t[key]=tip.c end end
+     if work and not held and not moving then S.boxes100[slot]=tip;if tip.on then t[slot]=tip.c end end
      if tip.on then q=tip.q;pos=tip.c-q*mid else tip=nil end
     end
    elseif display==it then
@@ -1401,11 +1730,11 @@ local function trestle(S,spawn,move,t)
     if S.id and t and shape then
      local ref=floor and not (held==it.sku) and shape.base or shape.center
      local target=held==it.sku and pos+vec3(0,0,g.mid) or floor and pos or rackAt(unpack(g.rack))
-     local pick=not held and (floor and key or "rack6_"..k)
+     local pick=not held and slot
      if tip then target,ref=tip.c,tip.ref and {tip.ref.x,tip.ref.y,tip.ref.z} or shape.center end
      assemblyOrigin=target-q*vec3(unpack(ref))
      shown=display350(S,a,it,shape,assemblyOrigin,q,pick)
-     if work and floor and not tip and not held and not falling350[floor] then t[key]=target+vec3(0,0,shape.center[3]-shape.base[3]) end
+     if work and floor and not tip and not held and not falling350[floor] then t[slot]=target+vec3(0,0,shape.center[3]-shape.base[3]) end
     end
     if not shown then
      local original=showroom and it.shape500
@@ -1414,7 +1743,7 @@ local function trestle(S,spawn,move,t)
       elseif tip then pos=tip.c-q*tip.mid
       elseif floor then
        pos=pos+vec3(0,0,it.bounds[6]/2)
-       if work and not held and not falling350[floor] then t[key]=pos end
+       if work and not held and not falling350[floor] then t[slot]=pos end
       else
        pos=rackAt(unpack(g.rack))
        if g.common then pos=pos+vec3(0,0,it.bounds[6]/2-g.rack[3]+.025)
@@ -1583,6 +1912,11 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
  end
  local hoodOpen=a.panels.hood==0 or not S.nodes120.h1ll or not S.nodes120.h6ll or
   swung("h6ll","h1ll",vec3(0,0,1))
+ -- Seat feet are on the floor in this same live body frame. The static
+ -- room ray cannot see the firewall, roof, door glass or moving doors.
+ local trunkOpen=true
+ local cabin={origin=start,q=bodyRot}
+ S.cabin140=cabin
  S.pose350={}
  S.cages350=S.cages350 or {}
  local sag,parents={},{}
@@ -1591,8 +1925,8 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
   if g then
   local current=field.parts[a.panels[k]]
   local slot=S.slots120[k]
-  if current and body.fit(a.panels,k,current.id) then current=nil end
-  local native=current and slot and slot.chosenPartName==current.part and not savedDent(a,k)
+  if current and fitBody(a.panels,k,current.id) then current=nil end
+  local native=current and slot and slot.chosenPartName==current.part and not standin(a,k)
   if native and current.seat then
    local seat=find(slot,"race_"..k)
    native=seat and seat.chosenPartName==current.seat
@@ -1634,7 +1968,12 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
    local orientation=slant and slant.q or pose
    local root=origin or start
    if slant or native and c[4] and S.nodes120[c[4]] then
-    root=(slant and slant.pos or point(c,true))-orientation*vec3(c[1],c[2],c[3])
+    -- From where that node sits on a straight car, not from the part's middle.
+    -- The bumper nodes are 93 and 43 mm lower, lamps and plate hung too low.
+    local n=data.vdata.nodes[S.nodes120[c[4]]]
+    local rest=n and n.pos and n.pos.x and vec3(-n.pos.x,-n.pos.y,n.pos.z)
+    if not rest or (rest-vec3(c[1],c[2],c[3])):length()>.2 then rest=vec3(c[1],c[2],c[3]) end
+    root=(slant and slant.pos or point(c,true))-orientation*rest
    end
    parents[k]={pose=orientation,origin=root,standin=not native or slant,
     shape=slant and S.cages350[current.sku] or a.shapes350 and a.shapes350[current.sku]}
@@ -1645,7 +1984,7 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
     local p=origin and origin+pose*vec3(g.center[1],g.center[2],g.center[3]) or point(g.center)
     local q=pose
     if k=="bumper_R" then q=quatFromEuler(0,0,math.pi)*q end
-    local offset=({hood={0,0,.083},trunk={0,-.14,.31},bumper_F={0,.06,.093},bumper_R={0,.06,.091},
+    local offset=({hood={0,0,.083},trunk={0,-.14,.31},bumper_F={0,.008,.094},bumper_R={0,.024,.078},
       seat_FL={0,-.19,.47},seat_FR={0,-.19,.47},seats_R={0,-.18,.41},fender_L={-.034,.086,.428},fender_R={.034,.086,.428}})[k]
     if it.factor and k:match("^fender_") then offset[3]=.441 end
     if it.factor and k=="trunk" then offset[3]=.300 end
@@ -1666,10 +2005,21 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
     end
    elseif S.objects[id] then move(id,hidden,S.rot) end
   end
+  if k:match("^door_") then
+   local side=k:sub(-1)
+   local node=side:lower()
+   cabin[side]=not current or origin~=nil or native and S.nodes120["d6"..node] and S.nodes120["d4"..node]
+      and swung("d6"..node,"d4"..node,vec3(1,0,0))
+  end
   local access=work and current and not held
+  if k=="trunk" and native and S.nodes120.t1ll and S.nodes120.t2ll and S.nodes120.t1rr then
+   trunkOpen=math.abs((pose*vec3(0,1,0)):dot(bodyRot*vec3(0,0,1)))>.19
+  end
   local underside=g.underside or k=="hood" or k=="trunk" or k:match("^bumper_")
   if access then
-   if k:match("^fender_") or k=="grille" or k=="subframe_brace_F" or k=="hood" and native then access=hoodOpen
+   if k:match("^fender_") or k:match("^brace_") or k:match("^innerfender_") or k=="grille" or k=="subframe_brace_F" or k=="hood" and native then access=hoodOpen
+   elseif k=="spoiler" then access=trunkOpen
+   elseif k:match("^doorpanel_") then access=(cabin[k:sub(-1)] or not S.nodes120["d6"..k:sub(-1):lower()]) and true or false
    elseif k=="trunk" and native and S.nodes120.t1ll and S.nodes120.t2ll and S.nodes120.t1rr then
     access=math.abs((pose*vec3(0,1,0)):dot(bodyRot*vec3(0,0,1)))>.19
    elseif native and k:match("^door_") then
@@ -1677,7 +2027,18 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
     access=swung("d6"..side,"d4"..side,vec3(1,0,0))
    end
   end
-  for i,b in ipairs(g.bolts) do
+  local list=pins(g,a.panels[k])
+  if g.sets then
+   -- A variant with fewer fixings leaves none of the old ones hanging in the air.
+   for i=1,8 do
+    local id="pin120_"..k..i
+    if not list[i] and specs[id] then
+     if S.objects[id] then move(id,hidden,S.rot) end
+     if S.objects["mount291_"..id] then move("mount291_"..id,hidden,S.rot) end
+    end
+   end
+  end
+  for i,b in ipairs(list) do
    local model="retainer160_"..b.id
    if S.objects[model] and (not access or not quick(current)) then move(model,hidden,S.rot) end
    local plate="mount291_"..b.id
@@ -1685,6 +2046,10 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
     local n=level(a,g,i)
     local axis=pose*vec3(b[5] or 0,0,underside and -1 or b[5] and 0 or 1)
     local mount=quatFromEuler(underside and math.pi or 0,-(b[5] or 0)*math.pi/2,0)*pose
+    if b.n then
+     axis=pose*vec3(b.n[1],b.n[2],b.n[3])
+     mount=quatFromDir(pose*vec3(b.u[1],b.u[2],b.u[3]),axis)
+    end
     local q=quatFromEuler(0,0,n*1.75)*mount
     local anchor=origin and origin+pose*vec3(b[1],b[2],b[3]) or point(b,native,pose)
     if slant and n==0 then
@@ -1693,7 +2058,12 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
      mount=mount*slant.twist
      q=quatFromEuler(0,0,n*1.75)*mount
     end
-    if underside or b[5] then
+    if b.foot then
+     if not S.objects[plate] then spawn(plate,b.foot) end
+     move(plate,anchor,mount)
+    elseif b.n then
+     if S.objects[plate] then move(plate,hidden,S.rot) end
+    elseif underside or b[5] then
      if not S.objects[plate] then spawn(plate,k=="hood" and "hoodLeaf291" or "panelLeaf291") end
      move(plate,anchor,mount)
     end
@@ -1711,7 +2081,7 @@ local function panels(S,v,a,t,start,spawn,move,bodyRot)
     else
      local p=anchor+axis*((3-n)*.007)
      t[b.id]=p+axis*.009
-     if not S.objects[b.id] then spawn(b.id,"coach120fastener") end
+     if not S.objects[b.id] then spawn(b.id,b.m or "coach120fastener") end
      move(b.id,p,q)
     end
    else
@@ -1748,12 +2118,12 @@ function M.position(S,v,spawn,move)
  if walkup(S) and not (a and a.panels) then a=M.ensure(d) end
  local function at(x,y,z) return S.centre+S.rot*vec3(x,y,z) end
  local t={};S.coachTargets=t
- M.static(S,spawn,move,t)
+ if not S.road170 then M.static(S,spawn,move,t) end
  if a and a.panels then
   upgrade(a)
-  if S.coachChanged or scale.owner~=a or scale.id~=S.id then requestScale(S,v,a) end
+  if not S.road170 and (S.coachChanged or scale.owner~=a or scale.id~=S.id) then requestScale(S,v,a) end
   if S.coachChanged or not S.coachMask then mask(S,v,a) end
-  if due(a,d)>0 then
+  if not S.road170 and due(a,d)>0 then
    local pallet=S.loft130 and shadetree_delivery170 and shadetree_delivery170.origin
    -- The body carton is centered about its pivot, unlike the bottom-origin loose boxes.
    t.parcel=pallet and at(pallet.x-1.12,pallet.y,pallet.z+.177) or at(S.loft130 and 4.31 or 2.76,-3.32,S.loft130 and 1.14 or 1.06)
@@ -1776,6 +2146,7 @@ function M.position(S,v,spawn,move)
    end
   end
  end
+ if S.road170 then S.job=nil;S.bayMount090=nil;return end
  if not S.bayScan or S.bayData~=d or S.bayScan<=0 then
   S.bayScan=24;S.bayData=d
   S.job=shadetree_service600.current(d)
@@ -1889,10 +2260,30 @@ local function reach119(t,k,e)
  return (e-t[k]):dot(out:normalized())>-.25
 end
 M.reach119=reach119
-local function target(S,e,f)
+local dash186={interior=true,steer=true,shiftlight=true,cluster=true}
+local function cabinReach(S,key,e,p)
+ local id=specs[key] and specs[key].key or key
+ -- Screws in the dash are for someone in the car or leaning in at an open door.
+ if not id:match("^seat") and not (specs[key] and dash186[id]) then return true end
+ local c=S.cabin140
+ if not c or (p-e):length()>2 then return false end
+ local x,y,z=c.q*vec3(1,0,0),c.q*vec3(0,1,0),c.q*vec3(0,0,1)
+ local a,b=e-c.origin,p-c.origin
+ local side=a:dot(x)<0 and -1 or 1
+ local outside=side*a:dot(x)
+ if outside<=.86 then
+  -- Leaning through a door can put the camera inside the cabin.
+  return a:dot(y)<.455 and a:dot(y)>-1.45 and a:dot(z)>.27 and a:dot(z)<1.34
+ end
+ if not c[side<0 and "L" or "R"] then return false end
+ local through=a+(b-a)*((outside-.86)/(outside-side*b:dot(x)))
+ local fore,height=through:dot(y),through:dot(z)
+ return fore>-.86 and fore<.45 and height>.27 and height<1.33
+end
+local function find186(S,e,f)
  local t=S.coachTargets or {}
  S.bayLug080=nil
- S.hitRunning090=nil
+ S.hitRunning090,S.tireHit141=nil,nil
  -- The opposite wheel can be directly behind the V8 from a fender lean.
  -- Only give first refusal to an actual engine contact in this close view.
  if S.lean105 and S.bayMount090 and S.bayEngineTargets090 and (e-S.bayMount090):length()<1.5 then
@@ -1912,16 +2303,26 @@ local function target(S,e,f)
  if S.bayEngineTargets090 then
   local engine=M.engine090.target(S,e,f)
   if engine then return engine end
-  -- Exclude the diagnostic points from the large panel and wheel radii.
-  local rest={}
-  for k,p in pairs(t) do if not S.bayEngineTargets090[k] and reach119(t,k,e) then rest[k]=p end end
-  t=rest
  end
+ -- Filter before either radius is scored, for walk-up, HUD and wrench.
+ local rest={}
+ for k,p in pairs(t) do
+  local side=k:match("^brake([FR][LR])$")
+  local open=side and S.job and S.job.running090 and S.job.running090[side]
+  if not (open and open.wheelOff) and (not S.bayEngineTargets090 or not S.bayEngineTargets090[k] and reach119(t,k,e)) and cabinReach(S,k,e,p) then rest[k]=p end
+ end
+ t=rest
  local hit=shadetree_service.aim(S,e,f,t,.065)
  local parent=hit and (byKey[hit] or trim[hit])
  parent=parent and parent.parent
  local a=S.data.vehicle600
- if parent and mounts[parent] and #mounts[parent].bolts>0 and t[parent] and a.panels[parent]>0 and missing(a,mounts[parent],0)==0 then return parent end
+ if parent and mounts[parent] and #held186(a,mounts[parent])>0 and t[parent] and a.panels[parent]>0 and missing(a,mounts[parent],0)==0 then return parent end
+ -- A panel that is still held never hides a screw right beside its middle.
+ if hit and mounts[hit] and not (S.coach and S.coach.held) and (a.mode or 1)==1 and a.panels and (a.panels[hit] or 0)>0 and missing(a,mounts[hit],0)>0 then
+  local pinsOnly={}
+  for k,p in pairs(t) do if specs[k] then pinsOnly[k]=p end end
+  hit=shadetree_service.aim(S,e,f,pinsOnly,.065) or hit
+ end
  if hit then return hit end
  if native350 and S.panelActors350 and not (S.coach and S.coach.held) then
   local edge=native350.pick(S,e,f,t)
@@ -1953,6 +2354,16 @@ local function target(S,e,f)
  end
  return best
 end
+local function target(S,e,f)
+ local k=find186(S,e,f)
+ local spec=k and specs[k]
+ if spec and mounts[spec.key] then
+  local a=S.data.vehicle600
+  local b=held186(a,mounts[spec.key])[spec.index]
+  spec.label=name186(a,spec.key).." "..(b and noun({b},1) or "bolt").." "..spec.index
+ end
+ return k
+end
 -- Middle of a mounted panel's pickup area, nil for its bolts and other hardware.
 function M.face117(S,k) return mounts[k] and S.coachTargets and S.coachTargets[k] or nil end
 function M.walkup240(S,e,f)
@@ -1965,16 +2376,11 @@ function M.walkup240(S,e,f)
  if not k then return end
  -- The panel face is for pickup once loose. A latched hood, a fender or
  -- the trunk lid must never steal a bolt, hose, or bottle behind it.
- if k:match("^mirror_") or k:match("^doorpanel_") or k:match("^doorglass_") or k=="spoiler" then return k end
  if specs[k] or k=="scale120" or k=="parcel" or k:match("^rack6_") or k:match("^loose120_") then return k end
  if mounts[k] and a.panels[k]>0 and missing(a,mounts[k],0)==0 then return k end
 end
 function M.fastener120(S)
  local hit=target(S,core_camera.getPosition(),core_camera.getForward())
- if hit and hit:match("^loose120_") then
-  local it=skus[hit:sub(10)]
-  return it and bent(S.data.vehicle600,it) or false
- end
  return specs[hit]~=nil or hit and (points[hit] and S.job and S.job.live30 or S.data.vehicle600.mode==4 or hit:match("^rack6_")~=nil) or false
 end
 local function bounds350(it,x,y,z,yaw)
@@ -1985,10 +2391,63 @@ local function bounds350(it,x,y,z,yaw)
  local b=shadetree_bounds1000 and shadetree_bounds1000[it.model]
  if b then return {x=x,y=y,z=z,yaw=yaw*math.pi/4,w=b.w,l=b.l,h=b.h,material="metal"} end
 end
+-- Panels on the scrap pile lie flat on whatever is under them.
+local function pileBody184(a,it)
+ local v=a.loose120[it.sku]
+ local rest=a.lay100 and a.lay100[it.sku]
+ return v and body100(a,it,v[1],v[2],v[3],v[4],rest)
+end
+function M.pile184(S)
+ local a=S.data.vehicle600
+ local out={}
+ for sku in pairs(a and a.panels and a.loose120 and a.scrap170 or {}) do
+  local it=skus[sku]
+  local box=it and a.loose120[sku] and (not S.coach or S.coach.held~=sku) and pileBody184(a,it)
+  if box and bin170.inside(box) then out[#out+1]={sku=sku,box=box,floor=a.loose120[sku]} end
+ end
+ table.sort(out,function(x,y) return x.sku<y.sku end)
+ return out
+end
+local function pilePlace184(S,a,it)
+ local best
+ for _,yaw in ipairs({0,2}) do
+  local rest=flat100(a,it,yaw)
+  local box=body100(a,it,0,0,0,yaw,rest)
+  if box then
+   local w,l=yaw==2 and box.l or box.w,yaw==2 and box.w or box.l
+   if not best or l>best.l then best={yaw=yaw,rest=rest,w=w,l=l} end
+  end
+ end
+ if not best then return false end
+ local x,y,z=bin170.spot(S,it.sku,best)
+ a.loose120=a.loose120 or {};a.lay100=a.lay100 or {};a.scrap170=a.scrap170 or {}
+ a.loose120[it.sku]={x,y,z,best.yaw}
+ a.lay100[it.sku]=best.rest or nil
+ a.scrap170[it.sku]=true
+ S.surfaces10=nil
+ return true
+end
+-- Panels an older version left beside the indoor bin.
+function M.stagePile184(S)
+ local a=S.data.vehicle600
+ local list={}
+ for sku in pairs(a and a.panels and a.scrap170 or {}) do list[#list+1]=sku end
+ table.sort(list)
+ for _,sku in ipairs(list) do if skus[sku] and a.loose120 and a.loose120[sku] then pilePlace184(S,a,skus[sku]) end end
+end
+function M.stage170(S,a,it)
+ local value,why=value170(S,it)
+ if not value then return false,why end
+ if not pilePlace184(S,a,it) then return false,"Set this part down somewhere else" end
+ S.coach.held,S.coach.yaw=nil,nil
+ a.locate=nil
+ return true,it.label.."   /   On the scrap pile"
+end
 local function put(S,a,e,f,k)
  local held=skus[S.coach.held]
  local id=held.key
  local drop=S.coach.drop350
+ if not drop and bin170.aimBin(S,e,f) then return M.stage170(S,a,held) end
  S.coach.drop350=nil
  local hand
  if drop then
@@ -2001,7 +2460,7 @@ local function put(S,a,e,f,k)
   local parent=byKey[id].parent
   if parent and a.panels[parent]==0 then return false,"Fit "..byKey[parent].name.." first" end
   if id=="hood" and held.id~=3 and shadetree_performance.raised(S.data) then return false,"Use an open blower hood or leave it off" end
-  local why=body.fit(a.panels,id,held.id)
+  local why=fitBody(a.panels,id,held.id)
   if why then return false,why end
   a.panels[id]=held.id
   attachDamage(a,held)
@@ -2010,12 +2469,16 @@ local function put(S,a,e,f,k)
    a.pack350[held.sku]=nil
   end
   a.fasteners120=a.fasteners120 or {}
+  -- The small pieces come back exactly as tight as they left.
+  local kept=a.packed186 and a.packed186[held.sku]
+  for child,set in pairs(kept or {}) do a.fasteners120[child]=set end
+  if kept then a.packed186[held.sku]=nil end
   local row={}
-  for i=1,#mounts[id].bolts do row[i]=0 end
+  for i=1,#held186(a,mounts[id]) do row[i]=0 end
   a.fasteners120[id]=#row>0 and row or nil
   S.coachChanged=true
  elseif k~="store120" then
-  if f.z>-.1 then return false,"Aim down at clear ground, the rack or the mount" end
+  if f.z>-.1 then return false,"Aim down at clear ground, the other spares or the mount" end
   local dist=castRayStatic(e,f,3.8)
   if not dist or dist<.2 or dist>=3.8 then return false,"Move closer to clear ground" end
   local rel=e+f*dist-S.centre
@@ -2059,15 +2522,17 @@ local function put(S,a,e,f,k)
  if k=="store120" and mounts[id].common then a.rack500=held.sku end
  a.locate=nil
  if k==id then
-  if #mounts[id].bolts==0 then return true,held.label.." fitted" end
+  local list=held186(a,mounts[id])
+  if #list==0 then return true,held.label.." fitted" end
   if quick(held) then return true,"Hood seated • E to lock the four red hinge pins" end
-  return true,held.label.." seated • Tighten "..#mounts[id].bolts.." bolts"
+  return true,held.label.." in place • Tighten "..#list.." "..noun(list,#list)
  end
  return true,(k=="store120" and "Stored " or drop and "Dropped " or "Set down ")..held.label
 end
 local function lift(S,a,it)
  -- Keep a real resting location while carried. Closing the session or
  -- changing vehicles always leaves the same single item there.
+ if a.scrap170 and a.scrap170[it.sku] then a.scrap170[it.sku]=nil;S.surfaces10=nil;S.dirtyBench1000=true end
  S.coach.held=it.sku
  S.coach.yaw=a.loose120 and a.loose120[it.sku] and a.loose120[it.sku][4] or 0
  a.choice[it.key]=it.id
@@ -2103,7 +2568,7 @@ local function bayPrompt(job,k,S)
   return title,"K   Step "..(r.step+1).." of "..r.steps.."   /   "..r.next
  end
  for _,v in ipairs(job.faults) do if v.id==k and v.done then
-  return title,job.ready and "Repaired   /   Laptop > Service bay > Hand back" or "Repaired   /   K   Review test result"
+  return title,job.ready and "Repaired   /   Laptop > Work > Hand back" or "Repaired   /   K   Review test result"
  end end
  for _,id in ipairs(job.checked) do if id==k then return title,"No fault found   /   K   Check again" end end
  return title,"K   Inspect   /   "..job.fault
@@ -2133,7 +2598,7 @@ function M.act(S,e,f,delta)
   if quick(byKey[spec.key].parts[a.panels[spec.key]]) then
    if delta~=0 then return false,"E   Toggle hinge pin" end
    local row={}
-   for i=1,#g.bolts do row[i]=level(a,g,i) end
+   for i=1,#held186(a,g) do row[i]=level(a,g,i) end
    row[spec.index]=row[spec.index]==3 and 0 or 3
    a.fasteners120=a.fasteners120 or {};a.fasteners120[spec.key]=row
    return true,(row[spec.index]==3 and "Pin locked" or "Pin pulled").." • "..missing(a,g,0).." of 4 locked"
@@ -2146,33 +2611,23 @@ function M.act(S,e,f,delta)
    local ok,msg,step=shadetree_tools1000.check(d,"coach",k,delta,n,S.inspect105)
    if not ok then return false,msg end
    local row={}
-   for i=1,#g.bolts do row[i]=level(a,g,i) end
+   for i=1,#held186(a,g) do row[i]=level(a,g,i) end
    row[spec.index]=n+step
    a.fasteners120=a.fasteners120 or {}
    a.fasteners120[spec.key]=row
    S.stroke106={age=0,delta=delta>0 and 1 or -1}
    local remain=missing(a,g,0)
    if delta<0 and n>0 and row[spec.index]==0 then
-    local name=byKey[spec.key].name
+    local name=name186(a,spec.key)
     if remain==0 then return true,name.." free • E on panel to lift" end
     if spec.key:match("^door_") then return true,name.." resting on "..(spec.index==1 and "upper" or "lower").." hinge" end
-    return true,name.." • "..remain.." of "..#row.." bolts holding"
+    return true,name.." • "..remain.." of "..#row.." "..noun(held186(a,g),#row).." holding"
    end
    return true,step==0 and msg or nil
   end
  end
  if k:match("^loose120_") then
   local it=skus[k:sub(10)]
-  if delta>0 and it and bent(a,it) then
-   if a.shapes350 then a.shapes350[it.sku]=nil end
-   if S.cages350 then S.cages350[it.sku]=nil end
-   if a.takeoffs500 and a.takeoffs500[it.sku] then
-    a.takeoffs500[it.sku]=nil
-    S.refinish410=true
-   elseif shadetree_crash410 then shadetree_crash410.done(d,it.key) end
-   S.coachChanged=true
-   return true,it.label.." • straightened. Check the fit before tightening."
-  end
   if delta~=0 then return false,"E   Lift" end
   return lift(S,a,it)
  end
@@ -2207,7 +2662,7 @@ function M.act(S,e,f,delta)
     table.remove(a.orders,i);count=count+1
    end
   end
-  return true,count.." delivered • Panels and seats on the body rack"
+  return true,count.." delivered • Panels and seats are against the wall by the roll-up door"
  end
  if points[k] then
   local job=shadetree_service600.current(d)
@@ -2245,6 +2700,7 @@ function M.act(S,e,f,delta)
     end
    end
    S.notice=msg
+   if shadetree_tools1000.quiet194 then S.notice=shadetree_tools1000.quiet194(msg,d,delta~=0 and S.contact111~=nil) end
    S.noticeTime=ok and 3.5 or 2
    if ok and delta~=0 and job.task then S.stroke106={age=0,delta=delta} end
    return ok,msg
@@ -2259,7 +2715,7 @@ function M.act(S,e,f,delta)
   if ok and msg then
    S.notice=msg
    if S.job and S.job.ready and (r or msg:find(" passed,",1,true)) then
-    S.notice=(msg:match("fitted%. (.-%.) ") or "Repair complete").."   /   Laptop > Service bay > Hand back"
+    S.notice=(msg:match("fitted%. (.-%.) ") or "Repair complete").."   /   Laptop > Work > Hand back"
    elseif r and r.id~="battery" then
     S.notice=r.label.."   /   "..r.next
    elseif not r then
@@ -2308,7 +2764,7 @@ function M.act(S,e,f,delta)
   for i,key in ipairs(accent) do if k==key then
    local w=2^(i-1);local on=a.tint%(w*2)>=w
    a.tint=a.tint+(on and -w or w);a.stripes=false;a.mix=true
-   return true,field.name..(on and " • base" or " • accent")
+   return true,name186(a,field.k)..(on and " • base" or " • accent")
   end end
  end
  if not field then return false,"Aim at a body socket" end
@@ -2316,13 +2772,18 @@ function M.act(S,e,f,delta)
  local g=mounts[k]
 
  if g then
-  if p[k]==0 then return false,"Bring the part from the body rack or ground" end
+  if p[k]==0 then return false,"Bring the part over first" end
   if delta~=0 then return false,"Aim at a bolt to turn it" end
   local n=missing(a,g,0)
-  if n>0 then return false,(k:match("^door_") and "Remove the hinge bolts • " or "")..n.." of "..#g.bolts..(quick(field.parts[p[k]]) and " pins still holding" or " bolts still holding") end
+  if n>0 then return false,(k:match("^door_") and "Remove the hinge bolts • " or "")..n.." of "..#held186(a,g)..(quick(field.parts[p[k]]) and " pins still holding" or " "..noun(held186(a,g),#held186(a,g)).." still holding") end
+  -- The brace runs from the fender to the firewall. The fender takes it along
+  -- once the firewall end is out.
+  local side=k:match("^fender_([LR])$")
+  local brace=side and "brace_F"..side
+  if brace and p[brace]>0 and level(a,mounts[brace],2)>0 then return false,"The brace still bolts it to the firewall" end
   if k=="interior" or k=="towhitch" then
    for _,child in ipairs(fields) do
-    if child.parent==k and p[child.k]>0 then return false,"Remove "..child.name.." first" end
+    if child.parent==k and p[child.k]>0 then return false,"Remove "..name186(a,child.k).." first" end
    end
   end
   local part=field.parts[p[k]]
@@ -2341,7 +2802,7 @@ function M.act(S,e,f,delta)
     end
    end
   end
-  local shape=savedDent(a,k) or S.cages350 and S.cages350[part.sku] or capture350(S,a,part)
+  local shape=standin(a,k) or S.cages350 and S.cages350[part.sku] or capture350(S,a,part) or savedDent(a,k)
   if shape then a.shapes350=a.shapes350 or {};a.shapes350[part.sku]=shape end
   if S.cages350 then S.cages350[part.sku]=nil end
   -- Only children still actually fitted ride along. Preserve their slot
@@ -2351,6 +2812,13 @@ function M.act(S,e,f,delta)
    if child.parent==k and p[child.k]>0 then
     pack[child.k]=p[child.k]
     p[child.k]=0
+    local row=a.fasteners120 and a.fasteners120[child.k]
+    if row then
+     a.packed186=a.packed186 or {}
+     a.packed186[part.sku]=a.packed186[part.sku] or {}
+     a.packed186[part.sku][child.k]=row
+     a.fasteners120[child.k]=nil
+    end
    end
   end
   if next(pack) then a.pack350=a.pack350 or {};a.pack350[part.sku]=pack end
@@ -2369,29 +2837,34 @@ function M.act(S,e,f,delta)
  end
  a.locate=nil;S.coachChanged=true
  if p[k]>0 then
-  for _,child in ipairs(fields) do if child.parent==k and p[child.k]>0 then return false,"Remove "..child.name.." first" end end
+  for _,child in ipairs(fields) do if child.parent==k and p[child.k]>0 then return false,"Remove "..name186(a,child.k).." first" end end
   local part=field.parts[p[k]]
+  -- What broke goes on the shelf broken.
+  detachDamage(a,part)
   p[k]=0;a.owned[part.sku]=true
-  if shadetree_crash410 and shadetree_crash410.damaged(d,k,part.id) then
-   shadetree_crash410.done(d,k)
-   return true,"Damaged "..part.label.." removed • fit the replacement"
-  end
   return true,"Shelved "..part.label
  end
  if field.parent and p[field.parent]==0 then return false,"Install "..byKey[field.parent].name.." first" end
  local package=bundled(a,k)
  if package then return false,"Still attached to "..package.label end
- if k=="hood" and a.choice[k]~=3 and shadetree_performance.raised(d) then return false,"Use the open blower hood or leave off" end
+ if k=="hood" and M.base186(k,a.choice[k])~=3 and shadetree_performance.raised(d) then return false,"Use the open blower hood or leave off" end
  if not a.owned[k..a.choice[k]] then return false,"Order on the laptop" end
  p[k]=a.choice[k]
+ attachDamage(a,field.parts[p[k]])
+ -- Same shape as the one that came off. The car must be built anew or it
+ -- would show the old panel's dents.
+ local twin=field.parts[p[k]].first186 or field.parts[p[k]+field.firsts186]
+ if twin and a.owned[twin.sku] then S.refinish410=true end
  return true,"Fitted "..field.parts[p[k]].label.." • native trim updates on garage close"
 end
 function M.draw(S,dt)
  local e,f=core_camera.getPosition(),core_camera.getForward()
  local k=target(S,e,f)
+ local running=shadetree_service600 and shadetree_service600.running090
+ if S.inspect105 and running and running.inspect142 then running.inspect142(S,e,f) end
  local a=S.data.vehicle600
  local title="COACHWORK   /   353"
- local msg=modes[a.mode or 1].."   /   E   Interact   •   Tab   Tools    •    Rack behind car, left"
+ local msg=modes[a.mode or 1].."   /   E   Interact   •   Tab   Tools"
  if a.mode==4 then msg="Aim at a fitted panel   /   Scroll   Color   •   E   Spray   $35" end
  local held=S.coach and skus[S.coach.held]
  local guide=a.locate
@@ -2401,7 +2874,8 @@ function M.draw(S,dt)
   elseif stored(a,it) then guide="rack6_"..guide end
  end
  for key,p in pairs(S.coachTargets or {}) do
-  if S.hitRunning090 and key==S.hitRunning090.key then p=S.hitRunning090.p end
+  local wheelHit=S.hitRunning090 or S.tireHit141
+  if wheelHit and key==wheelHit.key then p=wheelHit.p end
   if S.bayLug080 and S.job and key==S.job.task then p=S.bayLugs080["nut"..S.bayLug080] or p end
   local r=p-e;local lit=k==key or guide==key or key=="parcel" or held and (key==held.key or key=="store120")
   local visible=lit or S.inspect105
@@ -2417,7 +2891,15 @@ function M.draw(S,dt)
  end
  if held then
   title=held.label
-  msg=k==held.key and "E   Seat on car" or k=="store120" and "E   Store on rack" or "E   Place    /    Scroll   Rotate    /    Alt X   Drop"
+  msg=k==held.key and "E   Fit on car" or k=="store120" and "E   Put with the spares" or "E   Set down    /    Scroll   Turn    /    Alt X   Drop"
+  if bin170.aimBin(S,e,f) then
+   local value,why=value170(S,held)
+   msg=value and "E   Toss on the scrap pile" or why
+   if value and #riders184(a,held)>0 then msg=msg.."   /   What is fitted to it goes too" end
+  end
+ elseif not (k and k:match("^loose120_")) and bin170.aimBin(S,e,f) then
+  title,msg=bin170.hint(S,e,f,shadetree_bay1000 and shadetree_bay1000.pick184)
+  if not title then return end
  elseif specs[k] then
   local spec=specs[k]
   local n=level(a,mounts[spec.key],spec.index)
@@ -2425,23 +2907,22 @@ function M.draw(S,dt)
    title="Quick pin "..spec.index.."   /   "..(n==3 and "Locked" or "Released")
    msg=n==3 and "E   Pull hinge pin" or "E   Lock hinge pin"
   else
-   local state,advice=shadetree_tools1000.feedback111(S,"coach",k,n)
-   S.contact111=state
-   title=shadetree_tools1000.caption240(S,"coach",k,false).."   "..n.."/3"
-   msg=S.inspect105 and shadetree_tools1000.inspect("coach",k) or advice or "Wheel   Turn"
-   if S.inspect105 then msg=msg.."    /    "..n.."/3" end
+   title,msg=shadetree_tools1000.panel194(S,"coach",k,n)
   end
  elseif k and k:match("^rack6_") then
   local id=k:sub(7)
   local it=mounts[id].common and stage(a) or shelf(a,id)
   if not it then return end
   title=it.label
-  msg="E   Lift from rack"..((mounts[id].common or #byKey[id].parts>1) and "    /    Scroll   Choose" or "")
+  msg="E   Pick up"..((mounts[id].common or shelf(a,id,1)~=it) and "    /    Scroll   Choose" or "")
  elseif k and k:match("^loose120_") then
   local it=skus[k:sub(10)]
   title=it.label;msg="E   Lift"
-  if bent(a,it) then msg="Bent   /   Scroll up to straighten   /   E   Lift" end
- elseif k=="scale120" then title="LIVE WEIGHT    /    E   Reweigh";msg=readScale(a)
+  if a.scrap170 and a.scrap170[it.sku] then
+   title=title.."   /   Scrap pile"
+   msg="E   Take it back"
+  end
+ elseif k=="scale120" then title="Scale";msg=scale.owner==a and scale.pending and "Close the garage first so the panel changes count" or "E   Reweigh"..(S.loft130 and shadetree_scale160 and shadetree_scale160.note184() and "   /   "..shadetree_scale160.note184() or "")
  elseif k=="parcel" then msg="E   Unpack all arrived parts"
  elseif k=="bench" then msg=bench[a.prep+1][2]
  elseif points[k] then
@@ -2453,7 +2934,10 @@ function M.draw(S,dt)
    local bolt,advice=shadetree_service600.panel119(S.job,k,S)
    if bolt then title,msg=bolt,advice end
   end
-  if S.bayLugs080 and S.job and k==S.job.task then msg=shadetree_service600.brake080.lugHint(S) or msg end
+  if S.bayLugs080 and S.job and k==S.job.task then
+   local nut,tip=shadetree_service600.brake080.lugHint(S)
+   if nut and tip then title,msg=nut,tip elseif nut then msg=nut end
+  end
   local wheel=({FL=1,FR=2,RL=3,RR=4})[k:sub(-2)]
   local jack=shadetree_chassis and shadetree_chassis.jack350
   if wheel and jack and jack.customerSupported and jack.customerSupported(S,wheel) and not S.contact111 then
@@ -2469,7 +2953,7 @@ function M.draw(S,dt)
 
  elseif byKey[k] then
   local field=byKey[k];local i=a.panels[k]
-  if a.mode==2 then msg="E   Toggle accent   /   "..field.name
+  if a.mode==2 then msg="E   Toggle accent   /   "..name186(a,k)
   elseif a.mode==4 then
    title=field.parts[i].label.."   /   "..(paintNames[coat(a,field.parts[i])] or "Body color")
    msg="E   "..(paintNames[a.brush160 or 4] or "Match body")..(a.brush160==0 and "" or " • "..finishes[sprayFinish(a)]).."   $35   /   Scroll   Color"
@@ -2477,8 +2961,8 @@ function M.draw(S,dt)
    title=i>0 and field.parts[i].label or field.name
    local g=mounts[k]
    local n=missing(a,g,0)
-   msg=i==0 and "Bring the part from the rack or ground" or n==0 and "E   Lift" or n.." of "..#g.bolts.." holding   /   "..(quick(field.parts[i]) and "Raise hood. E on red pins" or mountingHint(k))
-  else msg=i>0 and "E   Remove   /   "..field.parts[i].label or "E   Install   /   "..field.parts[a.choice[k]].label.."   •   Scroll to choose" end
+   msg=i==0 and "Bring the part over first" or n==0 and "E   Lift" or n.." of "..#held186(a,g).." holding   /   "..(quick(field.parts[i]) and "Raise hood. E on red pins" or mountingHint(k))
+  else msg=i>0 and "E   Remove   /   "..field.parts[i].label or "E   Fit   /   "..field.parts[a.choice[k]].label.."   •   Scroll to choose" end
  end
  if not k and not held then return shadetree_workshop.hint() end
  shadetree_workshop.hint(title,msg)

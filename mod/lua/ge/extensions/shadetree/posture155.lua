@@ -7,10 +7,11 @@ local view={kind=nil,blend=0,pos=nil,f=nil}
 local heights={crouch=.95,creeper=.38}
 local function clamp(v,a,b) return math.max(a,math.min(v,b)) end
 local function walking() return gameplay_walk and gameplay_walk.isWalking() end
-local function floor(S,pos) return S.centre and S.centre.z or pos.z-1.65 end
+local function floor(S,pos) return S.road170 and S.road170.floor.z or S.centre and S.centre.z or pos.z-1.65 end
 local function ridingWithPart(S)
  local o=S.grip10 and S.data and S.data.bay1000 and S.data.bay1000.items[S.grip10]
- return S.posture155 and S.posture155.roll and o and (o.drive240 or o.at060)
+ local small=shadetree_bay1000 and shadetree_bay1000.small150
+ return S.posture155 and S.posture155.roll and o and (o.drive240 or o.at060 or small and small(S,S.grip10,o))
 end
 local function blocked(S)
  return not S or S.hand or S.carry or S.computer or S.orbit or S.measure or S.spray or S.truck700 or S.grip10 and not ridingWithPart(S) or S.lifting or (S.transfer and (type(S.transfer)~="table" or S.transfer.stage~="stand")) or S.hoist140
@@ -18,7 +19,10 @@ end
 local function lowOk(S) return S.under and S.under.lift or S.postLift or S.stands or (S.data and S.data.service and S.data.service.stage=="vehicle") end
 local keys={}
 function M.key160(k,v)
- if k then keys[k]=v else keys={} end
+ if k then
+  if v~=0 and Engine and Engine.isProgramFocused and not Engine.isProgramFocused() then return end
+  keys[k]=v
+ else keys={} end
 end
 local function supported(S)
  local u=S.under
@@ -177,9 +181,9 @@ function M.set(S,kind,focus,physical)
  end
  if not heights[kind] and kind~="fender" then return false,"Unknown posture" end
  if not S or not walking() then return false,"Step out of the car first" end
- if blocked(S) then return false,"Put down what you are holding first" end
+ if blocked(S) then return false,"Set down what you are holding first" end
  if S.lean105 then return false,"Release the engine lean first" end
- if kind=="creeper" and not S.under and not lowOk(S) then kind="crouch" end
+ if kind=="creeper" and (S.road170 or not S.under and not lowOk(S)) then kind="crouch" end
  local roll
  if kind=="creeper" and S.under then
   if S.under.hand then return false,"Set down the part first" end
@@ -244,38 +248,90 @@ function M.tick(S,dt,moving)
  local v=walking() and unicycle()
  if not v then watch.t,watch.p=0,nil;return end
  local p=v:getPosition()
- if S and S.centre and p.z<S.centre.z-.3 then return "stuck" end
+ if S and S.centre and p.z<(S.road170 and S.road170.floor or S.centre).z-.3 then return "stuck" end
  if not moving or S and S.posture155 and S.posture155.roll then watch.t,watch.p=0,nil;return end
  if not watch.p or (p-watch.p):length()>.04 then watch.t,watch.p=0,p;return end
  watch.t=watch.t+(dt or 0)
  if watch.t>=1.5 then return "stuck" end
 end
-local function free(p,dir,r)
- for _,h in ipairs({.25,1.1}) do
-  if (castRayStatic(p+z*h,dir,r+.3) or r+.3)<r+.3 then return false end
+local directions={}
+for i=0,7 do directions[i+1]=vec3(math.sin(i*math.pi/4),math.cos(i*math.pi/4),0) end
+local function openRay(p,dir,r)
+ return (castRayStatic(p,dir,r) or r)>=r
+end
+-- Static rays miss the project, truck and customer cars. Snapshot once per
+-- request, never per frame. Test a standing player's volume in each box.
+local function nearbyVehicles(v)
+ local boxes={}
+ if be and be.getObjectCount and be.getObject then
+  for i=0,be:getObjectCount()-1 do
+   local obj=be:getObject(i)
+   if obj and obj:getID()~=v:getID() and obj.getSpawnWorldOOBB then
+    local b=obj:getSpawnWorldOOBB()
+    if b then boxes[#boxes+1]=b end
+   end
+  end
  end
- return true
+ return boxes
+end
+local function landing(S,q,boxes)
+ local h=castRayStatic(q+z*1.1,z*-1,1.48)
+ if not h or h<1 or h>=1.48 then return end
+ q=q+z*(1.15-h)
+ if S and S.loft130 and S.centre and S.rot and shadetree_loft130 then
+  local rel=q-S.centre
+  if shadetree_loft130.blocked(rel:dot(S.rot*vec3(1,0,0)),rel:dot(S.rot*vec3(0,1,0)),S) then return end
+ end
+ if not openRay(q,z,1.8) then return end
+ for _,b in ipairs(boxes) do
+  local delta=q+z*.85-b:getCenter()
+  local half=b:getHalfExtents()
+  local function within(axis,r)
+   return math.abs(delta:dot(axis))<r+.29+.85*math.abs(axis.z)
+  end
+  if within(b:getAxis(0),half.x) and within(b:getAxis(1),half.y) and within(b:getAxis(2),half.z) then return end
+ end
+ for _,dir in ipairs(directions) do
+  local foot=castRayStatic(q+dir*.24+z*.19,z*-1,.44)
+  if not foot or foot<.14 or foot>=.40 then return end
+  if not openRay(q+z*.24,dir,.30) or not openRay(q+z*1.1,dir,.30) then return end
+ end
+ return q
 end
 function M.unstick(S)
  local v=walking() and unicycle()
  if not v then return false,"Only works on foot" end
- if S and (S.hoist140 or S.lifting or S.under and S.under.hand or S.hand or S.carry or S.grip10) then return false,"Set down the load and stop moving equipment first" end
- M.release(S)
+ if S and (S.hoist140 or S.lifting or S.roll070 or S.chest095 or S.tripod070 or S.under and S.under.hand
+    or S.hand or S.carry or S.grip10 or S.spray or S.coach and S.coach.held or S.fluids1000 and S.fluids1000.held
+    or S.diagnosis and S.diagnosis.tool or S.maintenance and (S.maintenance.held or S.maintenance.pouring)) then
+  return false,"Set down the load and stop moving equipment first"
+ end
  local p=v:getPosition()
- if S and S.centre and p.z<S.centre.z-.3 then p=vec3(p.x,p.y,S.centre.z+.05) end
- for _,r in ipairs({.45,.8,1.2}) do
-  for i=0,7 do
-   local a=i*math.pi/4
-   local dir=vec3(math.sin(a),math.cos(a),0)
-   local q=p+dir*r
-   -- The step itself and the space around the new spot must be open.
-   if free(p,dir,r) and (castRayStatic(q+z*1.1,z*-1,1.4) or 1.4)<1.4 then
-    if v.setPositionNoPhysicsReset then v:setPositionNoPhysicsReset(q) else v:setPosition(q) end
-    watch.t,watch.p=0,nil
-    return true,"Stepped free"
+ if S and S.centre and (p-S.centre):length()<12 then
+  p=vec3(p.x,p.y,S.centre.z+.05)
+ end
+ local boxes=nearbyVehicles(v)
+ -- Prefer an ordinary step. A trapped player can clear a low rim on
+ -- the second pass, but never cross a full-height wall or a closed door.
+ for pass=1,2 do
+  for _,r in ipairs(pass==1 and {.55,.95,1.35} or {.95,1.35,1.8,2.25}) do
+   for _,dir in ipairs(directions) do
+    if openRay(p+z*1.25,dir,r) and (pass==2 or openRay(p+z*.25,dir,r)) then
+     local q=landing(S,p+dir*r,boxes)
+     if q then
+      M.release(S)
+      if v.setClusterPosRelRot and v.getRefNodeId and v.applyClusterVelocityScaleAdd then
+       local id=v:getRefNodeId()
+       v:setClusterPosRelRot(id,q.x,q.y,q.z,0,0,0,1)
+       v:applyClusterVelocityScaleAdd(id,0,0,0,0)
+      elseif v.setPositionNoPhysicsReset then v:setPositionNoPhysicsReset(q) else v:setPosition(q) end
+      watch.t,watch.p=0,nil
+      return true,"Moved to clear ground"
+     end
+    end
    end
   end
  end
- return false,"No clear spot nearby. Walk out the way you came"
+ return false,"No clear ground within reach"
 end
 return M

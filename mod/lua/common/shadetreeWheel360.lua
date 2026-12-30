@@ -54,7 +54,8 @@ local function capture(S,o,i,n)
  local names={}
  for _,f in pairs(data.vdata.flexbodies or {}) do
   local name=f.originalMesh or f.mesh and f.mesh:gsub("D+$","")
-  if (name==spec.mesh or name==spec.tread or spec.cap and name==profile.capMesh)
+  -- A stock hubcap is already a separate loose part before the wheel comes off.
+  if (name==spec.mesh or name==spec.tread)
    and profile.corner(f,data.vdata.nodes)==i then names[f.mesh]=true end
  end
  local shape=carrier().capture(car,data,{},S.rot,nil,{},names)
@@ -80,7 +81,7 @@ local function pose(S,id,o,p,q)
   local axis=dir:cross(up)*math.cos(a)+up*math.sin(a)
   local height=r.radius*math.cos(a)+o.h*.5*math.sin(a)+r.lift
   local tangent=dir*math.cos(r.spin)+axis:cross(dir)*math.sin(r.spin)
-  return S.centre+S.rot*vec3(o.x,o.y,height),quatFromDir(tangent,axis)
+  return (S.road170 and S.road170.floor or S.centre)+S.rot*vec3(o.x,o.y,height),quatFromDir(tangent,axis)
  end
  return p+up*(o.h*.5),resting[o] and quatFromEuler(0,0,resting[o])*q or q
 end
@@ -115,18 +116,18 @@ local function clear(S,r,x,y,items,surfaces)
  for _,b in pairs(surfaces) do if obstructed(r,b,x,y) then return false end end
  for _,b in pairs(items) do if obstructed(r,b,x,y) then return false end end
  if S.mount then
-  local rel=S.centre+S.rot*vec3(x,y,0)-S.mount
+  local rel=(S.road170 and S.road170.floor or S.centre)+S.rot*vec3(x,y,0)-S.mount
   if rel.x*rel.x+rel.y*rel.y<(.53+radius)^2 then return false end
  end
  if S.rigAim350 then
-  local p=S.centre+S.rot*vec3(x,y,0)
+  local p=(S.road170 and S.road170.floor or S.centre)+S.rot*vec3(x,y,0)
   for _,target in ipairs(S.rigAim350) do
    local d=p-target[2]
    if d.x*d.x+d.y*d.y<(radius+target[3])^2 then return false end
   end
  end
  if S.underTargets then
-  local p=S.centre+S.rot*vec3(x,y,0)
+  local p=(S.road170 and S.road170.floor or S.centre)+S.rot*vec3(x,y,0)
   for k,t in pairs(S.underTargets) do
    if k=="transJack" or not S.rigAim350 and (k=="jack" or k:match("^stand[1-4]$")) then
     local d=p-t
@@ -152,6 +153,7 @@ function M.release(S,o,f,x,y,z,items,surfaces)
  rest(o,x,y)
  r.lift=math.max(0,z+o.h*.5-r.radius)
  S.roll360=r
+ if shadetree_roadside170 then shadetree_roadside170.placed(S,S.grip10,o) end
  S.grip10=nil
  return true,"E   Catch wheel"
 end

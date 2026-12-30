@@ -251,7 +251,9 @@ print("PASS drawers: targets, solver, limits, identity, reload, mid slide, faile
 -- Rolling.
 items.p1=part(.44,.1,floor);items.p1.chest095={n=3,x=0,y=.1,z=0,a=.3};session();assert(shut())
 eye=at(4.3,-3.2,1.6)
-S.under={};ok,why=use(F.roll095);assert(not ok and why:find("chassis"));S.under=nil
+S.under={hand="diff"};ok,why=use(F.roll095);assert(not ok);S.under=nil
+shadetree_direct1000=shadetree_direct1000 or {tied192=function(s)return s.under.machine end}
+S.under={lift="post",machine=true};ok,why=use(F.roll095);assert(not ok and why:find("under your car"));S.under=nil
 local spot=S.spot095
 assert(use(F.roll095) and S.chest095 and not T.lift(S))
 local x,y,hint=4.3,-3.2

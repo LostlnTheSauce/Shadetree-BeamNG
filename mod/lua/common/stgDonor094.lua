@@ -2,6 +2,7 @@
 -- from the trusted roster at transfer, never from a saved mesh path or price.
 local D={}
 local profile=extensions and require("shadetreeBarstow240") or dofile("mod/lua/common/shadetreeBarstow240.lua")
+local dents180=(extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")).yard
 local faults={"bearing","rings","spring","beam","water","plug","pushrod","gasket"}
 local miles={147370,69260,76200,101410,190000,52450,118090,83040}
 local damage={"fender_L","bumper_R","glass_F",nil,"bumper_R",nil,"door_R","fender_R"}
@@ -30,12 +31,12 @@ function D.describe(y,i,P,condition)
    local key=point[1]
    if st.pulled[key] then
     a.missing094[key]=true
-    removed=removed+1
+    if not L.added180 then removed=removed+1 end
    else
     local c=condition(y,pool,e,j)
     a.wear[key]=100-c
     a.refs[key]=D.lot(y,pool,e).."-"..j
-    value=value+(e.sale and e.sale.new or 85)*(.09+.32*c/100)/#L.pts
+    value=value+(L.added180 and 0 or 1)*(e.sale and e.sale.new or 85)*(.09+.32*c/100)/#L.pts
    end
   end
  end
@@ -234,6 +235,7 @@ local function engine(e,a)
    if p.headers~=0 and u.paid[p.headers] then u.out094[p.headers..j]=true end
   end
   if gone[key] then t.head[j]=0;s.covers[j]=false
+   if s.lay183 then s.lay183["c"..j]=nil end
    for i=j*4-3,j*4 do s.bolts[i]=0 end
    for i=j*8-7,j*8 do
     t.valve[i],t.spring[i],t.bolt[i]=false,false,0
@@ -268,11 +270,27 @@ local function engine(e,a)
   e.bottom.pump,e.bottom.pickup,e.bottom.pan,e.bottom.oil=false,false,false,0
   e.bottom.panBolt={0,0,0,0,0,0,0,0};missing("shortblock:pump")
  else h[77]=w.oilpump end
+ if gone.oilpan then
+  e.bottom.pan,e.bottom.oil=false,0
+  e.bottom.panBolt={0,0,0,0,0,0,0,0}
+ else e.bottom.pan180=dents180(w.oilpan) end
+ if p.oilpan=="oilPan2" then e.bottom.baffle180=true end
  if gone.beam056 then
   e.bottom.piston[1],e.bottom.rodCap[1],e.bottom.rodBolt[1],e.bottom.rodBolt[2]=false,false,0,0
   missing("kit:beam1");missing("shortblock:rodCap1")
  end
  if gone.gearbox then s.links.gearbox=false end
+end
+local function mounts180(v,e,a)
+ for i,k in ipairs({"mountL","mountR"}) do
+  if a.missing094[k] then
+   v.mountOff180=v.mountOff180 or {};v.mountOff180[k]=true
+   e.service.mounts[i]=0
+  else
+   local n=dents180(a.wear[k])
+   if n then v.mount180=v.mount180 or {};v.mount180[k]=n end
+  end
+ end
 end
 function D.build(car,a)
  local v=car.vehicle600
@@ -296,6 +314,7 @@ function D.build(car,a)
  if a.blocks then v.damage420=a.blocks end
  chassis(car,a,d)
  engine(car.engine,a)
+ mounts180(v,car.engine,a)
  car.asFound=shadetree_health.condition(car.engine)
  return car
 end

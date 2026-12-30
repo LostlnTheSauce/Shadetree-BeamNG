@@ -26,6 +26,7 @@ function M.place(S,c,spawn,move,lamp)
  if S.loft130 then
   if dyno and not S.objects.cellGlow then lamp("cellGlow",at(-8.96,-7.25,3.4),5.4,1.6,".82 .95 1 1") end
   put("dynoDeck","dynoDeck",-8.96,-7.7,.004,dyno)
+  put("aisle141","aisle141",2.50,15.9,3.22,true)
   -- Test tools share the service worktop.
   put("toolWall","toolWall",-4.12,7.45,1.16,g.level>=1)
   put("fixtureDesk","desk",-4.12,7.12,0,g.level>=2)
@@ -51,12 +52,20 @@ function M.place(S,c,spawn,move,lamp)
   if shadetree_tripod070 then x,y,a=shadetree_tripod070.pose(S,g,site) end
   local split=shadetree_tripod070 and shadetree_tripod070.art095
   put("workTripod",split and "lampMast095" or "workTripod",x,y,0,true,a)
-  if split and not S.objects.heads095 then spawn("heads095","lampHeads095") end
+  if split then
+   if not S.objects.heads095 then spawn("heads095","lampHeads095") end
+   if not S.objects.lowTripod1500 then spawn("lowTripod1500","lampLow1500") end
+   -- Use the workshop move callback so the inactive mast is culled too.
+   S.moveMast1500=move
+   S.lampMast150=nil
+  end
   lamp("tripodLamp",at(x,y,1.53),3.1,1.68,"1 .92 .76 1")
   if shadetree_tripod070 and shadetree_tripod070.light then shadetree_tripod070.light(S) end
  else
   hide("workTripod")
   hide("heads095")
+  hide("lowTripod1500")
+  S.moveMast1500,S.lampMast150=nil,nil
   if shadetree_tripod070 then shadetree_tripod070.cancel(S) end
  end
  -- Loose parts treat the mast as an obstacle wherever it now stands.
@@ -72,14 +81,15 @@ function M.place(S,c,spawn,move,lamp)
  -- The right wall has three display positions. The full rack remains accessible on the laptop.
  for i=1,3 do
   for _,k in ipairs({"engineCradle","longblock"}) do
+   -- The red stand is only out while an engine sits on it.
    local item=(S.primary1000 or d) and (S.primary1000 or d).rack[i]
    -- The chosen engine is on the stand, not here.
-   if k=="longblock" and item and S.loft130 and shadetree_workshop and shadetree_workshop.onStand120 and shadetree_workshop.onStand120(item.serial) then item=nil end
+   if item and S.loft130 and shadetree_workshop and shadetree_workshop.onStand120 and shadetree_workshop.onStand120(item.serial) then item=nil end
    local model=k
    if k=="longblock" and item then model=item.yardPrice and "yardBlock" or k end
    local id="stored"..k..i
    if S[id]~=model then hide(id);S[id]=model end
-   put(id,model,S.loft130 and -5.28 or 4.18,-4.54+i*.86,k=="longblock" and .58 or .016,k=="longblock" and item or k~="longblock" and d and (S.primary1000 or d).rack[i])
+   put(id,model,S.loft130 and -5.28 or 4.18,-4.54+i*.86,k=="longblock" and .58 or .016,item)
   end
  end
 end

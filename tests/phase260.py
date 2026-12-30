@@ -40,21 +40,29 @@ local function aim(target,id,x,y,z)
 end
 local function action(kind,id,delta) return D.act(S,{kind=kind,id=id},eye,f,delta) end
 local s=d.spark
+-- 1.8.6: two spring clips hold the cap.
+local function cap()
+ local on=d.spark.cap
+ if on then for i=1,2 do if not (d.spark.clips186 and d.spark.clips186[i]==0) then assert(A.sparkAction(d,"clip"..i,0)) end end end
+ local ok,why=A.sparkAction(d,"cap",0)
+ if ok and not on then for i=1,2 do assert(A.sparkAction(d,"clip"..i,0)) end end
+ return ok,why
+end
 for i=1,8 do
  assert(A.sparkAction(d,"wire"..i,0))
 end
-assert(A.sparkAction(d,"cap",0))
+assert(cap())
 assert(action("spark","rotor",1))
 assert(P.valid(d) and d.phase260.index==1)
-assert(A.sparkAction(d,"cap",0))
+assert(cap())
 for i=1,8 do assert(A.sparkAction(d,"wire"..i,0)) end
 assert(A.sparkStatus(d)==8 and not P.state(d).start)
 for i=1,8 do s.wires[i]=P.expected(d,i) end
 assert(P.state(d).start and A.sparkStatus(d)==0)
 for i=1,8 do assert(A.sparkAction(d,"wire"..i,0)) end
-assert(A.sparkAction(d,"cap",0))
+assert(cap())
 assert(action("spark","rotor",-1))
-assert(A.sparkAction(d,"cap",0))
+assert(cap())
 for i=1,8 do assert(A.sparkAction(d,"wire"..i,0)) end
 assert(A.sparkAction(d,"wire1",0) and A.sparkAction(d,"wire2",0))
 assert(A.sparkAction(d,"wire1",1) and A.sparkAction(d,"wire2",-1))
@@ -69,12 +77,12 @@ local b=d.bottom
 b.angle=315
 local t=d.top
 for i=1,8 do assert(A.sparkAction(d,"wire"..i,0)) end
-assert(A.sparkAction(d,"cap",0))
+assert(cap())
 show()
 local rotorZ=(positions.rotor.p-S.mount):dot(Q*vec3(0,0,1))
 assert(math.abs(rotorZ+.0125)<1e-6)
 aim(S.sparkTargets,"rotor",.091,.068,.189)
-assert(A.sparkAction(d,"cap",0))
+assert(cap())
 for i=1,8 do assert(A.sparkAction(d,"wire"..i,0)) end
 print("PASS installed rotor height and direct pick above collar")
 show()

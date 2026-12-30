@@ -64,7 +64,7 @@ assert(card({},"Blue engine stand").objective:find("^Press E"))
 -- Upside down: carrying the crank is the right next move, not a refusal.
 s.index=4
 card(nil,"Crankshaft")
-assert(card({carry={kind=3}},"Crankshaft").objective:find("^Take the crank"))
+assert(card({carry={kind=3}},"Crankshaft").objective:find("^Lift the crank"))
 b.crank=true
 assert(card(nil,"Main caps").objective=="Fit main cap 1 of 5 over the crank journals.")
 for i=1,5 do b.main[i]=true end

@@ -110,6 +110,8 @@ function M.extend(d,rows,book)
   },"Scroll up to tighten, down to loosen. Use a regular wrench to undo a torqued bolt.")
   add("Bay hardware","Fasteners","bolt","No torque wrench here. Use the matching size and turn each one until it is tight.",{
    {"Timing cover",chart("service","frontTiming1")},{"Water pump",chart("service","frontPump1")},
+   {"Cam gear",chart("service","frontCam1")},{"Balancer",chart("service","frontDamper1")},{"Crank pulley",chart("service","fixauxpulley1")},
+   {"Oil pump",chart("bottom","pumpBolt1")},{"Oil pickup",chart("bottom","pickupBolt1")},
    {"Engine mounts",chart("service","mount1")},{"Bellhousing",chart("service","bell1")},
    {"Fuel union",chart("service","fuel")},{"Intake rails",chart("rail",1)},{"Carb nuts",chart("bolt",1)}
   },"Use the screwdriver on the clamps and harness. Turn the air cleaner wing nut by hand.")
@@ -122,7 +124,7 @@ function M.extend(d,rows,book)
  },"The rack numbers identify assemblies. They do not assign cylinders.")
  add("Seal the block","Short block","oil","The flywheel end faces the stand upright. The timing gears go at the opposite end.",{
   {"Rear","Fit the rear seal around the crank, then seat the flywheel. Fit the front crank seal."},
-  {"Sump","Fit oil pump, pickup and pan gasket. Seat the oil pan. Tighten all eight bolts with 3/8 in."},
+  {"Sump","Bolt the oil pump to the rear main cap and the pickup bracket to the cap ahead of it. Fit the pan gasket and seat the oil pan. Tighten all eight bolts with 3/8 in."},
   {"Filter","Find the round pad on the side of the block near the flywheel. Seat the white canister."},
   {"Starter","Fit the barrel low on the passenger side beside the flywheel. Use 9/16 in on both ears."}
  },"Fit the starter while you can still see its two bolt heads. The exhaust runs close to them.")
@@ -157,17 +159,17 @@ function M.extend(d,rows,book)
   {"Hose change","Loosen the clamp with a screwdriver. Press E at the bend to lift the hose off."}
  },"Refill and repeat the same test after repair.")
  add("Wet plate kit","Nitrous","hose","A new bottle holds 10 lb. Shot size is the nominal gain in hp.",{
-  {"Trunk","E at latch. Aim at bottle for pounds left. E turns the red valve."},
-  {"Exchange","Reserve on laptop. Disarm, stop engine and close valve. E releases blue union."},
-  {"Refit","E lifts bottle. E at cradle swaps it. Reconnect union and open valve."},
-  {"Jets","Engine off. Scroll both brass ports to match at 50, 75, 100 or 150 hp."}
+  {"Bottle","Cradle bolts to the trunk floor. Lay the bottle in, scroll its valve 45° to the front, then the clamps."},
+  {"Carb flange","Carb off, long studs in. Gasket, plate, gasket, carb. Solenoids, lines and plugs follow."},
+  {"Exchange","Reserve on laptop. Valve shut, blue line and clamps loose, bottle out. E at the cradle swaps it."},
+  {"Jets","Valve shut. Undo the nut on each tube and press E to swap the jet under it. Match both."}
  },"Arm on the dash. Select Auto WOT or hold Alt B at full throttle above 3000 rpm.")
  add("Service a carb","Fuel","bolt","Stop the engine. Remove the air cleaner and its base.",{
   {"Fuel bowl","3/8 in at four corners. Press E on the body and place it rim up."},
   {"On the bench","Lift the float or front pump. Grip the rim to carry the bowl."},
   {"Compare","Inspect the twin jets, round valve and gasket. Wash both bowl and jets."},
   {"Jet size","With bowl off, scroll on the jets with a screwdriver. Larger runs richer."}
- },"Find the rebuild kit or individual parts in the Parts store.")
+ },"Find the rebuild kit or individual parts under Parts on the laptop.")
  add("Run the stand","Shop equipment","stand","Buy the run stand upgrade on the laptop. Start with an upright engine and enough oil.",{
   {"Connect","Use E on the battery, radiator and red fuel cell below the motor."},
   {"Test","E at the console starts or stops. Scroll there to change rpm."},
@@ -175,7 +177,7 @@ function M.extend(d,rows,book)
  },"Stop the engine and disconnect all three leads before flipping or lifting.")
  add("Move shop gear","Garage","stand","Use E with empty hands. Look at the object you want to move.",{
   {"Blue stand","Engine upright and off. Use a caster, walk under the crane, E to park."},
-  {"Light","Set out in Shop equipment. E at the mast. Turn with the wheel."},
+  {"Light","Bring it out from Lift, dyno and stand on the laptop. E at the mast. Turn with the wheel."},
   {"Drain pan","Look under the left bench by the jugs. Grab the rim. Aim below the drain."}
  },"Take a pad beside the oil jugs. Lay it on the spill and let it darken before lifting.")
  add("Check wheel play","Running gear","bolt","Lift the wheel. Compare both sides of the car.",{
@@ -198,17 +200,17 @@ function M.extend(d,rows,book)
   {"Price","Bid at a side mirror. A low offer locks in their counter."},
   {"Haul","Bring a trailer or pay for a flatbed. A reservation ends on exit."}
  },"Unload at home. Stow the cable and press E at the car to pay. Cancel at the trunk.")
- add("Choosing fuel","Fuel","grade","Higher octane gives you more room before knock. It does not guarantee more power on a stock tune.",{
-  {"Regular 87","Start here with the factory 353. Save a clean baseline run."},
-  {"Premium 93","Try this if extra compression or timing causes pinging under load."},
-  {"Race 100","Extra knock margin for demanding builds. Verify your mixture under load."},
-  {"E85","Needs much more fuel. Check the jets or injector duty and pressure before a hard pull."}
- },"Hear metallic rattling when you open the throttle? Lift off and check fuel grade, timing and mixture.")
- add("Fill the tank","Fuel","pump","Open Fuel on the laptop to find a pump or buy a five-gallon jug. Apex stations carry E85.",{
+ add("Pinging","Fuel","grade","The mixture goes off too early when it is squeezed too hard or too hot. It eats pistons.",{
+  {"Boost","Faster pulleys or a higher turbo setting ping sooner."},
+  {"Compression","Small chambers squeeze harder. Dished pistons leave room for boost."},
+  {"Timing","Less total timing stops it. With boost a few degrees cost no power."},
+  {"Heat and mixture","A lean carb and hot intake air make all of it worse."}
+ },"Hear metallic rattling when you open the throttle? Lift off before you go looking.")
+ add("Fill the tank","Fuel","pump","Open Fuel on the laptop to find a pump or buy a five-gallon jug.",{
   {"Station","Park at the pump, turn off the engine and get out. Face the dispenser."},
-  {"Pump","E starts. Scroll to choose a grade. E buys up to five gallons. {store} cancels."},
-  {"Jugs","Look behind your car for Race 100 or E85. Take the jug with E. Aim at the rear plate and press E to pour."}
- },"Changing grades drains the old fuel. Read the confirmation before switching.")
+  {"Pump","E fills the tank, or as far as your cash goes."},
+  {"Jugs","Look behind your car. Take the jug with E. Aim at the rear plate and press E to pour."}
+ },"Every pump sells the same gas.")
  add("Read a dyno pull","Tuning","dyno","Record a baseline. Repeat in the same gear after changing one thing. Keep the engine at a similar temperature.",{
   {"Wheel power","The rollers measure power delivered at the tires. Compare roller pulls with other roller pulls."},
   {"Useful range","Check rpm just after a shift. Follow the curve from that point to the next shift."},
@@ -236,7 +238,7 @@ local contents={
  {"First steps","Start here","The factory 353","Bolt sizes","Bay hardware","A note from Vic","Torque stops"},
  {"Build the V8","From a bare block","Pistons & rods","Seal the block","Set the cam","Seat the heads","Follow the lift","Seal the intake","Trace the leads"},
  {"Install & start","Into the car","Trace the lines","Battery & charger","Oil & coolant","Before first fire"},
- {"Fuel & tune","Choosing fuel","Fill the tank","Read the carb","Service a carb","Check the curve","Fuel under load","Wet plate kit"},
+ {"Fuel & tune","Pinging","Fill the tank","Read the carb","Service a carb","Check the curve","Fuel under load","Wet plate kit"},
  {"How it works","What it needs to run","Tank to cylinder","Rich and lean"},
  {"Symptoms","It cranks badly","It runs badly","Smoke and noise"},
  {"Solve a problem","Find a tick","Vacuum and air leaks","Battery or alternator","Plugs and springs","First diagnosis","Won't start","Find a weak hole","Compare rocker travel","Trace a leak","Automatic service","Check wheel play","Trace a clunk"},

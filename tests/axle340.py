@@ -88,5 +88,28 @@ for i,id in ipairs({hand,mate}) do
 end
 assert(not U.use(S,'rack_front'))
 assert(d.business.cash==743 and R.rows(d,2)[5].price==720 and R.rows(d,2)[11].price==0)
+-- A bent wheel takes its own shape off the car and brings it back.
+do
+ local a=d.vehicle600
+ local prior=shadetree_crash410
+ shadetree_crash410=prior or {fitted=function()end,done=function(p,k) local x=p.vehicle600.damage420;x[k]=nil;if not next(x) then p.vehicle600.damage420=nil end end}
+ c.hurt180={["3"]=60};a.damage420={wheel3="bent",hood="dented"}
+ c.wheels[4]=0
+ -- Rear left to rear right, and home again.
+ for _,p in ipairs({{3,4},{4,3}}) do
+  local from,to=p[1],p[2]
+  c.lugs[from],c.mask[from]=0,0
+  local ok,why=U.use(S,"wheel"..from,0);assert(ok,why)
+  local id=assert(S.grip10,"wheel not in hand");local v=d.bay1000.items[id]
+  assert(v.hurt180==60 and v.bend180=="bent" and v.from340==from)
+  assert(not d.vehicle600.damage420["wheel"..from] and d.vehicle600.damage420.hood=="dented" and not c.hurt180)
+  S.grip10=nil;reload();assert(d.bay1000.items[id].bend180=="bent" and not d.vehicle600.damage420["wheel"..from])
+  v=d.bay1000.items[id];v.x,v.y,v.z=-1.85,-1.3,0
+  take(id);look(assert(S.underTargets["wheel"..to]));S.refinish410=nil
+  assert(use() and c.wheels[to]>0 and c.wheels[from]==0)
+  assert(d.vehicle600.damage420["wheel"..to]=="bent" and c.hurt180[tostring(to)]==60 and S.refinish410)
+ end
+ shadetree_crash410=prior
+end
 print("Axles: free matched exchange, wrong-hub guard, compounds, clearance, ownership, save/reload and both rear hubs")
 """)

@@ -1,12 +1,15 @@
 local tires090=extensions and require("stgTire090") or dofile("mod/lua/common/stgTire090.lua")
 -- Barstow running gear. A kit supplies one matched axle pair, but every
 -- side is installed, secured, worn, bled and serviced independently.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
 local friction=extensions and require("stgFriction090") or dofile("mod/lua/common/stgFriction090.lua")
 local spare090=extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua")
 -- Standalone Lua fixtures run outside the BeamNG module search path.
 local profile=extensions and require("shadetreeBarstow240") or dofile("mod/lua/common/shadetreeBarstow240.lua")
+local hang192=extensions and require("stgHang192") or dofile("mod/lua/common/stgHang192.lua")
 local native500=extensions and require("shadetreeRunning500") or dofile("mod/lua/common/shadetreeRunning500.lua")
+local track186=extensions and require("stgTrack186") or dofile("mod/lua/common/stgTrack186.lua")
 local condition513=extensions and require("stgServiceWear513") or dofile("mod/lua/common/stgServiceWear513.lua")
 native500.register(shadetree_bounds1000)
 local bench080=extensions and require("stgCorner080") or dofile("mod/lua/common/stgCorner080.lua")
@@ -43,9 +46,11 @@ kit("rearHub","axle shafts",2,{147},stock,{"axle"},4,true)
 kit("disc","rotors",1,{106,310},{"Solid","Drilled race"},{"hub"},nil,true)
 kit("caliper","front calipers",1,{124,285},{"Single pot","Four pot"},{"disc"},2,true)
 kit("pad","front pads",1,{45,82,119,167},pad,{"caliper"},nil,true)
-kit("cylinder","wheel cylinders",2,{52},stock,{"rearHub"},2,true)
+-- The backing plate and its brakes hang on the housing. A shaft slides out
+-- past them once the drum is off its flange.
+kit("cylinder","wheel cylinders",2,{52},stock,{"axle"},2,true)
 kit("shoe","rear shoes",2,{51,87,117,167},pad,{"cylinder"},nil,true)
-kit("drum","rear drums",2,{105,240,289},{"OE","Race","Drag"},{"shoe"},nil,true)
+kit("drum","rear drums",2,{105,240,289},{"OE","Race","Drag"},{"shoe","rearHub"},nil,true)
 kit("master","master cylinder",0,{86},stock,nil,2)
 kit("hose","front flex lines",1,{36},stock,{"master","caliper"},nil,true)
 kit("rearHose","rear brake lines",2,{39},stock,{"master","cylinder"},nil,true)
@@ -125,7 +130,7 @@ for _,i in ipairs({1,3}) do
    if opt.id~=j then break end
    local k=axle(i)..n
    rubberRows[#rubberRows+1]={sku=k..j,k=k,id=j,n=n,name=axle(i).." / "..opt[3],price=({79,122,175,206,258,229})[opt[2]],spec=rimNames[n].." rims",
-    tip="Pair of tires for "..rimNames[n].." wheels. Set one delivered tire beside the changer outside and bring the loose wheel. Mount and balance yourself, or use the lit shop button for $25 per wheel."}
+    tip="Comes mounted and balanced on "..rimNames[n].." wheels."}
   end
  end
 end
@@ -164,8 +169,8 @@ local function value(r,a)
  local x=r.align[a[1]]
  return a[9]=="ratio" and string.format("%.4f",x*a[8]) or x.." "..a[9]
 end
--- Track pit laptop. Bolt-ons carry no workshop mesh, so they are ordered and
--- fitted from the pit laptop. Every setting drives a native jbeam variable,
+-- Track pit laptop. The bolt-ons come in a box and are fitted and set by hand
+-- (common/stgTrack186.lua). Every other setting drives a native jbeam variable,
 -- the tire air or a live stgChassis controller (line lock, two-step, rear
 -- valve, traction bar preload). r.track is nil until the first pit change.
 local trackKit={
@@ -184,7 +189,7 @@ local function tv(r,k)
  if t and t[k]~=nil then return t[k] end
  return trackDefault[k]
 end
-local function owns(r,k) return r.track~=nil and r.track.own[k]==true end
+local function owns(r,k) return r.track~=nil and r.track.own[k]==true and track186.fitted(r,k) end
 local function trackState(r)
  if not r.track then
   r.track={own={}}
@@ -219,7 +224,10 @@ local function airRow(i,name)
  return {"psi"..i,name,12,45,1,"psi",
   function(r,c) if not c or c.wheels[i]==0 or c.wheels[i+1]==0 then return "Mount both wheels" end end,
   function(r,c) return c.psi[i] end,
-  function(r,c,x) c.psi[i],c.psi[i+1]=x,x end}
+  function(r,c,x)
+   local U=shadetree_undercar
+   for j=i,i+1 do c.psi[j]=U and U.leaking180 and U.leaking180(c,j) and 12 or x end
+  end}
 end
 local function trackRow(k,name,lo,hi,step,unit,gate)
  return {k,name,lo,hi,step,unit,gate,function(r) return tv(r,k) end,function(r,c,x) trackState(r)[k]=x end}
@@ -270,7 +278,7 @@ for i=1,4 do
  trackDefault[key]=0
  -- Stored as offsets. 0 inherits, 1..11 represent 4..14 psi.
  pit[#pit+1]=trackRow(key,"Boost limit · gear "..i..(i==4 and "+" or ""),0,11,1,"psi",function(r,c,d)
-  if not dial(d) then return "Fit the turbo and gate controller" end
+  if not dial(d) then return "Fit the turbo and its boost controller" end
  end)
 end
 local function progressive(d)
@@ -347,6 +355,19 @@ local function validKey(k)
  local a=profile.rim500(i,n)
  return a and a.byId[id] and k==profile.rubber500(i,n)..id
 end
+-- A caliper on the service hook clears the disc without disturbing
+-- the flex hose. Accept an interrupted rotor job only with both guide
+-- pins entirely clear and the pad pair out of the way.
+local function clearsDisc1500(r,i)
+ local k="caliper"..i
+ return r.parts["pad"..i]==0 and r.loose[k] and
+  (not r.fast160 or type(r.fast160)=="table" and not r.fast160[k]) and
+  (not r.turn068 or type(r.turn068)=="table" and not r.turn068[k.."_1"] and not r.turn068[k.."_2"])
+end
+local function tidy(r)
+ for _,k in ipairs({"fast160","damper130","turn068"}) do if r[k]~=nil and type(r[k])~="table" then return false end end
+ return true
+end
 function M.valid(d)
  native500.register(shadetree_bounds1000)
  bench080.register(shadetree_bounds1000)
@@ -396,7 +417,9 @@ function M.valid(d)
   local n=r.parts[p.slot]
   if not integer(n,#p.g.variants) or n~=0 and not r.owned[p.g.k..n] then return false end
   if n>0 then
-   for _,required in ipairs(p.needs) do if r.parts[required]==0 then return false end end
+   for _,required in ipairs(p.needs) do
+    if r.parts[required]==0 and not (p.g.k=="caliper" and clearsDisc1500(r,p.i)) and not (p.slot=="axle" and tidy(r) and M.springFree186(r,tonumber(required:sub(-1)))==nil) then return false end
+   end
   end
  end
  if r.parts.rearBar~=nil then
@@ -474,7 +497,8 @@ function M.valid(d)
  if t~=nil then
   if type(t)~="table" or type(t.own)~="table" or type(t.lock)~="boolean" or type(t.barOff)~="boolean" then return false end
   for k,b in pairs(t.own) do if not trackSlot[k] or b~=true then return false end end
-  for k in pairs(t) do if k~="own" and trackDefault[k]==nil then return false end end
+  for k in pairs(t) do if k~="own" and k~="fit186" and trackDefault[k]==nil then return false end end
+  if not track186.valid(t) then return false end
   for i=1,5 do
    local a,b=tv(r,"gear"..i),tv(r,"gear"..(i+1))
    if type(a)~="number" or type(b)~="number" or a<=b then return false end
@@ -492,6 +516,8 @@ end
 local function wear(r,s,n)
  return r.wear[s..":"..(n or r.parts[s])] or 0
 end
+-- Inner splined end of an axle shaft, measured from its flange.
+local spline186=vec3(-.580,0,0)
 function M.loose513(S,id,o,p,q,show)
  local r=S.data.vehicle600 and S.data.vehicle600.running
  local part=bySlot[o.run500]
@@ -499,14 +525,18 @@ function M.loose513(S,id,o,p,q,show)
  local n=tonumber(o.drive240:match("^run_"..part.g.k.."([1-8])$"))
  -- While both a core and an exchange exist, wear still belongs to the
  -- fitted core. The fresh loose one must be clean before the exchange.
- if not n or not o.part090 and r.fresh[part.slot..":"..n] then return end
+ if not n then return end
+ local fresh=not o.part090 and r.fresh[part.slot..":"..n]
+ local w=fresh and 0 or o.part090 and o.part090.wear or wear(r,part.slot,n)
  if part.g.k=="pad" or part.g.k=="shoe" then
-  return friction.loose(part.g.k,id,p,q,show,o.part090 and o.part090.wear or wear(r,part.slot,n),n)
+  return friction.loose(part.g.k,id,p,q,show,w,n)
  end
  p,q=bench080.pose(S,id,o,p,q,show)
- local trim=bench080.detail(o.model)
+ if part.g.k=="rearHub" then show("spline186_"..id,"axleSpline186",p+q*spline186,q) end
+ local mesh,detail=condition513.variant(o.model,w)
+ -- A shaped mesh comes with its own bushings and dirt.
+ local trim=bench080.detail(mesh,n)
  if trim then show("trim080_"..id.."_"..trim,trim,p,q) end
- local mesh,detail=condition513.variant(o.model,o.part090 and o.part090.wear or wear(r,part.slot,n))
  if not detail and mesh==o.model and not o.press080 then return end
  show("part"..id.."_"..mesh,mesh,p,q)
  if detail then show("wear513_"..id.."_"..detail,detail,p,q) end
@@ -531,7 +561,9 @@ local function loosePart(p,n)
  -- Keep the same serviced geometry on the ground and in hand. Native
  -- front arms/springs remain in use and receive joint hardware overlays.
  local native=({upper=true,lower=true,shock=true,spring=true,tie=true,sway=true,rearBar=true,leaf=true,axle=true,rearShock=true,knuckle=true})
- local model=extensions and native[p.g.k] and native500.key(p.g.k,n,p.i) or workMesh(p.g.k,n,p.i)
+ -- Aftermarket rear coilovers retain their springs and reservoirs when carried.
+ local coilover=p.g.k=="rearShock" and n>=3
+ local model=extensions and not coilover and native[p.g.k] and native500.key(p.g.k,n,p.i) or workMesh(p.g.k,n,p.i)
  local title
  for _,row in ipairs(catalog) do if row.sku==key then title=row.name;break end end
  local v=shadetree_bay1000.item120(model,(corners[p.i] and corners[p.i].." " or "")..title)
@@ -602,6 +634,12 @@ local function order(d,r,item,used)
  if b.economy and b.cash<price then return false,"Not enough cash" end
  local units,unallocated=0,price
  for _,p in ipairs(allParts) do if p.g.k==item.k then units=units+1 end end
+ -- A loose piece without its own record would take over the new set's. Give it one.
+ for _,v in pairs(d.bay1000.items) do
+  if v.drive240=="run_"..item.sku and v.run500 and not v.part090 and bySlot[v.run500] then
+   spare090.record(d,v,item.k,bySlot[v.run500].i,r.wear[v.run500..":"..item.id] or 0)
+  end
+ end
  local queue,serial=d.delivery170,d.bay1000.next
  local count,seq=queue and #queue.orders or 0,queue and queue.seq
  local ok=pcall(function()
@@ -656,7 +694,7 @@ function M.rows(d,app)
    rows[#rows+1]=row
   end
   local function addSetting(a)
-   rows[#rows+1]={name=a[2],spec=value(r,a),tip="Scroll on the console at the right lift post. Link settings are BeamNG ratios.",price=0,action=enabled(r,a) and "Select" or "Locked",mesh="r6align"}
+   rows[#rows+1]={name=a[2],spec=value(r,a),tip="Set at the part on the car, wheel off.",price=0,action="Locked",mesh="r6align"}
   end
   for i=1,11 do addSetting(adjust[i]) end
   for _,p in ipairs(app==2 and rubberRows or {}) do
@@ -671,17 +709,17 @@ function M.rows(d,app)
   local price,action=itemStatus(r,p)
   local spec=r.selected[p.k]==p.id and "Staged" or price==0 and "On shelf" or "New"
   local g=defs[p.k]
-  -- What is on the car is judged on the car. Only shelf stock lists its wear.
+  -- Parts are judged by looking at them, never from the laptop.
   if g.wear and r.owned[p.sku] then
    local first=g.area==1 and 1 or 3
    if r.parts[g.k..first]==p.id or r.parts[g.k..(first+1)]==p.id then spec="On the car"
-   else spec=spec..string.format("   %.0f / %.0f%% worn",wear(r,g.k..first,p.id),wear(r,g.k..(first+1),p.id)) end
+   end
   end
   local tip=p.tip
   if p.k=="caliper" or p.k=="disc" then tip="Match solid rotors to single pot calipers, drilled to four pot. Fit both sides." end
   if p.k=="lower" or p.k=="upper" then tip="Both arms with new bushings and ball joints. Check top-to-bottom movement before removing the wheel." end
-  if p.k=="tie" then tip="Both tie rods with new ends. Compare side play, then set toe at the sleeve or alignment console." end
-  if p.k=="hub" or p.k=="rearHub" then tip="Use the press at Tire Service outside, right of the garage door." end
+  if p.k=="tie" then tip="Both tie rods with new ends. Compare side play, then set toe at the sleeve." end
+  if p.k=="hub" or p.k=="rearHub" then tip="Use the shop press by the wall, past the parts desk." end
   if p.k=="hose" or p.k=="rearHose" or p.k=="master" then tip="Opening a circuit lets air in. Fill the master and bleed affected corners before fitting wheels." end
   local row={slot501=p.k,name=p.name,spec=spec,tip=tip,action=action,price=price,mesh=workMesh(p.k,p.id),preview440=native500.key(p.k,p.id)}
   rows[i]=row
@@ -699,7 +737,7 @@ function M.rows(d,app)
    end
    if g==bar.g then row.tip="Four-link only. Unbolt both links and clamps. Race rate adjusts in Pit setup." end
    row.running500,row.offer500=true,i
-   if pending then row.price,row.action,row.spec,row.tip=0,"Locate","In transit","Check Deliveries for the order."
+   if pending then row.price,row.action,row.spec,row.tip=0,"Locate","In transit","It's on the way."
    elseif missing and r.owned[p.sku] then row.price,row.action,row.spec=p.price,"Order","Incomplete   /   Order full set"
    elseif fitted>0 and action=="Order" then row.price,row.action,row.spec=0,"Locate","Installed"
    elseif action=="Order" then
@@ -728,6 +766,8 @@ function M.rows(d,app)
      end
     end
    end
+   -- Having a set is no reason not to sell another.
+   if row.action=="Locate" and p.price>0 then row.price,row.action=p.price,"Order" end
   end
  end
  if freight(d) then
@@ -750,8 +790,7 @@ function M.buy(d,i,app)
  if app==3 then
   local a=adjust[i]
   if not a or not enabled(r,a) then return false,"Fit matching adjustable parts first" end
-  M.ensure(d).setting=i
-  return true,a[2].." selected at alignment console"
+  return false,"Set at the part on the car, wheel off"
  end
  if app==2 then
   local wheels=wheelRows(d)
@@ -761,12 +800,9 @@ function M.buy(d,i,app)
   local a=adjust[j]
   if a then
    if not enabled(r,a) then return false,"Fit matching adjustable parts first" end
-   M.ensure(d).setting=j
-   return true,a[2].." selected at alignment console"
+   return false,"Set at the part on the car, wheel off"
   end
-  item=rubberRows[i-11]
-  if not item then return false,"Select tires" end
-  price=(r.stock[item.sku] or 0)>0 and 0 or item.price
+  return false,"Wheels come mounted and balanced as a set"
  else
   item=catalog[i]
   if not item and freight(d) and bench080.kits[i-#catalog] then
@@ -784,16 +820,9 @@ function M.buy(d,i,app)
  if b.economy and b.cash<price then return false,"Not enough cash" end
  r=M.ensure(d)
  if app==2 and freight(d) and price>0 then
-  local ok,msg=tires090.order(d,r,item.k,item.id)
-  if ok then charge(b,item.name,price) end
-  return ok,msg
+  return false,"Wheels come mounted and balanced as a set"
  end
  charge(b,item.name,price)
- if app==2 then
-  if price>0 then r.stock[item.sku]=2 end
-  r.rubber[item.k]=item.id
-  return true,"Pair staged outside at Tire Service by garage door"
- end
  if action=="Replace" then
   for _,p in ipairs(parts) do
    if p.g.k==item.k then
@@ -805,15 +834,8 @@ function M.buy(d,i,app)
  r.owned[item.sku]=true;r.selected[item.k]=item.id
  return true,item.name.." staged for both sides"
 end
-function M.trade500(d,i,used)
- if type(i)~="number" or i%1~=0 or type(used)~="boolean" then return false,"Choose a part" end
- if i<0 then return shadetree_undercar.tradeDrive500(d,-i,used) end
- local item=catalog[i]
- if not item or not freight(d) then return false,"Select running gear" end
- local row=M.rows(d,1)[i]
- if used and not row.used500 or not used and not row.sell500 then return false,"Offer unavailable" end
- local r=M.ensure(d)
- if used then return order(d,r,item,true) end
+-- The books for a set of running gear that leaves for good.
+local function release(d,r,item)
  tradeIn(d,inventory(d)["run_"..item.sku])
  r.owned[item.sku]=nil
  for _,p in ipairs(allParts) do
@@ -826,6 +848,43 @@ function M.trade500(d,i,used)
   r.selected[item.k]=0
   for n=1,#defs[item.k].variants do if r.owned[item.k..n] then r.selected[item.k]=n;break end end
  end
+end
+local metal184={hub=6,rearHub=6,upper=3,lower=5,spring=4,shock=3,knuckle=5,tie=2,sway=5,rearBar=5,leaf=9,axle=8,rearShock=3,disc=4,drum=5}
+-- Old running gear as scrap. A set only goes when all of it is loose and
+-- another set is there to take its place. on(id) says what is on the pile.
+function M.scrap184(d,o,take,on)
+ local sku=type(o.drive240)=="string" and o.drive240:match("^run_(.+)$")
+ local item
+ for _,x in ipairs(catalog) do if x.sku==sku then item=x end end
+ if not item or not freight(d) then return nil,"The car needs this one back" end
+ if o.joints080 then return nil,"Finish with this part first" end
+ local r=state(d)
+ local total=0
+ for _,p in ipairs(allParts) do
+  if p.g.k==item.k then
+   total=total+1
+   if r.parts[p.slot]==item.id then return nil,"The rest of this set is still on the car" end
+  end
+ end
+ local other=item.k==bar.g.k
+ for n=1,#defs[item.k].variants do if n~=item.id and r.owned[item.k..n] then other=true end end
+ if not other then return nil,"Get its replacement first" end
+ local ids=inventory(d)["run_"..sku]
+ if not canRelease(d,take and ids or {}) or not spare090.completeSet(d,sku,total) then return nil,"Part of this set is missing" end
+ if on then for _,id in pairs(ids) do if not on(id) then return nil,"Bring the rest of the set" end end end
+ if take then release(d,M.ensure(d),item) end
+ return metal184[item.k] or 3
+end
+function M.trade500(d,i,used)
+ if type(i)~="number" or i%1~=0 or type(used)~="boolean" then return false,"Choose a part" end
+ if i<0 then return shadetree_undercar.tradeDrive500(d,-i,used) end
+ local item=catalog[i]
+ if not item or not freight(d) then return false,"Select running gear" end
+ local row=M.rows(d,1)[i]
+ if used and not row.used500 or not used and not row.sell500 then return false,"Offer unavailable" end
+ local r=M.ensure(d)
+ if used then return order(d,r,item,true) end
+ release(d,r,item)
  local b=d.business
  if b.economy then b.cash=b.cash+row.sell500 end
  table.insert(b.journal,1,{name="Sold "..item.name,spec=b.economy and "+"..row.sell500.." USD" or "Sandbox",tip="Running gear   /   $"..b.cash.." remaining"})
@@ -833,12 +892,15 @@ function M.trade500(d,i,used)
  return true,item.name.." sold"
 end
 -- Pit laptop rows: #trackKit bolt-ons, then one row per entry in M.pit.
+local function boxed() return shadetree_parts120~=nil and shadetree_bay1000~=nil and shadetree_delivery170~=nil end
 function M.trackRows(d)
  local r,c=state(d),d.business and d.business.car500
  local rows={}
  for _,x in ipairs(trackKit) do
   local have=owns(r,x.k)
-  local why=not have and kitFault(r,x.k)
+  -- Paid for, and in a box, on the shelf or in a hand.
+  local loose=not have and r.track and r.track.own[x.k] and track186.key(x.k)
+  local why=not have and not loose and kitFault(r,x.k)
   local spec,tip=have and "Fitted" or why or "Pit install",x.tip
   if have and x.k=="lineLock" then
    local issue=lockIssue(r)
@@ -850,8 +912,9 @@ function M.trackRows(d)
    if x.k=="lineLock" then spec="Burnouts / front brakes"
    elseif x.k=="twoStep" then spec="Launch RPM limiter" end
   end
-  rows[#rows+1]={name=x.name,spec=spec,price=have and 0 or x.price,tip=tip,
-   action=have and "Fitted" or why and "Locked" or "Order",mesh="r6align"}
+  if loose then spec=shadetree_parts120 and shadetree_parts120.location(d,loose) or "In the shop" end
+  rows[#rows+1]={name=x.name,spec=spec,price=(have or loose) and 0 or x.price,tip=tip,part186=track186.key(x.k),
+   action=have and "Fitted" or loose and "Owned" or why and "Locked" or "Order",mesh=track186.mesh(x.k)}
  end
  for _,s in ipairs(pit) do
   local why=s[7](r,c,d)
@@ -866,7 +929,9 @@ function M.trackRows(d)
     string.format("Shift at 6,000 rpm and the next gear lands near %.0f rpm. Assumes no clutch slip.",6000*tv(r,"gear"..(gear+1))/tv(r,s[1]))
   end
   rows[#rows+1]={name=s[2],spec=why or pitValue(r,c,s,d),price=0,
-   tip=why or tip,action=why and "Locked" or "Adjust",mesh="r6align"}
+   tip=why or tip,action=why and "Locked" or "Adjust",mesh="r6align",
+   -- These have a knob, a dial or a bolt on the car.
+   hide180=boxed() and (s[1]=="valve" or s[1]=="preload" or s[1]=="launch" or s[1]=="lock") or nil}
  end
  return rows
 end
@@ -877,11 +942,26 @@ function M.trackBuy(d,i,delta)
  local x=trackKit[i]
  if x then
   if owns(r,x.k) then return false,x.k=="lineLock" and M.trackRows(d)[i].tip or x.name.." already fitted" end
-  local why=kitFault(r,x.k)
+  if r.track and r.track.own[x.k] then return false,x.name.."   /   "..(shadetree_parts120 and shadetree_parts120.location(d,track186.key(x.k)) or "In the shop") end
+  local why=not (boxed() and x.k=="lineLock") and kitFault(r,x.k)
   if why then return false,why end
   local b=shadetree_business.ensure(d)
   if b.economy and b.cash<x.price then return false,"Not enough cash" end
   r=M.ensure(d)
+  if boxed() and d.bay1000 then
+   local had=r.track
+   trackState(r).own[x.k]=true
+   track186.boxed(r,x.k)
+   if not shadetree_parts120.reconcile(d) then
+    r.track.own[x.k]=nil
+    for _,v in ipairs(track186.keys(x.k)) do track186.forget(r,v) end
+    if not had then r.track=nil end
+    shadetree_parts120.reconcile(d)
+    return false,"Clear space on the back shelves"
+   end
+   charge(b,x.name,x.price)
+   return true,x.name.."   /   "..shadetree_parts120.location(d,track186.key(x.k))
+  end
   charge(b,x.name,x.price)
   trackState(r).own[x.k]=true
   if x.k=="lineLock" then
@@ -991,7 +1071,11 @@ local function turn(S,r,p,j,delta)
  r[key][slot]=m>0 and m<full(p) and m or nil
  if not next(r[key]) then r[key]=nil end
  S.stroke106={age=0,delta=delta>0 and 1 or -1}
- return true,(stroke or progress(r,p))..(m==0 and not partial(r,p) and "   /   E lift off" or "")
+ local nextAction=""
+ if m==0 and not partial(r,p) then
+  nextAction=p.g.k=="caliper" and S.rear1000 and freight(S.data) and "   /   Caliper hung   /   Pads exposed" or "   /   E lift off"
+ end
+ return true,(stroke or progress(r,p))..nextAction
 end
 -- Metal-to-metal contact lets a wheel carry weight before final torque.
 -- Never treat absent hardware or finger-tight threads as a seated joint.
@@ -1042,7 +1126,7 @@ local function assemblyFault(r,p)
   if why then return name.."   /   "..why end
  end
  if r.loose[p.slot] and not slack092(r,p.slot) then return progress(r,p).."   /   Scroll on the loose hardware" end
- if p.g.wear and wear(r,p.slot)>=100 then return name.." failed   /   Replace" end
+ if p.g.wear and wear(r,p.slot)>=100 then return "Look over the "..name.." first" end
  if p.g.k=="rearShock" and (n>=3 and n<=6)~=(r.parts["leaf"..p.i]==3) then return "Match rear dampers to rear layout" end
  if p.g.k=="caliper" and n~=r.parts["disc"..p.i] then return "Rotor and caliper incompatible" end
 end
@@ -1115,6 +1199,15 @@ function M.blocked(d)
   if why then return why end
  end
  return mismatch(d,r)
+end
+-- Whether a spring or its clamps could let the axle go.
+function M.blocked186(r)
+ for i=3,4 do
+  local _,on=M.slack096(r,"leaf"..i)
+  if r.parts["leaf"..i]==0 or on<.5 then return true end
+  local first=i==3 and 1 or 3
+  if levelOf(r,bySlot.axle,first)==0 and levelOf(r,bySlot.axle,first+1)==0 then return true end
+ end
 end
 function M.fault(d,check)
  if not d.vehicle600 or not d.vehicle600.running and not d.vehicle600.bare then return end
@@ -1288,6 +1381,7 @@ function M.packet(d)
   p.line[i]=wear(r,(i<=2 and "hose" or "rearHose")..i)
   p.air[i]=r.air[i] or not r.fluid
  end
+ track186.packet(d,p)
  return p
 end
 function M.receive(d,report)
@@ -1327,7 +1421,7 @@ local function locked(r,p,c)
  if i>0 and c.wheels[i]>0 then return "Remove the "..corners[i].." wheel first" end
  if k=="rearBar" and r.parts.leaf3~=3 then return "Four-link rear only" end
  if k=="axle" and rearValue(r)>0 then return "Remove rear sway bar first" end
- if k=="axle" and (c.shaft>0 or c.diff>0 or c.ratio>0) then return "Remove shaft, carrier and gears first" end
+ if k=="axle" and (c.shaft>0 or c.diff>0 or c.ratio>0 or (c.pinion186 or 0)>0) then return "Remove shaft, carrier and gears first" end
  if k=="master" and r.parts.master>0 then
   for j=1,4 do if c.wheels[j]>0 then return "Expose all four brakes first" end end
  end
@@ -1335,11 +1429,38 @@ local function locked(r,p,c)
   if c.wheels[1]>0 or c.wheels[2]>0 then return "Remove both front wheels" end
  end
 end
+-- The side gears let go only when both shafts have slid out.
+function M.shafts186(d)
+ local r=d.vehicle600 and d.vehicle600.running
+ if not r then return not (d.vehicle600 and d.vehicle600.bare) end
+ return r.parts.rearHub3>0 or r.parts.rearHub4>0
+end
+-- A leaf spring leaves while the axle stays. Its shock is off the plate, its
+-- four U-bolt nuts and both eye bolts are out, and the other spring keeps the
+-- axle from rolling away.
+local function springFree(r,i)
+ if r.parts.axle==0 or r.parts["leaf"..i]>2 or i<3 then return "Rear axle first" end
+ local other=r.parts["leaf"..(7-i)]
+ if other==0 or other>2 then return "One spring at a time   /   The other one locates the axle" end
+ local first=i==3 and 1 or 3
+ for j=first,first+1 do
+  if levelOf(r,bySlot.axle,j)>0 then return "The U-bolts still clamp it to the axle" end
+ end
+ if r.parts["rearShock"..i]>0 and levelOf(r,bySlot["rearShock"..i],1)>0 then return "The shock still ties the spring plate down" end
+end
+M.springFree186=springFree
+function M.level186(d,slot,j) return levelOf(d.vehicle600.running,bySlot[slot],j) end
 local function childOf(r,p)
+ local bar186=track186.holds(r,p.slot)
+ if bar186 then return bar186 end
+ if p.g.k=="leaf" and r.parts.axle>0 and r.parts[p.slot]<3 then return springFree(r,p.i) end
  for _,other in ipairs(parts) do
   if r.parts[other.slot]>0 then
    for _,need in ipairs(other.needs) do
-    if need==p.slot then return "Remove "..other.g.name.." first" end
+    if need==p.slot then
+     if p.g.k=="disc" and other.g.k=="caliper" and clearsDisc1500(r,p.i) then return end
+     return "Remove "..other.g.name.." first"
+    end
    end
   end
  end
@@ -1381,6 +1502,7 @@ local function partAction(r,c,p,delta,S,held,unpaired)
  if p==bar then adoptBar(r) end
  local n=r.parts[slot]
  local pair=brakes(S) and (g.k=="pad" or g.k=="shoe")
+ if pair and g.k=="pad" and r.parts["disc"..i]==0 then return false,"Seat the rotor first" end
  if pair and g.k=="pad" and not hung(r,i) then return false,"Back out both caliper guides first" end
  if pair and n~=0 and not unpaired then return false,"Aim at each friction piece" end
  if brakes(S) and g.k=="drum" and n==0 and r.parts["shoe"..i]>0 then
@@ -1390,6 +1512,9 @@ local function partAction(r,c,p,delta,S,held,unpaired)
  if n~=0 then
   why=childOf(r,p)
   if why then return false,why end
+  if g.k=="leaf" and r.parts.axle>0 and S.under and S.under.lift=="post" and S.under.transJack~="axle" then
+   return false,"The axle hangs on its springs   /   Hold it up with the transmission jack"
+  end
   if g.bolts then
    if delta~=0 then return false,progress(r,p).."   /   Scroll on a fastener" end
    if partial(r,p) then return false,nameOf(p).."   /   Finish backing off the fasteners" end
@@ -1404,6 +1529,9 @@ local function partAction(r,c,p,delta,S,held,unpaired)
    if not freight(S.data) then r.wear[id]=nil end
   end
   local oldWear=wear(r,slot,n)
+  -- Bent in a crash, not just worn. New bushings will not cure that.
+  local crash=S.data.vehicle600.impact410
+  local bent180=crash and crash[slot]==n and g.wear
   r.parts[slot]=0;r.loose[slot]=nil
   if slot==hub(i) then r.pressed[i]=false end
   hydraulic(r,p)
@@ -1415,6 +1543,9 @@ local function partAction(r,c,p,delta,S,held,unpaired)
     v.part090=record
     r.mounted090[slot]=nil
    else spare090.record(S.data,v,g.k,i,oldWear) end
+   if bent180 and oldWear>0 then v.part090.hurt180=oldWear end
+   -- Its bent beams leave with it, and come back if it is refitted.
+   v.part090.bend180=S.data.vehicle600.damage420 and S.data.vehicle600.damage420[slot]
    spare090.withdraw(S.data,v)
    if pair then friction.transfer(friction.stage(r,i,true),g.k,nil) end
    return shadetree_bay1000.carry340(S,nil,v,i>0 and i or nil)
@@ -1437,19 +1568,37 @@ local function partAction(r,c,p,delta,S,held,unpaired)
   if ids and ids[slot] then return false,"Pick up "..nameOf(p).."   /   "..location(S.data,ids[slot]) end
   if r.issued090 and r.issued090[slot..":"..n] then return false,"Bring the matching part to the mount" end
  end
- if slot==hub(i) and not r.pressed[i] then return false,"Carry hub to press at Tire Service, outside right of door" end
+ local input=held and S.data.bay1000 and S.data.bay1000.items[S.grip10]
+ local recovered=slot==hub(i) and input and input.part090 and input.part090.takeoff142
+ -- A hub bent in a crash still has its bearing in it.
+ local bent180=slot==hub(i) and input and input.part090 and input.part090.hurt180
+ if slot==hub(i) and not bent180 and not (recovered and input.part090.pressed or not recovered and r.pressed[i]) then
+  return false,"Carry the hub to the shop press by the wall"
+ end
  if g.k=="rearShock" and (n>=3 and n<=6)~=(r.parts["leaf"..i]==3) then return false,"Match shocks to leaves or coilovers to four-link" end
  if g.k=="axle" and r.parts.leaf3~=r.parts.leaf4 then return false,"Match left and right rear layout" end
+ if g.k=="disc" and r.parts["caliper"..i]>0 and r.parts["caliper"..i]~=n then
+  return false,"This rotor needs a matching caliper"
+ end
  if g.k=="caliper" and r.parts["disc"..i]~=n then return false,"Select the matching calipers with the wheel" end
- local input=held and S.data.bay1000 and S.data.bay1000.items[S.grip10]
  local actual=input and input.part090 and input.part090.wear or wear(r,slot,n)
- if actual>=100 then return false,"Order a replacement at the computer" end
  if input and input.part090 then
   local key=slot..":"..n
   r.owned[g.k..n]=true
   if g.wear then r.wear[key]=actual end
   r.mounted090=r.mounted090 or {}
   r.mounted090[slot]=input.part090
+  if input.part090.hurt180 then
+   local a=S.data.vehicle600
+   a.impact410=a.impact410 or {};a.impact410[slot]=n
+  end
+  if input.part090.bend180 then
+   local a=S.data.vehicle600
+   a.damage420=a.damage420 or {};a.damage420[slot]=input.part090.bend180
+   input.part090.bend180=nil
+   S.refinish410=true
+  end
+  if recovered or bent180 then r.pressed[i]=true end
   spare090.fitted(input)
  end
  if g.k=="leaf" and n==3 and r.parts.rearBar==nil then adoptBar(r) end
@@ -1468,79 +1617,67 @@ local function pressIndex(r,u)
  if u.press and not r.pressed[u.press] then return u.press end
  for i=1,4 do if not r.pressed[i] then return i end end
 end
-local function adjustSetting(r,delta)
- local j=r.setting or 1
+-- Suspension and brake settings are made at the part itself, wheel off.
+-- E changes between two settings on one part, scrolling turns it.
+local knobs184={
+ camber={{"camber","caster"},{"camber","caster"}},
+ spacer={{"offsetF"},{"offsetF"},{"offsetR"},{"offsetR"}},
+ collar={{"height","rate"},{"height","rate"},{"riseL","rearRate"},{"riseR","rearRate"}},
+ knob={{"bump","rebound"},{"bump","rebound"},{"rearBump","rearReturn"},{"rearBump","rearReturn"}},
+ swayArm={{"bar"}},bias={{"bias"}}}
+local at184={camber={{-.350,.020,.197}},spacer={{.020,0,.100},{},{.020,0,.100}},
+ collar={{-.235,.061,-.070},{},{-.330,.062,-.090}},knob={{-.250,.030,.060},{},{-.385,.112,.050}}}
+local holder184={camber="upper",collar="spring",knob="shock"}
+local name184={camber="Camber shims",caster="Caster shims",offsetF="Front wheel spacers",offsetR="Rear wheel spacers",
+ height="Ride height",rate="Spring rate",riseL="Ride height",riseR="Ride height",rearRate="Rear spring rate",
+ bump="Compression",rebound="Rebound",rearBump="Compression",rearReturn="Rebound",bar="Sway bar arms",bias="Front brake bias"}
+local function amount184(r,a)
+ local x=r.align[a[1]]
+ if a[9]=="ratio" then local n=math.floor((x-a[4])/a[7]+.5);return n==0 and "Stock" or string.format("%+d from stock",n) end
+ if a[9]=="mm" then return x==0 and "Stock" or string.format("%+.2f in",x/25.4) end
+ if a[9]=="kN/m" then return string.format("%d lb/in",math.floor(x*5.710147/5+.5)*5) end
+ if a[9]=="%" then return x.."%" end
+ return "Click "..math.floor((x-a[5])/a[7]+.5).." of "..math.floor((a[6]-a[5])/a[7]+.5)
+end
+local function knob184(r,u,id)
+ local kind,i=id:match("^(%a+)([1-4])$")
+ kind=kind or id;i=tonumber(i) or 1
+ local list=knobs184[kind] and knobs184[kind][i]
+ if not list then return end
+ local open={}
+ for _,k in ipairs(list) do if enabled(r,tuning[k]) then open[#open+1]=tuning[k] end end
+ if #open==0 then return end
+ local n=((u.knob184 and u.knob184[kind] or 1)-1)%#open+1
+ return open[n],kind,i,#open,n
+end
+-- Fitted, and nothing left loose.
+local function solid184(r,slot) return (r.parts[slot] or 0)>0 and not r.loose[slot] end
+local function ready184(r,c,kind,i)
+ if kind=="swayArm" then return solid184(r,"sway") end
+ if kind=="bias" then return solid184(r,"master") end
+ if c.wheels[i]~=0 then return false end
+ local part=holder184[kind]
+ return not part or solid184(r,(i>2 and "rearShock" or part)..i)
+end
+local function turn184(S,r,u,c,id,delta)
+ local a,kind,i,count,n=knob184(r,u,id)
+ if not a then return end
+ if u.hand or not ready184(r,c,kind,i) then return false,"Secure the part first" end
  if delta==0 then
-  repeat j=j%#adjust+1 until enabled(r,adjust[j])
-  r.setting=j
- else
-  local a=adjust[j]
-  if not enabled(r,a) then return false,"Requires matching adjustable hardware" end
-  local x=math.max(a[5],math.min(a[6],r.align[a[1]]+(delta>0 and a[7] or -a[7])))
-  r.align[a[1]]=x
-  if a[1]=="toe" then r.crossToe080=nil end
+  if count<2 then return false,"Scroll to adjust" end
+  u.knob184=u.knob184 or {};u.knob184[kind]=n%count+1
+  a=knob184(r,u,id)
+  return true,name184[a[1]].."   /   "..amount184(r,a)
  end
- local a=adjust[j]
- return true,a[2].."   "..value(r,a)
-end
-local function carriedWheel(c,u,r,S)
- if u.hand~="front" and u.hand~="rear" then return end
- local start=u.hand=="front" and 1 or 3
- local key=profile.rubber500(start,u.part)
- local j=r.rubber[key]
- if u.balanced then return end
- local v=S.rear1000 and tires090.near(S.data,key,j)
- if v then j=v.tire090.choice elseif S.rear1000 or not j or (r.stock[key..j] or 0)<1 then return end
- local i=u.tireSide and (u.tireSide==start or u.tireSide==start+1) and u.tireSide or start
- if not u.tireSide and c.wheels[start+1]~=u.part and r.fit[wheel(start,u.part)]==j and r.fit[wheel(start+1,u.part)]~=j then i=start+1 end
- if c.wheels[i]==u.part then i=i==start and start+1 or start end
- if c.wheels[i]==u.part then return end
- return {i=i,slot=wheel(i,u.part),sku=key..j,choice=j,step=1,tag=v and v.tire090.tag,label=v and v.label}
-end
-local fee=25
-local function balanced(c,u,r,m,S)
- if not m.tag and (r.stock[m.sku] or 0)<1 then return false,"Out of tires" end
- if c.wheels[m.i]==u.part then return false,"Remove the wheel first" end
- local rubber
- if m.tag then
-  local ok,msg=tires090.swap(S,c,u,r,m)
-  if not ok then return false,msg end
-  rubber=msg
- else r.stock[m.sku]=r.stock[m.sku]-1 end
- r.fit[m.slot]=m.choice
- if r.edge068 then r.edge068[m.slot]=rubber and rubber.edge or nil end
- c.used[m.slot]=rubber and rubber.wear or 0
- u.machine=nil;u.balanced=m.i;u.tireSide=nil
- return true,corners[m.i].." balanced   /   K fit wheel or return"
-end
-local function machine(c,u,r,k,delta,S)
- local m=u.machine
- if delta~=0 then
-  if k=="changer" and not m then
-   local current=carriedWheel(c,u,r,S)
-   if not current then return false,"Reserve loose tires for the carried rim first" end
-   local other=current.i%2==0 and current.i-1 or current.i+1
-   if c.wheels[other]==u.part then return false,"Remove "..corners[other].." first" end
-   u.tireSide=other
-   return true,"Next rim   /   "..corners[other]
-  end
-  return false,"Press K"
+ if kind=="camber" then
+  local fit,why=shadetree_tools1000.feedback111(S,"under","upper"..i)
+  if fit~="fit" and fit~="hand" then return false,why end
  end
- if not m then
-  if k~="changer" then return false,"Mount a tire at the changer first" end
-  m=carriedWheel(c,u,r,S)
-  if not m then return false,"Set a matching tire beside the changer, then bring the wheel" end
-  u.machine=m;u.tireSide=nil
-  return true,(m.label or "Clamped").."   /   K break the bead"
- end
- if k=="changer" then
-  if m.step==1 then m.step=2;return true,"Bare rim   /   K mount new tire" end
-  if m.step==2 then m.step=3;return true,"Bead seated   /   K at balancer" end
-  return false,"Use the wheel balancer"
- end
- if m.step<3 then return false,"Finish mounting the tire" end
- if m.step==3 then m.step=4;return true,"Spin complete   /   K fit weights" end
- return balanced(c,u,r,m,S)
+ local x=r.align[a[1]]+(delta>0 and a[7] or -a[7])
+ if x<a[5] or x>a[6] then return false,name184[a[1]].." at the end of its travel" end
+ r.align[a[1]]=x
+ S.stroke106={age=0,delta=delta>0 and 1 or -1}
+ return true,name184[a[1]].."   /   "..amount184(r,a)
 end
 local diag=extensions and require("shadetreeChassis370") or dofile("mod/lua/common/shadetreeChassis370.lua")
 local checks370={spin="roll",rock="play",bounce="damp",vertical="lift"}
@@ -1563,7 +1700,7 @@ function M.before(S,k,delta)
  local u,c,r=S.under,S.data.business.car500,M.ensure(S.data)
  if k:match("^rack_") then
   if u.hand and (k~="rack_"..u.hand or delta~=0) then return end
-  u.machine=nil;u.balanced=nil;u.tireSide=nil
+  u.tireSide=nil
   return
  end
  local check,ix=k:match("^run_(%a+)([1-4])$")
@@ -1589,7 +1726,7 @@ function M.before(S,k,delta)
    if check=="rock" or check=="vertical" then
     m.text=(braked and "Brake held   /   " or "")..(m.sound=="metal" and "Double knock" or "Quiet")
    elseif check=="spin" then
-    m.text=m.sound=="squeal" and "Steady scrape" or m.sound=="metal" and "Low rumble" or "Quiet"
+    m.text=m.feel
    else m.text="Watch the rebound"..(m.low096 and "   /   Sits low before you push" or "") end
   end
   diag.start(S,i,m)
@@ -1622,8 +1759,6 @@ function M.before(S,k,delta)
  end
  if i and c.wheels[i]==0 and u.hand then
   if delta~=0 then return false,"K   Fit wheel first" end
-  if u.machine then return false,"Balance the tire first" end
-  if u.balanced and u.balanced~=i then return false,"Use "..corners[u.balanced].." hub" end
   local why=cornerOff(r,i)
   if why then return false,why end
  end
@@ -1636,20 +1771,8 @@ function M.before(S,k,delta)
  end
  local id=k:match("^run_(.+)$")
  if not id then return end
- if u.balanced and (id=="counter" or id=="changer" or id=="balance") then return false,corners[u.balanced].." balanced   /   Fit or return that wheel first" end
- if id=="counter" then
-  if delta~=0 then return false,"K   Pay for mounting and balance" end
-  if u.machine then return false,"Finish the wheel on the machine" end
-  local m=carriedWheel(c,u,r,S)
-  if not m then return false,"Bring the matching wheel and order tires first" end
-  local b=S.data.business
-  if b.economy and b.cash<fee then return false,"Need $25   /   Use the changer yourself for free" end
-  local ok,msg=balanced(c,u,r,m,S)
-  if ok then charge(b,corners[m.i].." mount and balance",fee) end
-  return ok,msg
- end
- if id=="changer" or id=="balance" then return machine(c,u,r,id,delta,S) end
  if u.hand then return false,"Set down the part first" end
+ if knobs184[id:match("^%a+")] then return turn184(S,r,u,c,id,delta) end
  if brakes(S) then
   local kind,index,n=friction.read(id)
   if kind then
@@ -1663,7 +1786,6 @@ function M.before(S,k,delta)
    return partAction(r,c,p,0,S,nil,true)
   end
  end
- if id=="align" then return adjustSetting(r,delta) end
  if id=="press" then
   if S.rear1000 and freight(S.data) then return bench080.use(S,r,delta) end
   local j=pressIndex(r,u)
@@ -1725,7 +1847,8 @@ function M.before(S,k,delta)
  local mount,j=hardware(id)
  if mount then
   local guides=brakes(S) and mount.g.k=="caliper"
-  local why=locked(r,mount,c) or not guides and childOf(r,mount)
+  local leafy=mount.g.k=="leaf" and r.parts[mount.slot]<3 or mount.slot=="axle" and r.parts.leaf3<3
+  local why=not (leafy and mount.slot=="axle") and locked(r,mount,c) or not guides and not leafy and childOf(r,mount) or mount.slot=="axle" and leafy and track186.holds(r,"axle",j)
   if guides and delta>0 then
    local i=mount.i
    if r.parts["pad"..i]==0 or friction.stage(r,i).friction then return false,"Seat both pads first" end
@@ -1774,10 +1897,8 @@ function M.label(S,k)
  local u,r=S.under,state(S.data)
  local id=k and k:match("^run_(.+)$")
  if not id then
-  if u.machine and not k then return u.machine.step<3 and "K at tire changer" or "K at balancer" end
   return
  end
- local attempted=u.resultKey==k and (u.ttl or 0)>0
  local kind,position,nth=friction.read(id)
  if kind then return friction.hint(friction.stage(r,position),kind,nth) end
  local action,index=id:match("^(%a+)([1-4])$")
@@ -1793,69 +1914,42 @@ function M.label(S,k)
  end
  if action=="sleeve" then
   local fit,hint=shadetree_tools1000.feedback111(S,"under","tie"..index)
-  if not attempted and fit~="fit" then fit,hint=nil,"Scroll to trim toe" end
   S.contact111=fit
   local side=(index=="1" and 1 or -1)
   local offset=r.align.toe-10001+side*(r.crossToe080 or 0)
   local text=S.inspect105 and string.format("   /   %+.2f deg",offset*.007) or ""
   return corners[tonumber(index)].." tie rod"..text.."   /   "..(fit=="fit" and "Scroll to trim toe" or hint)
  end
+ if knobs184[id:match("^%a+")] then
+  local a,kind,i,count=knob184(r,u,id)
+  if not a then return end
+  local tool,hint
+  if kind=="camber" then
+   tool,hint=shadetree_tools1000.feedback111(S,"under","upper"..i)
+   S.contact111=tool
+   if tool=="fit" or tool=="hand" then hint=nil end
+  end
+  return name184[a[1]].."   /   "..amount184(r,a).."   /   "..(hint or "Scroll to adjust"..(count>1 and "   /   E   Next setting" or ""))
+ end
  if id=="fill" then return r.fluid and "Master cylinder   /   Full" or "K   Fill brake reservoir" end
- if u.balanced and (id=="counter" or id=="changer" or id=="balance") then return corners[u.balanced].." balanced   /   Fit or return wheel" end
- if id=="counter" then
-  local m=carriedWheel(S.data.business.car500,u,r,S)
-  return m and ((m.label or corners[m.i]).."   /   K pay $25 to mount and balance") or "Tire service   /   Bring matching wheel and tires"
- end
- if id=="changer" then
-  local current=not u.machine and carriedWheel(S.data.business.car500,u,r,S)
-  if current then return (current.label or corners[current.i]).."   /   K clamp   /   Scroll for side" end
-  return ({"K break bead","K mount tire","Move to balancer","K balance"})[u.machine and u.machine.step or 0] or "K clamp wheel   /   Bring matching rim and tires"
- end
- if id=="balance" then return u.machine and u.machine.step==4 and "K apply weights" or "K spin wheel" end
  if id=="press" then
   if S.rear1000 and freight(S.data) then return bench080.label(S) end
   local j=pressIndex(r,u)
   return j and "K press "..corners[j].." bearing   /   Scroll to choose" or "Bearing press   /   All seated"
  end
- if id=="align" then
-  local a=adjust[r.setting or 1]
-  return a[2].."   "..value(r,a).."   /   K next   Scroll to adjust"
- end
  local i=tonumber(id:match("^bleed([1-4])$"))
  if i then
   if S.rear1000 and r.air[i] then
    local step=r.bleed068 and r.bleed068[id] or 0
-   local fit,hint=shadetree_tools1000.feedback111(S,"under",id)
-   local title=corners[i].." bleeder   /   "
-   if step==1 then return title.."E   Pump   /   Watch the hose" end
-   if fit~="fit" then
-    if S.inspect105 then return title.."Needs 3/8 in" end
-    return title..(attempted and hint or "Check wrench fit")
-   end
-   if S.inspect105 then return title.."3/8 in   /   Scroll to turn" end
-   return title..(step==2 and "Scroll up to close" or "Scroll down to open")
+   return shadetree_tools1000.line194(S,"under",id,step==0 and 3 or 0,{name=side186[i].." bleeder",
+    why=step==1 and "E   Pump   /   Watch the hose" or nil,tip=step==2 and "Scroll up to close" or "Scroll down to open"})
   end
   return corners[i].."   /   "..(r.air[i] and "K bleed circuit" or "Clear fluid")
  end
  local mount,j=hardware(id)
  if mount then
-  local on=secured(maskOf(r,mount),j)
-  local fit,hint=advice(S,mount,j,on)
-  if S.rear1000 and shadetree_tools1000 then
-   local level=levelOf(r,mount,j)
-   fit,hint=shadetree_tools1000.feedback111(S,"under",mount.slot,level)
-   if fit=="fit" then hint=on and "Scroll down" or "Stop "..level.." / 3" end
-  end
-  if not attempted and not S.inspect105 then
-   if on then return nameOf(mount).."   /   #"..j.." secured   /   Scroll down to loosen" end
-   if fit~="fit" then fit,hint=nil,"Scroll to turn" end
-  end
-  S.contact111=fit
-  S.contactSlot240=mount.slot
-  if S.inspect105 and shadetree_tools1000 then
-   return shadetree_tools1000.inspect("under",mount.slot).."   /   "..count(maskOf(r,mount)).." of "..mount.g.bolts
-  end
-  return progress(r,mount).."   /   #"..j.."  "..hint
+  if not shadetree_tools1000 then return "Tab   Choose a wrench" end
+  return shadetree_tools1000.line194(S,"under",mount.slot,levelOf(r,mount,j),{name=M.caption142(k) or M.title186(S,k),key=mount.slot.."_"..j})
  end
  local p=bySlot[id]
  if not p then return end
@@ -1877,7 +1971,16 @@ function M.label(S,k)
  local title=(corners[p.i] or "").." "..p.g.variants[option]
  if not ((p.g.k=="leaf" or p.g.k=="rearShock") and option>=3 or p.g.k=="box" and option>3) then title=title.." "..p.g.name end
  if n==0 then return title.."   K fit   /   Scroll to choose" end
- if p.g.wear and (not S.rear1000 or S.inspect105) then title=title..string.format("   %.0f%% worn",wear(r,id)) end
+ if p.g.k=="caliper" and brakes(S) then
+  if hung(r,p.i) then
+   if r.parts["disc"..p.i]==0 then return title.."   /   Hung clear   /   Seat rotor first" end
+   if r.parts["pad"..p.i]==0 then return title.."   /   Clear for rotor service" end
+   return title.."   /   Pads exposed   /   Tighten guides to fit"
+  end
+  local guides=bySlot[id]
+  local left=(levelOf(r,guides,1)>0 and 1 or 0)+(levelOf(r,guides,2)>0 and 1 or 0)
+  return title.."   /   "..left..(left==1 and " guide threaded" or " guides threaded").."   /   Scroll on guides"
+ end
  if partial(r,p) then return title.."   /   Partly threaded" end
  if p.g.bolts and maskOf(r,p)>0 then return title.."   /   "..count(maskOf(r,p)).." of "..p.g.bolts.." tight   /   Scroll on bolts" end
  return title.."   /   K remove"
@@ -1886,28 +1989,119 @@ end
 -- Service targets on the far side of a mounted disc are geometrically
 -- reachable by the generic picker. Intersect the sightline with the disc,
 -- so an inner tie rod cannot steal aim through the friction surface.
-function M.exposed(S,eye,f,key,angle)
- local i=tonumber(key:match("^run_%a+([12])"))
+function M.exposed(S,eye,f,key,angle,point)
+ local i=tonumber(key:match("^run_%a+([1-4])"))
  if not i or not S.rear1000 or not S.frontHubs080 then return true end
  local h=S.frontHubs080[i]
  local r=S.data.vehicle600 and S.data.vehicle600.running
  if not h or not r then return true end
  local kind=key:match("^run_(%a+)")
- local shield=kind=="tie" or kind=="sleeve" or kind=="upper" or kind=="lower" or kind=="knuckle" or kind=="spring" or kind=="shock"
+ if i>2 and kind~="rearShock" then return true end
+ local shield=kind=="rearShock" or kind=="tie" or kind=="sleeve" or kind=="camber" or kind=="collar" or kind=="knob" or kind=="upper" or kind=="lower" or kind=="knuckle" or kind=="spring" or kind=="shock"
  if not shield and not key:match("_[1-4]$") then return true end
- local p=S.underTargets[key]
+ local p=point or S.underTargets[key]
  local v=p-eye
  local depth=v:dot(f)
  if angle and angle>.034 and angle*depth>.018 then return false end
- local n=r.parts["disc"..i]
+ local n=r.parts[(i>2 and "drum" or "disc")..i]
  if not shield or not n or n==0 then return true end
- local axis=S.rot*vec3(i==1 and -1 or 1,0,0)
- local d=f:dot(axis)
- if d>=-.03 then return true end
+ local axis=S.rot*vec3(i%2==1 and -1 or 1,0,0)
+ if i>2 then return not profile.blocked142(h-axis*.014,axis,.130,eye,f,depth) end
  local face=h-axis*.038
- local dist=(face-eye):dot(axis)/d
- if dist<=0 or dist>=depth then return true end
- return (eye+f*dist-face):length()>(n==2 and .153 or .142)
+ return not profile.blocked142(face,axis,n==2 and .153 or .142,eye,f,depth)
+end
+local noun186={lower="lower arm",upper="upper arm",knuckle="spindle",spring="spring",shock="shock",box="steering box",tie="tie rod",
+ sway="front sway bar",rearBar="rear sway bar",leaf="leaf spring",axle="rear axle",rearShock="shock",hub="hub",rearHub="axle shaft",disc="rotor",
+ caliper="caliper",pad="brake pads",cylinder="wheel cylinder",shoe="brake shoes",drum="brake drum",master="master cylinder",hose="brake hose",
+ rearHose="brake line"}
+local side186={"Front left","Front right","Rear left","Rear right"}
+-- Plain name of the part or fastener under the crosshair.
+function M.title186(S,k)
+ local id=k:match("^run_(.+)$")
+ if not id then return end
+ if id=="fill" then return "Master cylinder" end
+ if id=="press" then return "Bearing press" end
+ local action,i=id:match("^(%a+)([1-4])$")
+ i=tonumber(i)
+ if checks370[action] then return side186[i].." wheel" end
+ if action=="sleeve" then return side186[i].." tie rod sleeve" end
+ if action=="bleed" then return side186[i].." bleeder" end
+ if knobs184[id:match("^%a+")] then
+  local a=knob184(state(S.data),S.under,id)
+  return a and name184[a[1]]
+ end
+ local p,j=hardware(id)
+ p=p or bySlot[id]
+ if not p then return end
+ local g=p.g.k
+ local link=g=="leaf" and state(S.data).parts[p.slot]==3
+ local noun=link and "link arm" or noun186[g] or p.g.name
+ if j then
+  if g=="axle" then return (j<3 and "Left" or "Right").." U-bolt nut "..(j<3 and j or j-2) end
+  noun=noun..(g=="leaf" and (link and (j==1 and " front bolt" or " rear bolt") or j==1 and " front eye bolt" or " shackle bolt")
+   or g=="hub" and " nut" or p.g.bolts==1 and " bolt" or " bolt "..j)
+ end
+ if p.i>0 then return side186[p.i].." "..noun end
+ return noun:sub(1,1):upper()..noun:sub(2)
+end
+function M.caption142(key)
+ if not key then return end
+ local kind,i,n=key:match("^run_(%a+)([1-4])_?([12]?)$")
+ if kind then return profile.suspension142(kind,tonumber(i),tonumber(n)) end
+end
+-- Serviceable positions only. Keep a direct hit on a neighboring fastener.
+function M.spanPick142(S,eye,f,key,angle)
+ S.spanContact142=nil
+ local t=S.underTargets
+ if not t or not S.rear1000 then return key end
+ -- The four hand checks occupy the sidewall sectors around the rim.
+ -- Preserve direct valve, cap, lug and stand hits, and require a live
+ -- target for the test (wheel seated and clear of the ground).
+ if not key and S.frontHubs080 and S.rot then
+  for i,h in ipairs(S.frontHubs080) do
+   if t["run_spin"..i] then
+    local axis=S.rot*vec3(i%2==1 and -1 or 1,0,0)
+    local dot=f:dot(axis)
+    if dot<-.14 then
+     local car=S.data.business.car500
+     local _,tire=profile.resolve(S.data,i,car.wheels[i])
+     local d=(h+axis*(tire and tire.halfWidth or .095)-eye):dot(axis)/dot
+     if d>.05 and d<2.6 then
+      local p=eye+f*d
+      local v=p-h
+      local y,z=v:dot(S.rot*vec3(0,1,0)),v:dot(S.rot*vec3(0,0,1))
+      local rr=y*y+z*z
+      if rr>.215^2 and rr<(tire and tire.radius or .301)^2 and d<castRayStatic(eye,f,3)+.065 then
+       local check=math.abs(y)>math.abs(z) and (y<0 and "spin" or "rock") or (z>0 and "bounce" or "vertical")
+       local id="run_"..check..i
+       if t[id] then S.spanContact142=p;return id end
+      end
+     end
+    end
+   end
+  end
+ end
+ if not S.spans142 then return key end
+ local best=angle or .055
+ local reach
+ for _,id in ipairs(S.spans142) do
+  local a,b=t[id.."_1"],t[id.."_2"]
+  if a and b and t[id] then
+   local p=profile.span142(a,b,eye,f)
+   local v=p-eye
+   local d=v:dot(f)
+   if d>.05 and d<2.6 then
+    local r=(v-f*d):length()
+    local score=(r+.013)/d
+    if r<(id:find("tie") and .028 or .039) and (score<best or key==id and r/d<best)
+       and M.exposed(S,eye,f,id,nil,p) then
+     reach=reach or castRayStatic(eye,f,3)+.065
+     if d<reach then key,best,S.spanContact142=id,score,p end
+    end
+   end
+  end
+ end
+ return key
 end
 local at,handles,seats=profile.at,profile.handles,profile.seats
 -- Position the rotor hat against the outer mounting face of the hub.
@@ -1916,11 +2110,12 @@ local fit080={disc={-.036,0,0},pad={-.031,-.115,.019},caliper={-.031,-.115,.019}
 local cap080={{.030,0,0}}
 local axes={x={1,0,0,0,0},["-x"]={-1,0,0,0,math.pi},y={0,1,0,0,math.pi*.5},
  ["-y"]={0,-1,0,0,-math.pi*.5},down={0,0,-1,math.pi*.5,0}}
--- The native front suspension uses the same shape in hand and on the
+-- The native suspension uses the same shape in hand and on the
 -- car. These positions are measured at the eyes and ends of the actual
 -- stock parts relative to the wheel axis. Mirror X only, never fore/aft.
 local showroom=extensions and require("shadetreeShowroom440")
 local frontNative={
+ rearShock={grip={-.348,.084,-.038},{-.306,.039,-.14,"down"},{-.427,.146,.130,"up"}},
  lower={grip={-.201,.133,-.126},{-.507,-.076,-.071,"-y"},{-.405,.303,-.061,"y"}},
  upper={grip={-.215,.080,.194},{-.350,-.078,.197,"-y"},{-.350,.115,.197,"y"}},
  spring={grip={-.205,.061,-.016}},
@@ -1932,37 +2127,40 @@ local frontNative={
 axes.up={0,0,1,-math.pi*.5,0}
 local centered={}
 local function frontShape(k,n,i)
- if not showroom or not frontNative[k] then return end
+ if not showroom or not frontNative[k] or k=="rearShock" and n>=3 then return end
  local key=native500.key(k,n,i)
  if centered[key]==nil then
   local path,size=showroom.bodyShape(key)
   -- Showroom rotates the source 180 degrees around Z and recentres
   -- each half separately. Undo only the centring, relative to the hub.
-  local x=i==0 and 0 or i==1 and .75 or -.75
-  centered[key]=path and vec3(x-size[4],-1.38-size[5],size[6]-.29) or false
+  local x=i==0 and 0 or i%2==1 and .75 or -.75
+  centered[key]=path and vec3(x-size[4],(k=="rearShock" and 1.4 or -1.38)-size[5],size[6]-.29) or false
  end
  if centered[key] then return key,centered[key] end
 end
--- The customer front axle uses these same measured stock mounts.
+-- Both customer axles use the same measured stock mounts.
 function M.frontShape090(k,i)
  local key,offset=frontShape(k,1,i)
  return key,offset,frontNative[k]
 end
 local rearSeats={{-.518,.174,-.001,"down"},{-.30,-.123,.008,"down"},{.30,-.123,.008,"down"},{.518,.174,-.001,"down"}}
-local function mounts(r,p,n,pos,side,place,possible,target,hubs,native)
+local function mounts(r,p,n,pos,side,place,possible,target,hubs,native,warp)
  local k=p.g.k
  local list=native or k=="hub" and cap080 or p==bar and rearSeats or seats[k=="leaf" and n==3 and "link" or k=="axle" and r.parts.leaf3==3 and "linkedAxle" or k]
  local m=maskOf(r,p)
  for j,s in ipairs(list) do
   local id=p.slot.."_"..j
   local axis=s[4] or "x"
-  local left=native and p.i==1
+  local left=native and p.i%2==1
   if left and (axis=="x" or axis=="-x") then axis=axis=="x" and "-x" or "x" end
   local a=axes[axis]
   local mirror=p.i==3 and (k=="leaf" and n==3 or k=="rearShock" and n==8)
   local d=.016*(3-levelOf(r,p,j))/3
-  local x=left and -s[1] or s[1]
-  local point=pos+side*vec3((mirror and -1 or 1)*(x+d*a[1]),s[2]+d*a[2],s[3]+d*a[3])
+  local x,z=left and -s[1] or s[1],s[3]
+  if k=="axle" and n>0 and r.parts.leaf3<3 and shadetree_bounds1000 and shadetree_bounds1000.uBolt186 then
+   x,z=(x<0 and -1 or 1)*.610,r.parts[j<=2 and "leaf3" or "leaf4"]==2 and -.1379 or -.1279
+  end
+  local point=pos+side*vec3((mirror and -1 or 1)*(x+d*a[1]),s[2]+d*a[2],z+d*a[3])
   -- Keep both pairs of clamp bolts on the springs when track width changes.
   if k=="axle" then
    local wheel=j<=2 and 3 or 4
@@ -1970,34 +2168,84 @@ local function mounts(r,p,n,pos,side,place,possible,target,hubs,native)
   end
   local rot=quatFromEuler(0,-a[4],mirror and math.pi or -a[5])*side
   local mesh=k=="hub" and "Castle" or (k=="cylinder" or k=="master" or k=="rearHub") and "Small" or "Stud"
-  place("running_"..id,"r6160"..mesh,point,rot)
+  if k=="caliper" then rot=quatFromEuler((3-levelOf(r,p,j))*math.pi/3,0,0)*rot end
+  if warp then point,rot=warp(point,rot,j) end
+  place("running_"..id,k=="caliper" and "gear1500Guide" or "r6160"..mesh,point,rot)
   if possible then target(id,point) end
  end
 end
+-- Frame and wheel ends of what hangs on the lift, by slot kind. h is the drop.
+-- Returns warp(point,rot,bolt) and draw(key,mesh,anchor,rot), either may be nil.
+local ends192={
+ lower={{-.07,.015,-.12},{-.456,.113,-.066}},upper={{-.11,-.01,.18},{-.35,.018,.197}},
+ tie={{-.092,-.150,-.065},{-.556,-.166,-.063}},spring={{-.228,0,-.10},{-.228,0,.09}},
+ shock={{-.228,.041,-.124},{-.273,.026,.203}},rearShock={{-.306,.039,-.14},{-.427,.146,.130}}
+}
+local function hanging192(k,i,n,h,hub,pos,R,place)
+ local up=R*vec3(0,0,1)
+ local sx=i%2==0 and 1 or -1
+ local function at(a) return hub+R*vec3(sx*a[1],a[2],a[3]) end
+ if k=="leaf" and n<3 then
+  local function warp(p,rot)
+   local y=(p-pos):dot(R*vec3(0,1,0))
+   return p+up*hang192.bow(h,y),rot
+  end
+  return warp,function(key,mesh,p,side)
+   for name,y in pairs({F=1,R=-1}) do
+    local step,left=hang192.bend(h,name)
+    -- Both springs are alike fore and aft, so neither half needs turning round.
+    local e=R*vec3(0,y*.635,0)
+    local q=hang192.arc(e,e+up*left)
+    place(key..name,(mesh:gsub("^(r6leaf[12])","%1"..name..step)),p,q and R*q or R)
+   end
+  end
+ end
+ if k=="leaf" then
+  -- Four-link: both arms swing about their ends on the axle.
+  local p=pos
+  return hang192.link(p,p+R*vec3(0,.518,.008),up,h)
+ end
+ local e=ends192[k]
+ if not e then return end
+ if k=="rearShock" and n>=3 then e=nil end
+ local lo,hi
+ if e then lo,hi=at(e[1]),at(e[2]) else lo,hi=pos,pos+up*.338 end
+ if k=="lower" or k=="upper" or k=="tie" then return hang192.link(lo,hi,up,h) end
+ if k=="spring" or k=="shock" or k=="rearShock" and n<=6 and n>=3 then
+  -- Stretched between the arm or axle and the frame.
+  local a=k=="rearShock" and 0 or .41*h
+  local s=1+(h-a)/(hi-lo):dot(up)
+  local function warp(p,rot)
+   local z=(p-lo):dot(up)
+   return p+up*(a+z*(s-1)),rot
+  end
+  return warp,function(key,mesh,p,side) place(key,mesh,(warp(p)),side,s) end
+ end
+ -- Rear shock: the body stays on the axle, the rod slides out with the frame.
+ local q=hang192.arc(hi-lo,hi+up*h-lo)
+ local function low(p,rot) if not q then return p,rot end return lo+q*(p-lo),rot and rot*q end
+ local function high(p,rot) if not q then return p+up*h,rot end return hi+up*h+q*(p-hi),rot and rot*q end
+ return function(p,rot) if (p-lo):length()<(p-hi):length() then return low(p,rot) end return high(p,rot) end,
+  function(key,mesh,p,side)
+   local a,c=mesh:match("^(.-)(_c%d)$")
+   a=a or mesh;c=c or ""
+   if not (a:match("^r50_rearShock[LR]$") or a:match("^r6rearShock[78]$")) then return place(key,mesh,low(p,side)) end
+   place(key,a.."lo"..c,low(p,side))
+   place(key.."Rod",a.."up"..c,high(p,side))
+  end
+end
 function M.equipment(S,place)
- local R=S.rot
- local function world(x,y,z) return S.centre+R*vec3(x,y,z) end
- local function put(k,m,p,rot) place("running_"..k,"r6"..m,p,rot) end
- local zero=R*quatFromEuler(0,0,math.pi)
- local align,press=world(3.63,-1.84,0),world(4.56,-5.134,.032)
- local machine,balancer=world(tires090.x,tires090.y,.032),world(3.877,-5.134,.032)
- if S.loft130 then
-  align=world(4.42,-2.53,.020)
-  put("align","align171",align,R*quatFromEuler(0,0,math.pi/2))
- else put("align","align",align,zero) end
- put("service","serviceBay",world(3.775,-5.134,0))
- put("press","press",press)
- put("changer","changer",machine)
- put("counter","160Call",machine+R*vec3(-.244,-.216,.798))
- put("balance","balance",balancer)
- return align,press,machine,balancer
+ local press,turn=bench080.place(S),bench080.turn(S)
+ place("running_press","press184",press,turn)
+ place("running_pressRam","pressRam184",press-vec3(0,0,bench080.travel(S)),turn)
+ return press,turn
 end
 function M.position(S,spawn,move,q,ctx)
  if not ctx or not S.under and not ctx.preview then return end
  local u,c,r=S.under or {},S.data.business.car500,state(S.data)
  local R=S.rot
  local t,place,hubs=ctx.t,ctx.place,ctx.hubs
- if not ctx.preview then S.frontHubs080=hubs end
+ if not ctx.preview then S.frontHubs080,S.spans142=hubs,nil end
  local function target(k,p) t["run_"..k]=p end
  local function put(k,m,p,rot) place("running_"..k,"r6"..m,p,rot) end
  local function relative(i,x,y,z) return hubs[i]+R*vec3(i%2==0 and x or -x,y,z) end
@@ -2006,6 +2254,9 @@ function M.position(S,spawn,move,q,ctx)
  local sharedHit={sway=shared.sway+R*vec3(.39,0,0),master=shared.master+R*vec3(0,.141,.055),box=shared.box,axle=shared.axle+R*vec3(.35,0,0)}
  shared.rearBar=ctx.rear+R*vec3(0,.120,-.066)
  sharedHit.rearBar=shared.rearBar+R*vec3(.183,-.128,.021)
+ local drop192,warps192={},{}
+ for i=1,4 do drop192[i]=hang192.drop(S,hubs[i]) end
+ local frontDrop192=(drop192[1]+drop192[2])*.5
  for _,p in ipairs(allParts) do
   local key,i=p.slot,p.i
   local n=installed(r,p)
@@ -2018,6 +2269,9 @@ function M.position(S,spawn,move,q,ctx)
   local open=not ctx.preview and not u.hand and not locked(r,p,c) and (n==0 and not ready(r,p) or n>0 and not childOf(r,p))
   local active=brakes(S)
   local pair=active and (k=="pad" or k=="shoe")
+  local hands=not ctx.preview and not u.hand
+  -- Eye bolts with the wheel off, U-bolt nuts from below at any time.
+  local clamps=hands and n>0 and (k=="leaf" and n<3 and not locked(r,p,c) or k=="axle" and r.parts.leaf3<3)
   if active and k=="caliper" and not ctx.preview and not u.hand and not locked(r,p,c) and n>0 then
    open=true
    if hung(r,i) then pos=relative(i,-.031,-.188,.121) end
@@ -2027,39 +2281,65 @@ function M.position(S,spawn,move,q,ctx)
   if pair and k=="shoe" and n==0 and r.parts["cylinder"..i]>0 and r.parts["drum"..i]==0 then
    friction.project(r,k,i,nil,nil,false,side,relative,place,target)
   end
-  if pair and k=="pad" then open=not ctx.preview and not u.hand and not locked(r,p,c) and hung(r,i) end
+  if pair and k=="pad" then open=not ctx.preview and not u.hand and not locked(r,p,c) and hung(r,i) and r.parts["disc"..i]>0 end
   local shape,offset=frontShape(k,n,i)
   local native=shape and frontNative[k]
   if native then pos=i==0 and ctx.front or hubs[i];side=R end
+  local h=i>0 and drop192[i] or i==0 and k~="axle" and k~="rearBar" and frontDrop192 or 0
+  local warp,draw
+  if i>0 then warp,draw=hanging192(k,i,n>0 and n or 1,h,hubs[i],pos,R,place)
+  elseif h~=0 then
+   if k=="sway" then
+    local e=ctx.front+R*vec3(0,.070,-.107)
+    warp=hang192.link(e,ctx.front+R*vec3(0,.349,-.006),R*vec3(0,0,1),h)
+   elseif k=="box" or k=="master" then warp=function(p,rot) return p+R*vec3(0,0,h),rot end end
+  end
+  warps192[key]=warp
   if n>0 then
    local mesh,detail=shape or workMesh(k,n,i)
    if k=="hose" and i==1 then mesh="r6hose1L" end
-   if p.g.wear then mesh,detail=condition513.variant(mesh,wear(r,key,n)) end
-   local anchor=native and pos+R*offset or pos
    if k=="caliper" and i==1 then mesh="r80caliperL"..n end
+   if p.g.wear then mesh,detail=condition513.variant(mesh,wear(r,key,n)) else mesh=condition513.level1(mesh) end
+   local anchor=native and pos+R*offset or pos
    if pair then
     if k=="pad" or r.parts["drum"..i]==0 then
      friction.project(r,k,i,n,wear(r,key,n),open,side,relative,place,target)
     end
+   elseif draw then draw("running_"..key,mesh,anchor,side)
+   elseif warp then place("running_"..key,mesh,warp(anchor,side))
    else place("running_"..key,mesh,anchor,side) end
-   local trim=bench080.detail(mesh)
-   if trim then place("trim080_"..key,trim,anchor,side) end
-   if detail then place("wear513_"..key,detail,anchor,side) end
-   if p.g.bolts then mounts(r,p,n,pos,side,place,open,target,hubs,native) end
+   if hanging and k=="caliper" then
+    place("hook1500_"..i,i==1 and "gear1500HookL" or "gear1500HookR",anchor,side)
+   end
+   local trim=bench080.detail(mesh,n)
+   if trim or detail then
+    local p,q=anchor,side
+    if warp then p,q=warp(anchor,side) end
+    if trim then place("trim080_"..key,trim,p,q) end
+    if detail then place("wear513_"..key,detail,p,q) end
+   end
+   if k=="rearHub" then place("spline186_"..i,"axleSpline186",anchor+side*spline186,side) end
+   if p.g.bolts then mounts(r,p,n,pos,side,place,open or clamps,target,hubs,native,warp) end
   end
   if open and not (pair and n>0) then
    local body=i==0 and sharedHit[k] or relative(i,unpack(handles[k]))
    if native then
     local g=native.grip
-    body=pos+R*vec3(i==1 and -g[1] or g[1],g[2],g[3])
+    body=pos+R*vec3(i%2==1 and -g[1] or g[1],g[2],g[3])
    end
    if hanging and k=="caliper" then body=pos end
    if hanging and k=="hose" then body=body+R*vec3(0,-.073,.102) end
    if linked then body=body+R*vec3(0,-.131,0) end
    if k=="leaf" and n==3 then body=relative(i,-.17,.313,-.101) end
+   if warp then body=warp(body) end
    target(key,body)
+   if n>0 and (k=="shock" or k=="rearShock" or k=="tie") then
+    S.spans142=S.spans142 or {}
+    S.spans142[#S.spans142+1]="run_"..key
+   end
   end
  end
+ if ctx.springs then ctx.springs(r,levelOf,bySlot) end
  if ctx.preview then M.equipment(S,place);return end
  for i=1,4 do
   if supported(S,u,c,i) and not S.grip10 then
@@ -2072,6 +2352,18 @@ function M.position(S,spawn,move,q,ctx)
   end
   if i<=2 and c.wheels[i]==0 and r.parts["tie"..i]>0 and not r.loose["tie"..i] and not u.hand and not S.grip10 then
    target("sleeve"..i,relative(i,-.195,-.153,-.066))
+  end
+  if not u.hand and not S.grip10 then
+   for kind,spots in pairs(at184) do
+    local spot=spots[i>2 and 3 or 1]
+    if spot and knob184(r,u,kind..i) and ready184(r,c,kind,i) then
+     local p=relative(i,unpack(spot))
+     if i>2 and kind~="spacer" and r.parts["leaf"..i]==3 then p=p+R*vec3(0,-.131,0) end
+     local warp=warps192[(holder184[kind] or "")..i]
+     if warp then p=warp(p) end
+     target(kind..i,p)
+    end
+   end
   end
   local id=i<=2 and "hose" or "rearHose"
   if r.parts[id..i]>0 and not u.hand and c.wheels[i]==0 then
@@ -2091,30 +2383,16 @@ function M.position(S,spawn,move,q,ctx)
   -- While holding a wheel, let the hub explain an unfinished brake job.
   if c.wheels[i]==0 and not u.hand and not S.grip10 and cornerFault(r,i) then t["wheel"..i]=nil end
  end
- if not u.hand and r.parts.master>0 and not r.fluid then target("fill",shared.master+R*vec3(0,.015,.109)) end
- local align,press,machine,balancer=M.equipment(S,place)
+ if not u.hand and r.parts.master>0 and not r.fluid then target("fill",shared.master+R*vec3(0,.015,.109+frontDrop192)) end
+ if not u.hand and not S.grip10 then
+  if knob184(r,u,"swayArm") and ready184(r,c,"swayArm",1) then target("swayArm",ctx.front+R*vec3(-.300,.357,-.008+frontDrop192)) end
+  if knob184(r,u,"bias") and ready184(r,c,"bias",1) then target("bias",shared.master+R*vec3(0,.060,-.070+frontDrop192)) end
+ end
+ local press,turn=M.equipment(S,place)
  if not u.hand then
-  target("align",align+R*(S.loft130 and vec3(-.021,0,1.189) or vec3(0,.1,1.189)))
-  target("press",press+R*vec3(-.108,-.122,.982))
-  if not (S.rear1000 and freight(S.data)) and pressIndex(r,u) then put("pendingHub","hub1",press+R*vec3(0,0,.856),quatFromEuler(0,math.pi*.5,0)*R) end
+  target("press",press+turn*vec3(-.108,-.122,.982))
+  if not (S.rear1000 and freight(S.data)) and pressIndex(r,u) then put("pendingHub","hub1",press+vec3(0,0,.856),quatFromEuler(0,math.pi*.5,0)*turn) end
  end
- if not u.hand then
-  u.machine=nil;u.balanced=nil;u.tireSide=nil
- end
- if not u.hand or u.hand=="front" or u.hand=="rear" then
-  if not u.machine then target("counter",machine+R*vec3(-.244,-.216,.834)) end
-  target("changer",machine+R*vec3(0,-.226,u.machine and 1.015 or .806))
-  target("balance",balancer+R*vec3(-.186,-.236,1.083))
- end
- if u.machine then
-  local m=u.machine
-  local model=M.wheelModel(S.data,m.i,u.part,m.step>=3 and m.choice or nil)
-  if m.step==4 then
-   place("balanceWheel",model,balancer+R*vec3(-.309,0,.794),quatFromEuler(0,math.pi*.5,0)*R)
-  else
-   place("changeWheel",m.step==2 and "r6rim" or model,machine+R*vec3(0,0,.962),R)
-   if m.step==2 then put("looseTire","tire",machine+R*vec3(-.302,-.44,.326),quatFromEuler(0,-math.pi*.5,0)*R) end
-  end
- end
+ if not u.hand then u.tireSide=nil end
 end
 return M

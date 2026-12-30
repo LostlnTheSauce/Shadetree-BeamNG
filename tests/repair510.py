@@ -17,21 +17,27 @@ for _,r in ipairs(L.market(d)) do
  if r.repair510 then aliases[r.slot]=r end
 end
 local count=P.productCount
-assert(count>=25 and #aliases==count)
+assert(count>=25)
+-- 22 was a loose radiator core. Radiators are sold complete now.
+assert(not aliases[22] and not L.order(d,{repair510=true,slot=22}))
+for i=1,count do assert(i==22 or aliases[i],i) end
 local paid=0
-for i=1,count do
+local n=0
+for i=1,count do if i~=22 then
+ n=n+1
  local r=aliases[i]
  assert(r.action=='Order',r.action)
  assert(L.order(d,r))
  paid=paid+r.price
- local o=d.delivery170.orders[i]
+ local o=d.delivery170.orders[n]
  assert(o and #o.pieces==((i==5 or i==7) and 2 or 1),i)
  for _,v in ipairs(o.pieces) do
   assert(v.item.repair510.sku==i and v.item.repair510.w==0 and shadetree_bounds1000[v.item.model],v.item.model)
  end
  assert((d.parts.stock["s"..i] or 0)==0)
  assert(not P.before(d,({"piston","rodCap","valve","valve","spring","plug","lifter","chain","crank","pump","gasket"})[i],1))
-end
+end end
+count=n
 assert(b.cash==5000-paid)
 check(d)
 local x=assert(K.project(d))

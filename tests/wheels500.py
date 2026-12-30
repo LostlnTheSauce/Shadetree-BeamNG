@@ -56,6 +56,47 @@ local data=dofile("mod/lua/common/shadetreeWheelData500.lua")
 for _,v in ipairs(data.tires) do options[v[2]]=v[3] end
 local root={children={barstow_transmission={},barstow_differential_R={},wheel_F_5={},wheel_R_5={}}}
 local config={partsTree=root}
+-- Parked whitewalls, two completed drag wheels and a loose driveshaft.
+do
+ local project=reload_save(d)
+ local car=project.business.car500
+ local live=reload_save(config)
+ assert(H.configure(live,car,project))
+ local stock=live.partsTree.children
+ local front,diff=stock.wheel_F_5.chosenPartName,stock.barstow_differential_R.chosenPartName
+ car.managed,car.shaft,car.diff,car.ratio=true,0,4,390
+ car.wheels={1,1,4,4}
+ project.vehicle600.running.fit={t34=1,t44=1}
+ local speed,spawns,cut=0,0,false
+ local copy,encode,ready,manager=deepcopy,serialize,shadetree_installed.ready,core_vehicle_manager
+ deepcopy=reload_save
+ serialize=function(t)
+  if t.partsTree then return t end
+  assert(t.shaft==0 and t.wheels[3]==4 and t.wheels[4]==4)
+  return "{shaft=0}"
+ end
+ shadetree_installed.ready=function()return true end
+ core_vehicle_manager={getVehicleData=function() return {config=live} end}
+ local v={getID=function()return 42 end,getVelocity=function()return vec3(speed,0,0) end}
+ function v:respawn(t) live=t;spawns=spawns+1 end
+ function v:queueLuaCommand(cmd) cut=cmd:find("stgChassis.set({shaft=0})",1,true) end
+ assert(U.blocked(project) and not U.blocked(project,"ignition"))
+ speed=1;assert(not H.fit(v,project));speed=0
+ car.lugs[3]=4;assert(not H.fit(v,project));car.lugs[3]=5
+ car.wheels[4]=1;assert(not H.fit(v,project));car.wheels[4]=4
+ car.gearbox=0;assert(not H.fit(v,project));car.gearbox=1
+ assert(H.fit(v,project) and cut and spawns==1)
+ local now=live.partsTree.children
+ local spec=P.parts(project,3,4)
+ assert(now.wheel_R_5.chosenPartName==spec.wheel and now.wheel_R_5.children[spec.tireSlot].chosenPartName==spec.tire)
+ assert(now.wheel_F_5.chosenPartName==front and now.barstow_differential_R.chosenPartName==diff)
+ assert(not H.fit(v,project) and spawns==1 and U.blocked(project))
+ car.shaft=1
+ assert(not U.blocked(project) and H.fit(v,project) and spawns==2)
+ assert(live.partsTree.children.barstow_differential_R.chosenPartName~=diff)
+ assert(not H.fit(v,project) and spawns==2)
+ deepcopy,serialize,shadetree_installed.ready,core_vehicle_manager=copy,encode,ready,manager
+end
 for _,a in ipairs(P.rims) do
  local i=a.corner
  assert(not seen[a.part] and a.dae and a.scale[1])
@@ -85,6 +126,15 @@ for _,a in ipairs(P.rims) do
 end
 assert(count==7879 and #P.rims==886 and page({showAll=true}).total==count)
 local restricted=page({})
+local mounted=U.wheelBuy500(d,"Pair_2_front1_1",nil,true)
+-- The pair on the car cannot be ordered twice. It says what to do instead.
+assert(mounted and mounted.wheel500.mode=="Pair" and mounted.price==0 and not mounted.used500 and mounted.tip:find("take both off the car",1,true))
+do
+ local had=d.business.cash
+ U.wheelBuy500(d,"Pair_2_front1_1");U.wheelBuy500(d,"Pair_2_front1_2")
+ assert(d.business.cash==had and not (d.delivery170 and #d.delivery170.orders>0) and c.owned.front1)
+ assert(not U.wheelBuy500(d,"Tires_2_front1_1",nil,true) and page({mode="Tires"}).rows[1].wheel500.mode=="Pair")
+end
 assert(restricted.total<count and #restricted.rows==18 and #restricted.filterOptions.rim>80)
 local final=page({showAll=true,limit=100,page=9999})
 assert(final.page==final.pages and #final.rows==count%100)
@@ -156,65 +206,86 @@ assert(not U.fault(d))
 for i=1,4 do assert(R.packet(d).compound[i]==6) end
 local trade=page({mode="Sell",side="Front"})
 assert(trade.total==1)
+-- One folded rim drops its half of the pair to the scrap price. Two bring
+-- scrap money only. Scrapped by hand, the good mate still sells alone.
+do
+ local whole,pieces=trade.rows[1].sell500,{}
+ for _,v in pairs(d.bay1000.items) do if v.wheel2302=="front1" then pieces[#pieces+1]=v end end
+ assert(#pieces==2)
+ pieces[1].hurt180=80
+ local one=page({mode="Sell",side="Front"}).rows[1].sell500
+ assert(one==math.floor(whole/2)+6,one)
+ pieces[2].hurt180=70;assert(page({mode="Sell",side="Front"}).rows[1].sell500==12)
+ pieces[2].hurt180=nil
+ local before=reload_save(d)
+ local bad;for id,v in pairs(d.bay1000.items) do if v==pieces[1] then bad=id end end
+ assert(U.scrapWheel170(d,pieces[1],true)==6);d.bay1000.items[bad]=nil
+ local left=page({mode="Sell",side="Front"})
+ assert(left.total==1 and left.rows[1].sell500>0 and left.rows[1].sell500<=whole/2+1)
+ local had=d.business.cash
+ buy(left.rows[1].key500)
+ assert(d.business.cash==had+left.rows[1].sell500 and not c.owned.front1 and not (c.single094 and c.single094.front1))
+ for _,v in pairs(d.bay1000.items) do assert(v.wheel2302~="front1") end
+ d=before;for _,v in pairs(d.bay1000.items) do v.hurt180=nil end
+ reload()
+ trade=page({mode="Sell",side="Front"})
+end
+-- Fresh tires on a rim the player has: the old pair goes back in the same
+-- order. A failed delivery leaves the old pair, its wear and the cash alone.
+do
+ local before=reload_save(d)
+ local own=c.owned.front1 and trade.rows[1].sell500
+ local new=U.wheelBuy500(d,"Pair_2_front1_2",nil,true)
+ local list=U.wheelBuy500(before,"Pair_2_front1_2",nil,true)
+ assert(new.price>0 and new.price==list.price and new.tip:find("$"..own,1,true) and not new.sell500,new.tip)
+ local both=U.wheelBuy500(d,"Pair_4_front1_1",nil,true)
+ assert(both and both.price>new.price,both and both.tip)
+ r.edge068=r.edge068 or {};r.edge068.t11=-20;c.used.t11=60
+ local worn=U.wheelBuy500(d,"Pair_2_front1_2",nil,true)
+ assert(worn.price>new.price)
+ local cash=d.business.cash
+ local function loose() local n=0;for _,v in pairs(d.bay1000.items) do if v.wheel2302=="front1" then n=n+1 end end;return n end
+ assert(loose()==2)
+ D.shipWheels=function() error("simulate delivery failure") end
+ assert(not U.wheelBuy500(d,"Pair_2_front1_2"))
+ D.shipWheels=ship
+ assert(d.business.cash==cash and loose()==2 and c.owned.front1 and c.used.t11==60 and r.edge068.t11==-20 and r.fit.t11~=2)
+ buy("Pair_2_front1_2")
+ assert(d.business.cash==cash-worn.price and loose()==0 and c.owned.front1 and r.fit.t11==2 and r.fit.t21==2 and not c.used.t11 and not r.edge068.t11)
+ assert(#d.delivery170.orders==1 and #d.delivery170.orders[1].pieces==2)
+ -- Nothing to hand over while the new pair is on the way.
+ assert(U.wheelBuy500(d,"Pair_2_front1_1",nil,true).price==0)
+ reload()
+ d.business.cash=d.business.cash+1;assert(C.skip(d,40/60) and D.update(S));reload()
+ assert(loose()==2 and U.wheelBuy500(d,"Pair_2_front1_1",nil,true).price>0)
+ -- Used wheels take the old pair in as well.
+ local used=U.wheelBuy500(d,"Pair_2_front1_1",nil,true).used500
+ if used then local had=d.business.cash;buy("Pair_2_front1_1","used");assert(d.business.cash==had-used and c.used.t11==35) end
+ d=before;reload()
+ trade=page({mode="Sell",side="Front"})
+end
 local sale=trade.rows[1]
 local cash=d.business.cash
 buy(sale.key500)
 for _,v in pairs(d.bay1000.items) do assert(v.wheel2302~="front1") end
 assert(d.business.cash==cash+sale.sell500 and not c.owned.front1 and not U.wheelBuy500(d,sale.key500))
 reload()
-local new=unique({mode="Tires",side="Front",size="17x8",rim="Okudai PR02",finish="Gold",tire="225/40R17 Drift"})
 r.edge068={["t1"..id]=-55}
-buy(new.key500)
-assert(#d.delivery170.orders==1 and #d.delivery170.orders[1].pieces==2 and not next(r.stock))
-local chargeBefore=d.business.cash
-assert(not U.wheelBuy500(d,new.key500) and d.business.cash==chargeBefore and #d.delivery170.orders==1)
-reload()
-assert(C.skip(d,40/60) and D.update(S) and #d.delivery170.orders==0)
-local function bring()
- local x
- for k,v in pairs(d.bay1000.items) do
-  if v.tire090 and v.tire090.wear==0 and v.y < -9 and (not x or v.z>x.z) then x=v end
- end
- assert(x)
- look(vec3(x.x,x.y,x.z+x.h))
- assert(B.act(S,"use",0,function()end) and S.grip10)
- look(vec3(2.9,-6.15,0))
- local ok,msg=B.act(S,"use",0,function()end)
- assert(ok and not S.grip10,tostring(msg))
- reload()
-end
-for i=1,2 do
- bring()
- for j=1,5 do turn("lug"..i.."_"..j,-1) end
- act("wheel"..i)
- if i==1 then
-  fit("run_changer")
-  act("run_changer");act("run_changer");act("run_balance");act("run_balance")
- else fit("run_counter") end
- assert(S.under.balanced==i)
- local old=0
- for _,v in pairs(d.bay1000.items) do if v.tire090 and v.tire090.wear==35 then old=old+1;if i==1 then assert(v.tire090.edge==-55) end end end
- assert(old==i,"missing old casing")
- local loose=d.bay1000.items[S.under.looseWheel]
- assert(loose.model==R.wheelModel(d,i,id) and loose.wear340==0 and loose.label:find("Drift"))
- reload()
- act("wheel"..i)
- assert(c.wear[i]==0)
- for j=1,5 do turn("lug"..i.."_"..j,1) end
- reload()
- assert(R.packet(d).compound[i]==3)
- if i==1 then assert(U.fault(d):find("tires must match")) end
-end
-assert(not U.fault(d))
+-- Loose tires are gone. New ones an older save still holds are paid back once,
+-- worn ones stay to be scrapped.
 local T=dofile("mod/lua/common/stgTire090.lua")
-local a=r.rubber090["t1"..id]
-local n={x=T.x+1.4,y=T.y,tire090={key=a.key,choice=a.choice,wear=0}}
-local used={x=T.x,y=T.y,tire090={key=a.key,choice=a.choice,wear=36}}
-assert(T.near({bay1000={items={near=used,new=n}}},a.key,a.choice)==n)
-r.stock[a.key..a.choice]=1
-assert(U.migrateWheels(d) and not next(r.stock) and #d.delivery170.orders==1 and #d.delivery170.orders[1].pieces==1)
-reload()
+local key=P.rubber500(1,id);local first=P.rim500(1,id).options[1].id
+local function tire(wear,tag) local v=B.item120("r6tire","Front / test");v.material,v.tire090="rubber",{key=key,choice=first,wear=wear,tag=tag};v.x,v.y,v.z=2,-9,.3;return v end
+d.bay1000.items.newTire,d.bay1000.items.oldTire=tire(0,"new-1"),tire(36,"old-1")
+r.stock[key..first]=2
+d.business.economy=true
+local had=d.business.cash
+assert(U.migrateWheels(d) and not next(r.stock) and #d.delivery170.orders==0)
+assert(not d.bay1000.items.newTire and d.bay1000.items.oldTire and d.business.cash>had+60 and d.business.cash<had+400)
+assert(d.business.journal[1].name=="Loose tires returned (3)")
+had=d.business.cash;U.migrateWheels(d);assert(d.business.cash==had,"paid twice")
+d.bay1000.items.oldTire=nil
 r.fit["t1"..id]=999999999;assert(not R.valid(d))
-print("PASS",count,"wheel/tire slots, native assignment, stock-size filters, four-wheel purchase, used wear, pallet, 4 hubs, 20 lugs, sale, changer, balance and paid service")
+print("PASS",count,"wheel/tire slots, native assignment, stock-size filters, four-wheel purchase, used wear, pallet, 4 hubs, 20 lugs, sale and loose tire refund")
 """)
 

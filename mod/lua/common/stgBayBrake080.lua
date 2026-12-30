@@ -1,5 +1,6 @@
 -- Bay 2. The customer owns the wheel, the pending ticket owns the core.
 -- Keep the native vehicle live and hide only the corner being serviced.
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local M={}
 local profile=extensions and require("shadetreeBarstow240") or dofile("mod/lua/common/shadetreeBarstow240.lua")
 local showroom=extensions and require("shadetreeShowroom440")
@@ -64,9 +65,10 @@ function M.lugHint(S)
  local up=job.op.id=="tighten"
  if not n then return up and "Aim at each stud   /   3/4" or "Aim at each wheel nut   /   3/4" end
  local num=tonumber(levels(job):sub(n,n))
- local line="Lug "..n.."   /   "..num.."/3   /   "
- if up then return line..(num==3 and "Tight" or "Scroll up   3/4") end
- return line..(num==0 and "Loose" or "Scroll down   3/4")
+ local i=corners[job.task:sub(-2)]
+ -- Only one way to turn them here: all off, or all back on.
+ return shadetree_tools1000.panel194(S,"under","lug"..i.."_"..n,num,
+  {tip=num==(up and 3 or 0) and (up and "Tight" or "Loose") or up and "Scroll up to tighten" or "Scroll down to loosen"})
 end
 function M.action(S,j,op)
  if not stock(S) then return false,"Return to the customer car" end
@@ -137,7 +139,7 @@ function M.bay(S,eye,f,v,cmd,delta)
   if not cmd then return v.label,v.ticketPart080 and "E   Set down   /   New part by the car" or "E   Set the wheel down first" end
   return
  end
- if not cmd then return v.label,"E   Seat on hub" end
+ if not cmd then return v.label,"E   Fit on hub" end
  if cmd~="use" or delta~=0 then return end
  local ok,msg=shadetree_service600.touch30(S.data,k,0,nil,S)
  S.job=shadetree_service600.current(S.data)
@@ -229,8 +231,9 @@ function M.project(S,spawn,move,car,hubs,q,t)
   elseif i<=2 then
    place("r6hub1",-.037,0,0)
    place("r6160Castle",-.007,0,0)
-   if phase~=7 then place("r6disc1",-.036,0,0) end
-   if phase<=6 then place("r80Score1",-.036,0,0) end
+   local scored=phase<=6 and cond180.mesh("r6disc1",3) or "r6disc1"
+   if phase~=7 then place(scored,-.036,0,0) end
+   if phase<=6 and scored=="r6disc1" then place("r80Score1",-.036,0,0) end
    local hang=phase>=6 and phase<=9
    place(left and "r80caliperL1" or "r6caliper1",-.031,hang and -.188 or -.115,hang and .121 or .019)
    place(left and "r6hose1L" or "r6hose1",-.058,hang and -.200 or -.127,hang and .16 or .058)

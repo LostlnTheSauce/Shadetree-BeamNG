@@ -250,8 +250,11 @@ local function burn098(d,i)
 end
 M.burn098=burn098
 local function leaks(a,i,d)
+ local b=i<=4 and 1 or 2
+ local t=d and d.top
+ local open=t and t.gasket and t.gasket[b]==false and t.head and t.head[b]>0
  return loss(a[i])*.44+loss(a[8+i])*.27+loss(a[16+i])*.21+(d and burn098(d,i) or 0),
-   loss(a[32+i])*.55,loss(a[40+i])*.54,gasket(a,i)*.40
+   loss(a[32+i])*.55,loss(a[40+i])*.54,open and 1 or gasket(a,i)*.40
 end
 -- A loose plug keeps its measured wear and the oil film from the cylinder
 -- it left. The loupe, engine tests and mesh projection read the same face.
@@ -433,6 +436,7 @@ end
 local function uneven(d)
  return shadetree_dyno and shadetree_dyno.risk and d.bottom and d.bottom.crank and floor(shadetree_dyno.risk(d)/4)%2==1 or false
 end
+-- The scale on the bench weighs the parts, not how they are bolted on.
 function M.spread096(d)
  local n=(d.serial or 1)*16807%2147483647
  if not uneven(d) then return .4+n%11*.1 end
@@ -458,7 +462,7 @@ function M.leaks096(d)
    local k=x[1]
    local cover=tonumber(k:match("^cover(%d)$"))
    local on=cover and covers[cover] or k=="seal" and t.seal and t.cover or not cover and b[k]
-   if on and cool then at("oil",bead(cool.wear(d,k)),x[2]) end
+   if on and cool then at("oil",cover and not cool.seated141(d,k) and 1 or bead(cool.wear(d,k)),x[2]) end
   end
   if b.pan and b.drainTurns096 then at("oil",(3-b.drainTurns096)*.4,"pan") end
   if b.crank and b.frontSeal==false or t.cover and t.seal==false then at("oil",1,"front") end
@@ -521,6 +525,7 @@ function M.symptoms(d)
  local e=shadetree_consequences1000 and shadetree_consequences1000.effects(d)
  if e then
   out.white,out.drip=max(out.white,e.smoke),max(out.drip,e.leak)
+  out.blue=max(out.blue,e.oil186 or 0)
   out.tick,out.rough,out.knock,out.reason=e.tick,e.rough,e.knock,e.reason
  end
  return out
@@ -744,7 +749,7 @@ local function diagnostic(d,i,ratio270,phase270)
   wetGain=.91*gain*base
  end
  local pressure=base*(1-.24*M.pushLoss530(d,i))*(1-.27*bent(d,i))*(1-.91*leak+.03-.21*loss(a[i+64])-.12*loss(a[73]))
- local sealed=d.top.valve[i*2-1] and d.top.valve[i*2] and d.top.spring[i*2-1] and d.top.spring[i*2] and d.service.lifters[i*2-1] and d.service.lifters[i*2] and d.top.cam>0 and d.top.head[side]>0 and d.top.gasket[side] and d.bottom.piston[i] and d.bottom.crank and d.top.chain
+ local sealed=d.top.valve[i*2-1] and d.top.valve[i*2] and d.top.spring[i*2-1] and d.top.spring[i*2] and d.service.lifters[i*2-1] and d.service.lifters[i*2] and d.top.cam>0 and d.top.head[side]>0 and d.bottom.piston[i] and d.bottom.crank and d.top.chain
  local phase=phase270 or (shadetree_phase260 and shadetree_phase260.state(d))
  if phase and phase.pressure then
   local seal=phase.pressure[i] or 1
@@ -772,11 +777,17 @@ local function diagnostic(d,i,ratio270,phase270)
  if a[i+48]>40 and m<.10 then issue="Weak spring" end
  if a[i+56]>45 and m<.10 then issue="Weak spark" end
  if a[i+24]>44 and m<.10 then issue="Check rod bearing" end
+ if sealed and not d.top.gasket[side] then
+  -- No trapped charge on this bank, even after a wet test. Keep the
+  -- loose gasket's real wear intact instead of seeding a permanent fault.
+  pressure,wetGain=0,0
+  source=(d.bottom.coolant or 0)>0 and "Radiator bubbles" or "Air at deck seam"
+ end
  local _,plug,gap=M.plug512(d,i,a[i+56],r>.17)
  return {psi=sealed and floor(max(0,pressure)+.5),wet=sealed and floor(max(0,pressure+wetGain)+.5),
   percent=floor(leak*100+.5),source=source,issue=issue,
   plug=plug,plugGap512=gap,
-  bore=a[i+8]>=85 and "Cracked crown" or a[i+16]>55 and "Scored wall" or g>.16 and "Steam washed" or r>.17 and "Oil film" or "Crosshatch visible"}
+  bore=a[i+8]>=85 and "Cracked crown" or a[i+16]>55 and "Scored wall" or g>.16 and (d.top.gasket[side] or (d.bottom.coolant or 0)>0) and "Steam washed" or r>.17 and "Oil film" or "Crosshatch visible"}
 end
 M.diagnostic=diagnostic
 -- Cold estimates use the stock bearing catalogue's dimensions. Like the

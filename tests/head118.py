@@ -5,7 +5,7 @@ vm=LuaRuntime()
 vm.execute("""
 package.path="mod/lua/common/?.lua;"..package.path
 package.preload.ffi=function()return false end
-dofile("beamng/lua/common/mathlib.lua")
+dofile("C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive/lua/common/mathlib.lua")
 function castRayStatic()return 3 end
 ColorF=function(...)return {...} end;ColorI=ColorF;color=function()return 0 end
 debugDrawer=setmetatable({},{__index=function()return function()end end})
@@ -21,6 +21,7 @@ local A,D,B,F,H,HD=shadetree_assembly,shadetree_direct1000,shadetree_shortblock,
 local C,Bay=shadetree_carry1000,shadetree_bay1000
 local function new(stage)
  local d=A.new();d.service.stage=stage
+ for i=1,8 do assert(A.sparkAction(d,"wire"..i,0)) end
  for i=1,16 do d.service.rockers[i]=false;d.service.rods[i]=false;d.service.torque[i]=0;d.top.bolt[i]=0 end
  d.service.covers={false,false};d.top.exhaust={false,false}
  d.loc.iron,d.loc.dual,d.loc.oldL,d.loc.oldR=-2,-2,-2,-2
@@ -41,6 +42,33 @@ end
 local function shown(k) return at[k] and at[k].z>0 end
 local function aimAt(e,p) eye=e;f=(p-e):normalized() end
 local none=function()end
+
+-- A crossed lead blocks the head carrying its destination, not its source.
+for b=1,2 do
+ local d,S=new("vehicle")
+ local j=(b-1)*4
+ local other=b==1 and 8 or 1
+ d.spark.wires[other]=j+1
+ local ok,msg=shadetree_top.act(d,"head"..b,0)
+ assert(not ok and msg:find("lead "..other.." from plug "..(j+1)),msg)
+ d.spark.wires[other]=0
+ d.spark.seat={3,3,3,3,3,3,3,3}
+ d.spark.seat[j+1],d.spark.seat[j+2],d.spark.seat[j+3]=0,2,0
+ d.spark.plugs[j+3]=false
+ assert(shadetree_top.act(d,"head"..b,0))
+ local head=d.heads1000["bench"..b]
+ assert(table.concat(head.seats140,",")=="0,2,-1,3")
+ frame(S)
+ for i=1,4 do
+  assert(not d.spark.plugs[j+i])
+  assert((not not shown("fx_head"..b.."Plug"..i))==(i~=3))
+  assert((not not shown("fx_head"..b.."Tip"..i))==(i~=3))
+ end
+ assert(shadetree_top.act(d,"head"..b,0))
+ assert(d.spark.plugs[j+1] and d.spark.seat[j+1]==0 and d.spark.seat[j+2]==2 and not d.spark.plugs[j+3])
+ frame(S)
+ assert(not shown("fx_head"..b.."Plug1"))
+end
 
 for _,stage in ipairs({"stand","vehicle"}) do
  for b=1,2 do

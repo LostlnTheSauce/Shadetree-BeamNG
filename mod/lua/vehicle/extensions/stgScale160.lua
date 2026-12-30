@@ -19,6 +19,7 @@ function M.updateGFX(dt)
  local a=session
  if not a or dt<=0 then return end
  a.elapsed=a.elapsed+dt
+ a.total=(a.total or 0)+dt
  if a.elapsed<.18 then return end
  local n=0
  for _,w in pairs(wheels.wheels) do
@@ -28,18 +29,32 @@ function M.updateGFX(dt)
    a.sums[k]=a.sums[k]+f;n=n+1
   end
  end
- if n~=4 or obj:getVelocity():length()>.12 then
-  a.data.unstable=true
- else a.samples=a.samples+1 end
- if a.elapsed<.84 and not a.data.unstable then return end
+ local speed=obj:getVelocity():length()
  local s=a.sums
- local force=s.FL+s.FR+s.RL+s.RR
- local ratio=force/math.max(1,a.samples)/math.max(1,a.data.kg*math.abs(obj:getGravity()))
- if not a.data.unstable and a.samples>=4 and ratio>.94 and ratio<1.06 then
-  a.data.loads=s
- else a.data.unstable=true end
- session=nil
- send(a.data)
+ local why
+ if n~=4 then why="wheels "..n
+ elseif speed>.12 then why="moving "..speed
+ else
+  a.samples=a.samples+1
+  if a.elapsed<.84 then return end
+  local ratio=(s.FL+s.FR+s.RL+s.RR)/a.samples/math.max(1,a.data.kg*math.abs(obj:getGravity()))
+  if a.samples>=4 and ratio>.94 and ratio<1.06 then
+   -- The average, not the sum: at a high frame rate the sum fails the sanity check.
+   for k,x in pairs(s) do s[k]=x/a.samples end
+   a.data.loads=s
+   session=nil
+   send(a.data)
+   return
+  end
+  why="load "..ratio
+ end
+ -- Not settled: start the reading over, and give up on the corners after four seconds.
+ a.elapsed,a.samples,a.sums=.1,0,{FL=0,FR=0,RL=0,RR=0}
+ if a.total>4 then
+  a.data.unstable=true;a.data.why=why
+  session=nil
+  send(a.data)
+ end
 end
 function M.onReset() session=nil end
 return M

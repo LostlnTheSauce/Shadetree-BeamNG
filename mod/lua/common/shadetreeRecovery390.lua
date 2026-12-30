@@ -202,7 +202,7 @@ local function cargo(a,d)
   local bound=name and shadetree_bounds1000 and shadetree_bounds1000[name]
   if not bound or max(bound.w,bound.l)>.77 or bound.h>.68 then
    name="bin390";bound={x=0,y=0,z=0,h=.32}
-  end
+  elseif entry.lot and shadetree_salvage700 then name=shadetree_salvage700.shape180(name,entry.item.w[1]) end
   show("cargo"..i,name,p-t.q*V(bound.x,bound.y,bound.z),t.q)
   entry.p=p+t.u*min(.26,bound.h*.6)
  end
@@ -292,9 +292,9 @@ local function target(S,d)
  local D,c=a.deck,a.load
  if D and not (S and S.grip10) then
   local tilted=D.slope>.035
-  local lever=rig.ramp and "E   Stop bed" or rig.anchor and (tilted and "Wheel down   Continue lowering before towing" or "Level   /   Both sides tight") or "Wheel up   Raise nose    /    Down   Level"
+  local lever=rig.ramp and "E   Stop bed" or rig.anchor and (tilted and "Scroll down   Continue lowering before towing" or "Level   /   Both sides tight") or "Scroll up   Raise nose    /    Down   Level"
   test("tilt",D.valve,.28,"Hydraulic lever",lever)
-  local msg=rig.line and (rig.pull and "E   Stop winch" or "Wheel   Reel in or pay out    /    E   Unhook")
+  local msg=rig.line and (rig.pull and "E   Stop winch" or "Scroll   Reel in or pay out    /    E   Unhook")
     or "E   Hook cable to aligned project car"
   if rig.anchor then msg=tilted and "Bed raised. Lower at the left lever" or "Ready   /   Release both ratchets to unload" end
   if rig.line and c and c.seated and not rig.pull then msg="Set chocks at each side ratchet" end
@@ -302,7 +302,7 @@ local function target(S,d)
   test("drum",D.drum,.34,"Trailer winch",msg)
   for i,pt in ipairs(a.anchors or {}) do
    local n=rig.ties[i] or 0
-   test("tie",pt,.29,(i==1 and "Left" or "Right").." tie-downs",n==0 and "Wheel up   Set chocks" or n==1 and "Wheel up   Tension    /    Down   Remove blocks" or "Secured    /    Wheel down   Release",i)
+   test("tie",pt,.29,(i==1 and "Left" or "Right").." tie-downs",n==0 and "Scroll up   Set chocks" or n==1 and "Scroll up   Tension    /    Down   Remove blocks" or "Secured    /    Scroll down   Release",i)
   end
  end
  return key,item,title,help

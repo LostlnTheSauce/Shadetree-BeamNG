@@ -4,6 +4,7 @@ local M={}
 local profile=require("shadetreeBarstow240")
 local body=require("shadetreeBody500")
 local running=require("shadetreeRunning500")
+local still186=require("stgStill186")
 local assemblies,shapes={},{ }
 -- Same stamped Gavril dog dish used by 353m.pc. Transform its axle to
 -- local +Z for placement on the bench and rotate it with the wheel.
@@ -20,7 +21,7 @@ local function get(key)
  if assemblies[key] then return assemblies[key] end
  local entry=profile.service500 and profile.service500[key]
  if entry then return wheels(key,entry.rim,entry.tire) end
- return body.assemblies[key] or running.assemblies[key]
+ return still186.list(key,body.assemblies[key]) or running.assemblies[key]
 end
 for _,rim in ipairs(profile.rims) do
  if not profile.service500 then
@@ -87,13 +88,21 @@ local function part(e)
  local m=transform(e,v,doc.unit)
  return {name=e.mesh,matrix=table.concat(m," "),m=m,geometry=geometry,binding=node:match("<instance_geometry.-</instance_geometry>")}
 end
+-- Tools, shop gear and the workshop's own parts, straight from their shapes.
+local function own184(key)
+ local path="/art/shapes/shadetree_grant/stg_"..key..".dae"
+ if key:match("^[%w_]+$") and FS and FS:fileExists(path) then return {{mesh="stg_"..key,path=path}} end
+end
 local function preview(key)
- local list=get(key)
+ local list=get(key) or own184(key)
  if not list then return end
  local data={}
  for i,e in ipairs(list) do
   local p=part(e)
-  data[i]={name=p.name,matrix=p.matrix,geometry=p.geometry}
+  local skin=e.material
+  if type(skin)=="table" then local _,v=next(skin);skin=v end
+  data[i]={name=p.name,matrix=p.matrix,geometry=p.geometry,skin=type(skin)=="string" and skin or nil,
+   kind=list.wheel and (i==1 and "rim" or "tire") or nil}
  end
  return data
 end
@@ -119,20 +128,20 @@ local function measure(p,low,high)
   end
  end
 end
-local function build(key,list,studio)
+local function build(key,list)
  local nodes,mat,geo,used,ps={},{},{},{},{}
  local low,high={1e6,1e6,1e6},{-1e6,-1e6,-1e6}
  for i,e in ipairs(list) do
   local p=part(e)
   ps[i]=p
-  measure(p,low,high)
+  if not e.back then measure(p,low,high) end
  end
  local size={}
  for j=1,3 do size[j]=high[j]-low[j];size[j+3]=(low[j]+high[j])*.5 end
  sizes[key]=size
  for i,p in ipairs(ps) do
   local m=p.m
-  if list.wheel and not studio then
+  if list.wheel then
    m={-m[9],-m[10],-m[11],-m[12],m[5],m[6],m[7],m[8],m[1],m[2],m[3],m[4],0,0,0,1}
    if i==1 then
     local ok,g,points=pcall(hardware,p,m)
@@ -140,7 +149,7 @@ local function build(key,list,studio)
    end
   else
    for j=1,3 do m[j*4]=m[j*4]-size[j+3] end
-   if not list.wheel then for j=1,8 do m[j]=-m[j] end end
+   for j=1,8 do m[j]=-m[j] end
   end
   local prefix="stg"..i.."_"
   local function scoped(s)
@@ -148,15 +157,20 @@ local function build(key,list,studio)
   end
   geo[i]=scoped(p.geometry)
   local override=list[i].material
+  local paints={}
   local binding=scoped(p.binding or ('<instance_geometry url="#'..p.geometry:match('id="([^"]+)"')..'"/>'))
   for id in binding:gmatch('target="#([^"]+)"') do
-   local label=id:gsub("%-material$","")
+   -- The game names them x-material, the workshop's own shapes stg_x_mat.
+   local label=id:gsub("%-material$",""):gsub("^(stg_.+)_mat$","%1")
    if type(override)=="table" then label=override[label] or label end
-   if not used[id] then
-    mat[#mat+1]='<material id="'..id..'" name="'..label..'"><instance_effect url="#mat"/></material>'
-    used[id]=true
+   label=still186.paint(label)
+   if not used[label] then
+    mat[#mat+1]='<material id="'..label..'-material" name="'..label..'"><instance_effect url="#mat"/></material>'
+    used[label]=true
    end
+   paints[id]=label.."-material"
   end
+  binding=binding:gsub('target="#([^"]+)"',function(id) return 'target="#'..paints[id]..'"' end)
   local tag="stg500_"..i
   nodes[i]='<node id="'..tag..'" name="'..tag..'" type="NODE"><matrix sid="transform">'..table.concat(m," ")..'</matrix>'..binding..'</node>'
  end
@@ -164,36 +178,60 @@ local function build(key,list,studio)
  <asset><unit meter="1" name="meter"/><up_axis>Z_UP</up_axis></asset>
  <library_effects><effect id="mat"><profile_COMMON><technique sid="common"><lambert><diffuse><color>0.5 0.5 0.5 1</color></diffuse></lambert></technique></profile_COMMON></effect></library_effects>
  <library_materials>]]..table.concat(mat)..'</library_materials><library_geometries>'..table.concat(geo)..'</library_geometries><library_visual_scenes><visual_scene id="Scene" name="Scene">'..table.concat(nodes)..'</visual_scene></library_visual_scenes><scene><instance_visual_scene url="#Scene"/></scene></COLLADA>'
- local path="/temp/stg500/"..(studio and "view_" or "")..key..".dae"
+ local path="/temp/stg500/"..key..".dae"
  if not FS:fileExists(path) or readFile(path)~=xml then writeFile(path,xml) end
  assert(FS:fileExists(path),path)
  return path
 end
 
-local function load(key,studio)
+local function load(key)
  local list=get(key)
  if not list or not key:match("^[%w_]+$") then return end
- local id=(studio and "view_" or "")..key
+ local id=key
  if shapes[id]==nil then
-  local ok,path=pcall(build,key,list,studio)
+  local ok,path=pcall(build,key,list)
   shapes[id]=ok and path or false
   if not ok and log then log("W","Shadetree","Unavailable "..id.." "..tostring(path)) end
  end
  return shapes[id],sizes[key],list.wheel
 end
-function M.shape(key) return load(key,false) end
+function M.shape(key) return load(key) end
 M.bodyShape=M.shape
-function M.studio(key) return load(key,true) end
--- Stock customer steelies normally take their chrome finish from the
--- vehicle paint palette. A loose TSStatic lacks that per-vehicle input.
-function M.customerWheel(key)
- local id="br90Chrome_"..key
+-- Which wheel stands in each well when the store shows a set on the stock
+-- body. One axle is the wheel on sale, the other keeps the car's own tires.
+function M.fit500(d,id,both)
+ local entry=profile.service500 and profile.service500[id]
+ local car=d and d.business and d.business.car500
+ -- "own" stands the car on the wheels it wears now, to try a body part on.
+ if not entry and id~="own" or not car then return end
+ local out={}
+ for _,i in ipairs({1,3}) do
+  local ok,_,t=pcall(profile.resolve,d,i,car.wheels[i])
+  local tire=entry and (both or entry.rim.corner==i) and entry.tire or ok and t or entry and entry.tire
+  if not tire then return end
+  for _,side in ipairs({-1,1}) do
+   out[#out+1]={key=side==-1 and tire.rightService or tire.service,side=side,front=i==1,
+    sale=entry and (both or entry.rim.corner==i) or nil}
+  end
+ end
+ return out
+end
+-- TSStatic has no per-vehicle paint input. Use the same ten paints as
+-- stgCustomer093, retaining the native tire, UVs, holes and stamped details.
+-- Only rendering aliases created from a known stock wheel get its bounds.
+local base141={}
+function M.customerBase(key) return base141[key] end
+function M.customerWheel(key,paint)
+ if not profile.service500[key] then return key end
+ local color=type(paint)=="number" and paint%1==0 and paint>=1 and paint<=10 and paint or nil
+ local id=(color and "br141_"..color.."_" or "br90Chrome_")..key
  if not assemblies[id] then
   local source=get(key)
   if not source or not source.wheel or source[1].mesh~="steelwheel_15b_14x6" then return key end
   local rim={}
   for k,v in pairs(source[1]) do rim[k]=v end
-  rim.material={steelwheel_15b="stg_serviceChrome090"}
+  rim.material={steelwheel_15b=color and "stg_servicePaint141_"..color or "stg_serviceChrome090"}
+  base141[id]=key
   assemblies[id]={rim,source[2],wheel=true}
  end
  return M.shape(id) and id or key

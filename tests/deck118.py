@@ -35,6 +35,8 @@ for i=1,16 do d.service.rods[i]=false;d.service.rockers[i]=false;d.top.bolt[i]=0
 d.top.exhaust={false,false}
 assert(T.held099(d,1)=="Intake gasket is still on")
 d.loc.oldL=13
+assert(T.held099(d,1):find("lead 1"))
+for i=1,4 do assert(A.sparkAction(d,"wire"..i,0)) end
 assert(T.held099(d,1)==nil and T.held099(d,2)=="Intake gasket is still on")
 -- With no head on that side there is nothing to lay a gasket on.
 d.top.head[1]=0;d.loc.newL=-1

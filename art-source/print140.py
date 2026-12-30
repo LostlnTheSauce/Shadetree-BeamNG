@@ -82,15 +82,7 @@ for k,(title,lines) in enumerate([('TORQUE   /   353',[('MAIN CAPS','65 ft-lb'),
   label(a,(25,y+16,260 if k else 523,91),navy)
   label(b,(300 if k else 579,y+18,684 if k else 398,93),navy,"arialbd")
  paste(im,k,10,.265+1.235*k,7.122,1.317,.39,.292)
-# Match each stock cap to the number shown on the work card.
-for j in range(13):
- main=j<5
- n=j+1 if main else j-4
- x=2.52+.21*n if main else 3.61+.148*n
- im=Image.new("RGB",(256,128),blue if main else red);D=ImageDraw.Draw(im)
- D.rectangle((4,4,251,123),outline=cream,width=3)
- label(('M' if main else 'R')+str(n),(22,13,212,96),cream,'impact')
- paste(im,j/4,13,x,6.586,1.014,.11,.052)
+# General storage has no permanent parts labels. Number only the piston fixture.
 for j in range(8):
  im=Image.new("RGB",(128,96),navy);D=ImageDraw.Draw(im)
  label(str(j+1),(19,6,90,83),cream,'impact')

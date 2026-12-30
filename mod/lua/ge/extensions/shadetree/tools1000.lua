@@ -33,18 +33,21 @@ local catalog={
  bolt={bolt=f("1/2",14,"Carb nut",4)},
  rail={rail=f("9/16",30,"Intake bolt",8)},
  service={frontPump=f("9/16",30,"Water pump bolt",4),frontTiming=f("7/16",12,"Timing cover bolt",8),frontAlt=f("1/2",30,"Alternator bolt",2),
+  frontDamper1=f("3/4",110,"Balancer bolt"),frontCam=f("1/2",25,"Cam gear bolt",3),fixauxpulley=f("9/16",40,"Crank pulley bolt",3),
   bell=f("9/16",50,"Bellhousing bolt",6),mount=f("5/8",60,"Engine mount",2),bolt=f("3/8",12,"Valve cover bolt",8),rocker=f("5/8",24,"Rocker nut",16),
   harness=f("flat",2,"Harness plug"),
   fuel=f("5/8",20,"Fuel union"),gearbox=f("9/16",50,"Bellhousing bolt")},
  maintenance={upperHose=f("flat",3,"Upper radiator hose"),lowerHose=f("flat",3,"Lower radiator hose"),
+  ground=f("1/2",14,"Negative clamp"),positive=f("1/2",14,"Positive clamp"),
   chargeCable=f("1/2",14,"Alternator lead"),starterCable=f("1/2",14,"Starter cable")},
  surgery={bolt=f("5/8",90,"Head bolt",16)},
- shortblock={mainBolt=f("5/8",90,"Main bolt",10),rodBolt=f("1/2",45,"Rod bolt",16),panBolt=f("3/8",12,"Pan bolt",8)},
+ shortblock={mainBolt=f("5/8",90,"Main bolt",10),rodBolt=f("1/2",45,"Rod bolt",16),panBolt=f("3/8",12,"Pan bolt",8),
+  pumpBolt=f("9/16",40,"Oil pump bolt",2),pickupBolt1=f("1/2",25,"Pickup bracket bolt")},
  spark={plug=f(PLUG,20,"Spark plug",8)},
  under={lug=f("3/4",110,"Lug nut"),
   lower=f("3/4",120,"Lower arm bolts"),upper=f("11/16",90,"Upper arm bolts"),knuckle=f("3/4",110,"Spindle bolts"),
   shock=f("9/16",30,"Front damper bolts"),box=f("11/16",90,"Steering box bolts"),tie=f("11/16",60,"Tie rod nuts"),
-  sway=f("9/16",30,"Sway bar bolts"),leaf=f("3/4",100,"Leaf spring U-bolts"),axle=f("3/4",100,"Axle housing bolts"),
+  sway=f("9/16",30,"Sway bar bolts"),leaf=f("3/4",100,"Leaf spring eye bolts"),axle=f("3/4",100,"Axle U-bolts"),
   rearShock=f("9/16",30,"Rear damper bolts"),hub=f("3/4",110,"Hub nut"),rearHub=f("9/16",50,"Axle shaft bolts"),
   caliper=f("11/16",45,"Caliper bolts"),cylinder=f("3/8",12,"Wheel cylinder bolts"),master=f("1/2",20,"Master cylinder nuts")},
 }
@@ -57,10 +60,13 @@ local numeric={wing="nut",bolt="bolt",rail="rail",service="bolt",surgery="bolt",
 local function int(n,a,b) return type(n)=="number" and n%1==0 and n>=a and n<=b end
 local function out(c,label) return {size=c.size,label=label,torque=c.torque} end
 function M.spec(kind,id)
+ if kind=="oil090" and id=="fuelFilter" then return {size="hand",label="Fuel filter",torque=0} end
  if kind=="oil090" and id=="drain" then return {size="5/8",label="Sump plug",torque=20} end
+ if kind=="stand194" and id=="clamp" then return {size="9/16",label="Distributor clamp bolt",torque=25} end
  if kind=="oil090" and id=="filter" then return {size="hand",label="Spin-on oil filter",torque=0} end
  if kind=="bay090" and shadetree_service600 then return shadetree_service600.engine090.spec(id) end
  if kind=='carb065' and id=='valve' then return {size='1',torque=12,label='Power valve'} end
+ if kind=='carb065' and id=='jet' then return {size='flat',torque=2,label='Main jet'} end
  if kind=='carb065' then return {size='3/8',torque=6,label='Bowl bolt '..id:sub(-1)} end
  if kind=="yard" and shadetree_salvage700 then return shadetree_salvage700.spec400(id) end
  if kind=="coach" and shadetree_coach600 then return shadetree_coach600.spec120(id) end
@@ -69,9 +75,6 @@ function M.spec(kind,id)
    local bolt=shadetree_undercar.spec160(id)
    if bolt then return bolt end
   end
-  local mount,j=id:match("^(%a+)Bolt([12])$")
-  local name=({cross="Crossmember",case="Transmission flange",housing="Bellhousing"})[mount]
-  if name then return {size="9/16",torque=50,label=name.." bolt "..j} end
   local i=tonumber(id:match("^coverBolt(%d+)$"))
   if int(i,1,10) then return {size="1/2",torque=30,label="Diff cover bolt "..i} end
  end
@@ -305,7 +308,7 @@ function M.feedback111(s,kind,id,level)
    if size==c.size then from=i end
    if size==spec.size then to=i end
   end
-  if from and to then return "mismatch",(to>from and "Alt + wheel up   " or "Alt + wheel down   ").."Needs "..sizeName(spec.size) end
+  if from and to then return "mismatch",(to>from and "Alt + scroll up   " or "Alt + scroll down   ").."Needs "..sizeName(spec.size) end
   return "mismatch","Tab   Choose a "..sizeName(spec.size).." wrench"
  end
  if not level and c.tool=="torque" then return "mismatch","Tab   Choose a "..sizeName(spec.size).." wrench" end
@@ -343,7 +346,7 @@ local function clear(d,key) if type(d)=="table" and work[d] then work[d][key]=ni
 function M.clearProgress(d,kind,id) clear(d,kind..":"..tostring(id)) end
 -- Never changes the tool in hand. Pass inspect while the player is inspecting
 -- to name the required size, and the figure on a torqued bolt.
-function M.check(d,kind,id,delta,level,inspect,fastenerKey)
+local function check(d,kind,id,delta,level,inspect,fastenerKey)
  local s,critical=crit(kind,id)
  if not s then return false,"Unknown fastener",0 end
  if type(delta)~="number" or delta==0 then return false,s.label.."   Scroll to turn",0 end
@@ -351,6 +354,7 @@ function M.check(d,kind,id,delta,level,inspect,fastenerKey)
  local dir=delta>0 and 1 or -1
  if dir>0 and level==3 then return false,s.label..(inspect and critical and "   at "..lb(s.torque).." ft-lb" or "   fully tight"),0 end
  if dir<0 and level==0 then return false,s.label.."   already loose",0 end
+ if shadetree_dev151 and shadetree_dev151.fast() then return true,s.label.."   Quick turn",dir>0 and 3-level or -level end
  if s.size=="hand" then return true,s.label..(dir>0 and "   snug by hand" or "   spun off by hand"),dir end
  local c=M.current(d)
  local t=byId[c.tool]
@@ -392,6 +396,121 @@ function M.check(d,kind,id,delta,level,inspect,fastenerKey)
  if critical and dir>0 and target==2 then msg=msg.."   /   final needs torque" end
  if target==0 then msg=s.label.."   loose" end
  return true,msg,target-level
+end
+
+local turned194
+function M.check(...)
+ local ok,msg,step=check(...)
+ turned194=msg
+ return ok,msg,step
+end
+-- 1.9.4: every bolt, nut, plug and screw uses this one panel. The title is
+-- "Name   n/3", which draws the three bars. The line below says which way to
+-- scroll, or what is wrong with the tool. Options:
+--  name, key   another name, or another key for a half finished stroke
+--  tip         replaces the scroll line when the tool fits
+--  why         something in the way, shown whatever the tool
+local side194={FL="Front left",FR="Front right",RL="Rear left",RR="Rear right"}
+function M.panel194(S,kind,id,level,o)
+ o=o or {}
+ local spec,critical=crit(kind,id)
+ if not spec then return end
+ local fit,advice=M.feedback111(S,kind,id,level)
+ S.contact111=fit
+ local name=(o.name or spec.label):gsub("^([FR][LR]) ",function(s) return side194[s] and side194[s].." " end)
+ local n,dir=M.progress(S.data,kind,o.key or id)
+ local title=name.."   "..level.."/3"..(n>0 and (dir>0 and "   +" or "   -") or "")
+ if S.inspect105 then return title,spec.size=="hand" and "By hand" or sizeName(spec.size)..(critical and "   /   "..lb(spec.torque).." ft-lb" or "") end
+ return title,o.why or advice or o.tip or level==3 and "Scroll down to loosen" or level==0 and "Scroll up to tighten"
+  or "Scroll down to loosen   /   Up to tighten"
+end
+-- The same panel for callers that pass one line of text around.
+function M.line194(...)
+ local title,tip=M.panel194(...)
+ return title and title.."   /   "..tip
+end
+function M.split194(text)
+ if type(text)~="string" then return end
+ return text:match("^([^/]-   [0-3]/3[ %+%-]*)   /   (.+)$")
+end
+-- Bolts on the fluid and battery side of the car, plus the two filters that
+-- spin on by hand. With the last turn off, the part's own prompt takes over.
+function M.fluid194(S,k)
+ local d=S.data
+ local oil=shadetree_maintenance and shadetree_maintenance.oil090
+ if k=="drain" and oil and oil.live(d) and not d.bottom.drainOpen then
+  return "oil090","drain",oil.plug(d),oil.below194 and oil.below194(S)
+ elseif k=="filter" and oil and oil.live(d) and d.bottom.filter then
+  local n=d.bottom.filterTurns090 or 3
+  if n>0 then return "oil090","filter",n end
+ elseif k=="ground" or k=="positive" or k=="clipGround130" or k=="clipPositive130" then
+  local B=shadetree_battery130
+  local s=d.systems
+  local n=B and s and s.fitted.battery~=0 and B.level142(s,B.key(k)) or 0
+  if n>0 then return "maintenance",B.key(k),n end
+ elseif k=="upperHose" or k=="lowerHose" then
+  local cool=shadetree_systems and shadetree_systems.cool550
+  if cool and not cool.bare(d,k) then
+   local n=cool.clamp(d.systems,k)
+   if n>0 then return "maintenance",k,n end
+  end
+ elseif k=="fuelFilter" and shadetree_systems and shadetree_systems.twist183 then
+  local n=shadetree_systems.twist183(d)
+  if n>0 and not (n==3 and d.systems.links.feed) then return "oil090","fuelFilter",n end
+ end
+end
+-- What the bottom panel or the hands already show needs no message on top:
+-- a turn of a bolt, a change of tool, a part picked up. Returns what is left.
+-- 1.9.5: a part that went on, came off or was put down is there to see. Only
+-- what the eye does not catch stays: a refusal, a reading, money, a spill.
+local done195={"seated","fitted","refitted","removed","stowed","stored","parked","released","returned","replaced","swapped",
+ "connected","disconnected","in place","put away","set down","set down beside you","in hand","on rack","on the rack","on bench",
+ "on the bench","clipped in","in the trash"}
+local keep195={"on the floor","on floor"," not "," still "," first"," before "," until "," cannot "," can't "," needs "," no "," only "," without "," already ",
+ " must "," isn't "," once "," if "," when "," unless "," while "," bad "," wrong "," leak"," drip"," spill"," touched"," worn"," crack"," broke"}
+local ask195={}
+for w in ("fit remove put check keep race nothing unknown that all aim use lift hang support lower raise close open stop finish bring take"):gmatch("%a+") do ask195[w]=true end
+function M.seen195(msg)
+ -- These open an answer to something that did not work.
+ if ask195[(msg:match("^%a+") or ""):lower()] or msg=="Hose disconnected" then return false end
+ if msg:find("[%$#%?%d]%d") or msg:find("%d%.%d") or msg:find("%%") or msg:find("%a%. %u") then return false end
+ local low=" "..msg:lower().." "
+ for _,w in ipairs(keep195) do if low:find(w,1,true) then return false end end
+ for part in (msg:lower().."   /   "):gmatch("(.-) +/ +") do
+  for _,w in ipairs(done195) do
+   if part==w or part:sub(-#w-1)==" "..w or w~="in place" and part:sub(1,#w+4)==w.." to " then return true end
+  end
+ end
+ return false
+end
+function M.quiet194(msg,d,turning)
+ if type(msg)~="string" then return msg end
+ -- With the crosshair on a bolt, how far along it is reads off the bars.
+ -- A slipped wrench, a spill or a door that drops is news and stays.
+ if turning and not msg:find("touched") and not msg:find("floor") and not msg:find("resting")
+  and (msg:find("[0-3]/3") or msg:find("%d of %d+") or msg:find("E   Lift",1,true) or msg:find("E lift off",1,true) or msg:find("E on panel to lift",1,true)
+   or msg=="Jet seated" or msg=="Threads engaged") then return end
+ if M.seen195(msg) then return end
+ if msg==turned194 and not msg:find("^Torque wrench only") then return end
+ if msg:find("^[^/]+   [0-3]/3$") or msg=="Already tight" or msg=="Already loose" or M.split194(msg) then return end
+ if msg:find("   /   E   Set down",1,true) or msg:find("   /   E   Lay flat",1,true) or msg:find("^E at the %a+ funnel to pour$") then return end
+ if d and msg==M.current(d).label then return end
+ -- Only keys and what they do: that is the bottom panel's job.
+ local keys=true
+ for part in (msg.."   /   "):gmatch("(.-) +/ +") do
+  if not part:find("^%u   ") and not part:find("^Scroll   ") and not part:find("^Tab   ") and not part:find("^Alt %w+   ") then keys=false end
+ end
+ if keys then return end
+ if msg:find("[Ii]n hand") and not msg:find("till in hand") and not msg:find("bought") and not msg:find("nothing") then
+  local left={}
+  for part in (msg.."   /   "):gmatch("(.-)   /   ") do
+   if part=="In hand" then return end
+   if part:find("^[EK]$") or part:find("^Scroll") then return end
+   if not part:find("in hand$") then left[#left+1]=part end
+  end
+  return left[1] and table.concat(left,"   /   ") or nil
+ end
+ return msg
 end
 
 -- Advice only: names an owned tool for this turn and never equips it. The
@@ -451,7 +570,7 @@ function M.buy(d,i)
  local b=d.business
  if b.economy and not (type(b.cash)=="number" and b.cash>=t.price) then return false,"Insufficient cash" end
  local before,cash=copy(r),b.cash
- local box=G and G.ship110 and G.ship110(d,"hand",t.id,t.name,{{model=t.id=="impact" and "held106impact" or t.id=="cordless" and "held106cordless" or "held106ratchet",label=t.name}})
+ local box=G and G.ship110 and G.ship110(d,"hand",t.id,t.name,{{model="park060"..t.id,label=t.name}})
  local ok,msg=true
  if not box then r.owned[t.id]=true;ok,msg=M.select(d,t.id) end
  if not ok or not M.valid(d) then

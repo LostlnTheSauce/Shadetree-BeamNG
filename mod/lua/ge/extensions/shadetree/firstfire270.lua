@@ -76,7 +76,7 @@ function M.canCrank(d,why,inspect)
   q.top.offset=0
   return a.fault(q,inspect)>=0
  end
- if why=="No fuel supply" or why=="No fuel pressure" then return true end
+ if why=="No fuel supply" or why=="No fuel pressure" or a.lowCompression142 and why==a.lowCompression142(d) then return true end
  local dead,ignition=a.sparkStatus(d)
  return dead>=4 and ignition==why
 end

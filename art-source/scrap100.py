@@ -1,41 +1,7 @@
-"""Scrap bin and wall clipboard. Blender 5.3, ../render143/runtime/python.exe scrap100.py
-Bin: a small steel self-dumping hopper on skids, about 46 x 33 x 26 in, front is +X.
-Clipboard: 9 x 12.5 in board, faces -X. Same look as the agreed picture."""
+"""Wall clipboard. Blender 5.3, ../render143/runtime/python.exe scrap100.py
+Clipboard: 9 x 12.5 in board, faces -X. The scrap pile is in scrap184.py."""
 from pathlib import Path
 exec(Path('instruments092.py').read_text().split('# Remote starter')[0])
-W,L,H=.84,1.16,.66
-g,edge,dark='paint6','phosphate','epdm'
-block('satin111',0,0,.095,W-.02,L-.02,.03,.004)
-for s in (-1,1):
-    block(g,s*(W/2-.012),0,.38,.014,L,.56,.003)
-    block(g,0,s*(L/2-.012),.38,W-.03,.014,.56,.003)
-    # rolled rim, bottom rail, skids
-    block(edge,s*(W/2-.014),0,.645,.036,L+.012,.03,.008)
-    block(edge,0,s*(L/2-.014),.645,W+.004,.036,.03,.008)
-    block(edge,s*(W/2-.004),0,.122,.012,L,.045,.003)
-    block(dark,0,s*.36,.04,W+.03,.10,.08,.006)
-    for x in (-.25,0,.25): block(g,x,s*(L/2+.002),.38,.035,.022,.50,.005)
-    for x in (-1,1):
-        rod(edge,(x*(W/2-.004),s*(L/2-.004),.105),(x*(W/2-.004),s*(L/2-.004),.655),.014,12)
-    # lift lugs with holes suggested by a dark pin
-    block(edge,0,s*(L/2+.017),.56,.09,.02,.07,.006)
-    rod(dark,(0,s*(L/2+.006),.565),(0,s*(L/2+.03),.565),.014,16)
-for y in (-.44,-.22,.22,.44): block(g,W/2+.004,y,.32,.022,.035,.36,.005)
-# inner faces are scuffed bare
-for s in (-1,1):
-    block('satin111',s*(W/2-.0205),0,.375,.003,L-.05,.52)
-    block('satin111',0,s*(L/2-.0205),.375,W-.05,.003,.52)
-# name plate
-block('ivory',W/2+.004,0,.47,.008,.40,.15,.003)
-import bpy
-bpy.ops.object.text_add(location=(W/2+.0086,0,.47),rotation=(pi/2,0,pi/2))
-t=bpy.context.object;t.data.body='SCRAP';t.data.align_x='CENTER';t.data.align_y='CENTER';t.data.size=.125;t.data.extrude=.0006
-t.data.resolution_u=3
-bpy.ops.object.convert(target='MESH');freeze('oxblood')
-for y in (-.18,.18):
-    for z in (.42,.52): disc_y=rod(edge,(W/2+.007,y,z),(W/2+.011,y,z),.006,8)
-for s in (-1,1): block('scuff',W/2-.0045,s*.33,.20,.002,.16,.05)
-save('scrapBin100')
 # Clipboard, origin at its middle, front toward -X
 wood='walnut'
 block(wood,.004,0,0,.006,.25,.345,.002)

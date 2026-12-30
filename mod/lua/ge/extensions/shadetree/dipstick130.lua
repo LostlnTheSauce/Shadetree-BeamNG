@@ -1,6 +1,8 @@
 -- The physical controls and the close-up both read the engine's actual sump
 -- and cooling system. Stick position and glass overlays are local to a visit.
 local M={}
+local under180=extensions and require("stgUnder180") or dofile("mod/lua/common/stgUnder180.lua")
+local aim140=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 local basin=extensions and require("stgBasin070") or dofile("mod/lua/common/stgBasin070.lua")
 local up=vec3(0,0,1)
 local fluid057=extensions and require("stgFluid057") or dofile("mod/lua/common/stgFluid057.lua")
@@ -33,7 +35,10 @@ local function send(S,id,mode)
  local value=S.data.bottom[id]
  if id=="oil" and mode~="pour" then local st=fluid057.state(S.data);value=value+(st and st.wet118 or 0) end
  local r=reading(S)
- guihooks.trigger("ShadetreeFluid130",{kind=id,mode=mode,value=value,
+ local cargo=S.data.business and S.data.business.trunk170
+ local jug=id.."Jug"
+ local location=cargo and cargo[jug] and "trunk" or cargo and cargo.deployed and cargo.deployed[jug] and "road" or S.road170 and "home" or nil
+ guihooks.trigger("ShadetreeFluid130",{kind=id,mode=mode,value=value,jugLocation=location,
    moved=S.data.business and S.data.business.spots350 and S.data.business.spots350[id.."Jug"]~=nil or false,
    temp=r and (id=="oil" and r.oilTemp or r.coolantTemp),issue=mode~="pour" and obstacle(S,id) or nil,
    look=value>0 and look(S,id) or nil})
@@ -63,7 +68,7 @@ local function evidence(S,k)
   return true,"Filter can cut open"
  end
  st.used=nil
- return true,"Old filter in the scrap bin"
+ return true,"Old filter in the trash"
 end
 function M.check(S,m,k,keepJug)
  if k=="pads080" or k and k:match("^spill070") then return basin.clean(S,k,m) end
@@ -225,7 +230,7 @@ local function evidence057(S,m,t,place)
    local key="fluid057Drip"..drip.model
    local mesh=drip.kind=="oil" and "runoff080Pool"..drip.model or "runoff080Coolant"
    local radius=(drip.left/4.5)^.7*(.96+.04*math.sin(drip.left*18))
-   local height=from.z-(drip.miss and S.centre.z+.008 or base.z+.078)
+   local height=from.z-(drip.miss and (S.road170 and S.road170.floor or S.centre).z+.008 or base.z+.078)
    local fall=drip.left<.58 and (drip.left*5)%1 or 0
    place(key,from-up*(height*fall),r,mesh)
    basin.scale(S,key,radius,radius,math.max(.01,height*(drip.left<.58 and .065 or 1)))
@@ -269,7 +274,8 @@ function M.position(S,m,t,q,at,place)
    if filling~="coolant" then place("waterCap130",cm+cq*vec3(.202,.65,-.080),cq) end
   else t.coolantFill=nil end
  else
-  t.coolantFill=d.top and d.top.pump and at(.043,.345,-.154) or nil
+  -- Open rolled inlet at the end of the angled neck (front1100.py).
+  t.coolantFill=d.top and d.top.pump and at(.149,.371,-.338) or nil
  end
  -- Keep both the neck AND the funnel rim selectable, even from a fender.
  S.fillNeck130=nil
@@ -299,26 +305,49 @@ titles.pan,titles.drain,titles.petcock="Catch basin","Sump plug","Coolant drain"
 for i=1,basin.limit095 do titles["spill070"..i]="Spill";reach057["spill070"..i]=.14 end
 -- Only bias toward a physical control close to the crosshair. An exact hit
 -- on real hardware should never be displaced by a broad intake pickup.
-function M.pick(S,eye,f,m)
+function M.pick(S,eye,f,m,drainsOnly)
  local t=S.maintenanceTargets
  if not t then return end
  m=m or S.fluids1000 or {}
  if m.held=="basin" or m.held=="pad080" then return end
  local best,score
+ local low=under180.beneath(S,eye)
  local function test(k,p)
-  if not p then return end
+  if not p or low and not under180.reaches("maintenance",k) then return end
   local v=p-eye;local depth=v:dot(f)
   if depth<=.045 or depth>2.12 then return end
   local off=(v-f*depth):length()
   local jug=k=="oilJug" or k=="coolantJug"
   local radius=jug and .094 or k=="dipstick" and .034 or reach057[k] or m.held and .103 or .029
+  local inlet=k=="coolantFill" and S.data.service.stage=="stand"
+  if inlet and not m.held then radius=.017 end
   if off>radius then return end
-  if castRayStatic and depth>castRayStatic(eye,f,3)+.09 then return end
+  if inlet and (not S.data.top.pump or aim140.engineBetween(S,eye,f,depth)) then return end
+  if castRayStatic and depth>castRayStatic(eye,f,3)+.09 or aim140.hidden186(S,eye,p) then return end
   local rank=off/depth
   if not score or rank<score then
    local label=M.label(S,m,k)
    if label then best,score={id=k,kind="maintenance",label=label,pos=p,distance=v:length(),title=titles[k]},rank end
   end
+ end
+ local function drains()
+  if not basin.active(S) then return end
+  if S.data.bottom.pan then test("drain",t.drain) end
+  test("petcock",t.petcock)
+ end
+ local function pan()
+  if best or not t.pan or not basin.active(S) then return end
+  test("pan",t.pan)
+  local base=S.basinBase070
+  if base and f.z<-.01 then
+   local hit=eye+f*((base.z+.076-eye.z)/f.z)
+   if (hit-base):length()<.217 then test("pan",hit) end
+  end
+ end
+ if drainsOnly then
+  -- 1.8.3: the basin on the floor beside the creeper slides around as well.
+  if not m.held then drains();pan() end
+  return best
  end
  for k in pairs(ids) do test(k,t[k]) end
  if not best and not m.held and shadetree_bay1000 and shadetree_bay1000.portableAt350 then
@@ -330,22 +359,12 @@ function M.pick(S,eye,f,m)
  -- A second E without moving the crosshair pushes the raised stick back.
  if m.stick and S.dipSeat130 then test("dipstick",S.dipSeat130) end
  if not m.held then
-  if basin.active(S) then
-   -- A downward ray can hit the plug before the catch basin below.
-   if t.drain and S.data.bottom.pan then test("drain",t.drain) end
-   if t.petcock then test("petcock",t.petcock) end
-  end
+  -- A downward ray can hit the plug before the catch basin below.
+  drains()
   test("feed",S.feedTip130)
   test("fuelFilter",S.filterCup130)
   for k,p in pairs(S.evidence057 or {}) do test(k,p) end
-  if not best and t.pan and basin.active(S) then
-   test("pan",t.pan)
-   local base=S.basinBase070
-   if base and f.z<-.01 then
-    local hit=eye+f*((base.z+.076-eye.z)/f.z)
-    if (hit-base):length()<.217 then test("pan",hit) end
-   end
-  end
+  pan()
  end
  if m.held and S.otherFluid130 then
   for k,p in pairs(S.otherFluid130) do test(k,p) end
@@ -355,7 +374,8 @@ function M.pick(S,eye,f,m)
 end
 local function carrying(S)
  local m=S.fluids1000
- if m and m.held and S.ready1000 and not S.maintenance and not S.grip10 and not S.hand and not S.carry then return m end
+ local lying=m and m.held=="basin" and S.under and S.posture155 and S.posture155.roll
+ if m and m.held and (S.ready1000 or lying) and not S.maintenance and not S.grip10 and not S.hand and not S.carry then return m end
 end
 -- Checking the other cap never puts down a jug or changes its orientation.
 function M.other(S,m,k)
@@ -394,6 +414,11 @@ function M.action(S,cmd,delta,eye,f)
    m.held,m.scrub095=nil,nil
    return true,dirty and "Dirty pad discarded" or "Pad returned"
   end
+  local cool=shadetree_systems and shadetree_systems.cool550
+  if cool and cool.wipe140 then
+   local ok,msg=cool.wipe140(S,eye,f,m,true)
+   if ok~=nil then return ok,msg end
+  end
   return basin.cover(S,m,eye,f,true)
  end
  if m.held=="basin" then
@@ -422,6 +447,11 @@ function M.hint(S,eye,f)
  local m=carrying(S)
  if not m then return end
  if m.held=="pad080" then
+  local cool=shadetree_systems and shadetree_systems.cool550
+  if cool and cool.wipe140 then
+   local ok,msg=cool.wipe140(S,eye,f,m,false)
+   if ok~=nil then return "Spill pad",msg end
+  end
   local _,msg=basin.cover(S,m,eye,f,false)
   return "Spill pad",msg
  end

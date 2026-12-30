@@ -16,7 +16,7 @@ local function denied(text)
  assert(not ok and why and why:find(text) and not s.hoist140,tostring(why))
 end
 sv.index=4;denied("upright")
-sv.index=0;s.grip10="crank";denied("Put down");s.grip10=nil
+sv.index=0;s.grip10="crank";denied("Set down");s.grip10=nil
 speed=.21;denied("Stop");speed=0
 local p=shadetree_performance
 shadetree_performance=setmetatable({valid=function()return true end,raised=function()return true end,clearance=function()return "Cutout required"end},{__index=p})

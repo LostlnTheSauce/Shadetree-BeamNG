@@ -130,6 +130,7 @@ function unit.__mul(a,b) return b end
 function unit:length() return math.sqrt(self.x*self.x+self.y*self.y+self.z*self.z) end
 vec3=xyz
 quatFromDir=function()return xyz(0,0,0) end
+quatFromEuler=function()return xyz(0,0,0) end
 core_camera={getPosition=function()return xyz(0,0,1.6) end,getForward=function()return xyz(0,1,0) end}
 S.centre=xyz(0,0,0);S.rot=xyz(0,0,0);S.mount=xyz(0,1.3,1);S.objects={}
 local poses={}

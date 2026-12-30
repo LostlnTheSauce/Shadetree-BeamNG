@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import defaultdict
 import numpy as np
 
-root=Path(sys.argv[1] if len(sys.argv)>1 else 'beamng')/'content/vehicles'
+root=Path(sys.argv[1] if len(sys.argv)>1 else 'C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive')/'content/vehicles'
 z,c=[zipfile.ZipFile(root/name) for name in ('barstow.zip','common.zip')]
 sources={}
 for archive,names in [(z,'barstow barstow_extraparts'),(c,'racinginterior/seats steeringwheels police_parts/police_parts shiftlight/shiftlight gps licenseplate licenseplates/driver_training/licenseplate-52-11 roofbar_loads/modular_roofbar towhitch/tow_hitch')]:

@@ -6,13 +6,16 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.91,
-     0.47,
-     0.023,
+     1,
+     0.6539,
+     0.032,
      1
     ],
     "metallicFactor": 0.22,
-    "roughnessFactor": 0.34
+    "roughnessFactor": 0.4144,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_paint.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_paint.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_paint.normal.png"
    },
    {},
    {},

@@ -84,7 +84,7 @@ for key in pairs(catalog) do
   local g=C.guide290(x)
   assert(g.objective==j.say and not g.focus,key)
   if key~="lifter" and key~="pushrod" then assert(has(g.tip,j.hint)==(mode==1),key.." "..mode) end
-  if mode>1 then assert(g.tip=="Search Parts store. Check Deliveries for ETA or pickup.",g.tip) end
+  if mode>1 then assert(g.tip=="Look under Parts on the laptop. Coming to you shows when it lands.",g.tip) end
   local row
   for _,r in ipairs(C.rows(d,4)) do if r.work511 and r.work511.serial==jr.serial then row=r end end
   assert(row and has(row.tip,j.say) and has(row.tip,j.hint)==(mode==1),key)

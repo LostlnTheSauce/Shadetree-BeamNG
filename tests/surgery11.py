@@ -39,7 +39,7 @@ local d={stage="stand",index=0,links={coolant=false,harness=false,gearbox=false}
 for j=1,16 do
  d.bolts[j]=0;d.rods[j]=false;d.rockers[j]=false;d.torque[j]=0;d.lifters[j]=false
 end
-local S={data={top=t,service=d,loc={iron=1,dual=2}},objects={},surgery=true,rot=quatFromEuler(0,0,0),
+local S={data={top=t,bottom={crank=true,angle=0},service=d,loc={iron=1,dual=2}},objects={},surgery=true,rot=quatFromEuler(0,0,0),
  mount=vec3(0,0,1),bench=vec3(0,0,1),centre=vec3(1,1,1)}
 local rotations={}
 local models={}

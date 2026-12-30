@@ -24,10 +24,18 @@ act("radiator");assert(B.buy(d,1));act("radiator")
 assert(d.systems.fitted.radiator==2)
 act("upperHose");act("lowerHose")
 act("positive");assert(B.fault(d));act("positive")
-act("feed");assert(B.fault(d));act("fuelFilter")
+assert(not B.act(d,"fuelFilter",-1)) -- inlet still on
+act("feed");assert(B.fault(d))
+assert(not B.act(d,"fuelFilter"))
+for i=1,3 do act("fuelFilter",-1) end
+assert(not B.act(d,"fuelFilter",-1));act("fuelFilter")
 d.systems.clog=95
 act("fuelFilter");assert(d.systems.clog==0)
 act("fuelFilter");act("feed")
+-- Started by hand but not screwed on, it draws air.
+assert(d.systems.twist183==0 and B.fault(d)=="No fuel pressure")
+for i=1,3 do act("fuelFilter",1) end
+assert(not B.act(d,"fuelFilter",1) and d.systems.twist183==nil)
 assert(not B.fault(d))
 d.systems=B.new()
 local e={idleAV=68,idleAVOverwrite=0,outputAV1=80,ignitionCutTime=0,starterTorque=250}

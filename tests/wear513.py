@@ -41,7 +41,7 @@ local S={data=d,objects={}}
 local names={}
 local function show(k,m)names[k]=m end
 for i=1,8 do
- for _,v in ipairs({{0,0,"piston"},{44,0,"pistonRings513"},{0,45,"pistonScuffed513"},{80,84,"pistonScuffedRings513"},{80,85,"pistonCrackedRings513"},{0,85,"pistonWorn510"}}) do
+ for _,v in ipairs({{0,0,"piston"},{44,0,"pistonRings513"},{0,45,"pistonScuffed513"},{80,84,"piston_c3"},{0,84,"pistonScuffed513"},{80,100,"piston_c4"},{80,85,"pistonCrackedRings513"},{0,85,"pistonWorn510"}}) do
   a[i],a[8+i]=v[1],v[2]
   assert(view(i)==v[3])
   local cargo={k="piston",sku=7,rod=5,wear={{key="piston7",v={v[1],v[2]}},{key="rod5",v={98}}}}
@@ -51,5 +51,5 @@ for i=1,8 do
   assert(V.visual(names.part1))
  end
 end
-print("PASS 79/79 engine damage slots, adjacent isolation and reset, all 48 installed/loose piston states")
+print("PASS 79/79 engine damage slots, adjacent isolation and reset, all 64 installed/loose piston states")
 """)

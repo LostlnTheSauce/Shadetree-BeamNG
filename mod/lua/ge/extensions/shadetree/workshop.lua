@@ -3,6 +3,8 @@ M.dependencies={"core_camera"}
 local platform=extensions and require("shadetreeBarstow240") or dofile("mod/lua/common/shadetreeBarstow240.lua")
 local mesh=platform.intake
 -- 0.95 light circuits and the rolling tool chest.
+M.under180=extensions and require("stgUnder180") or dofile("mod/lua/common/stgUnder180.lua")
+M.aim186=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 M.fitout095=extensions and require("stgGarage095") or dofile("mod/lua/common/stgGarage095.lua")
 local folder="art/shapes/shadetree_grant/"
 local A=shadetree_assembly
@@ -12,7 +14,6 @@ local file="settings/shadetree_grant_353_v11.json"
 local backup="settings/shadetree_grant_353_v11_backup.json"
 local S,panel
 local shop=shadetree_shop
-local loaded=false
 local function managed800()
  return shadetree_mode800 and shadetree_mode800.active()
 end
@@ -21,7 +22,16 @@ local function named800()
  return shadetree_saves800 and shadetree_saves800.current and shadetree_saves800.current()
 end
 local prompt800
-local function note(txt) ui_message(prompt800 and prompt800(txt) or txt,3,"shadetree_grant") end
+-- Bolts turned, tools changed and parts picked up show in the bottom panel or
+-- the hands. They get no message on top.
+local function note(txt)
+ local tools=shadetree_tools1000
+ if S and S.data and tools and tools.quiet194 then
+  txt=tools.quiet194(txt,S.data,S.turn194)
+  if not txt then return end
+ end
+ require("stgSay193").say(prompt800 and prompt800(txt) or txt,3,"shadetree_grant")
+end
 local function logmsg(txt) log("I","Shadetree",txt) end
 local function vehicle() return S and scenetree.findObjectById(S.id) end
 local z=vec3(0,0,1)
@@ -39,16 +49,41 @@ local stud={vec3(-.083,-.089,.012),vec3(-.083,.089,.012),vec3(.083,-.089,.012),v
 -- A fault belongs to this particular live vehicle, even with the bench closed.
 local activeId,activeBuild,record,reading
 local showVitals,dirty,elapsed=false,false,0
+-- Seat transitions choose the default once. Only a fresh sample from the
+-- current vehicle can light the gauges after entering or switching cars.
+local meter140={}
+function meter140.update(fresh)
+ local walking=gameplay_walk and gameplay_walk.isWalking()
+ local car=not walking and be and be:getPlayerVehicle(0)
+ local seat=car and car:getID() or nil
+ if seat~=meter140.seat then
+  meter140.seat=seat
+  showVitals=seat~=nil
+  meter140.ready=false
+ end
+ if fresh then
+  meter140.source=activeId
+  meter140.ready=true
+ end
+ local current=reading and record and reading.id==record.serial and meter140.source==activeId and activeId
+ local visible=showVitals and current and (not seat or seat==current and meter140.ready)
+ if visible and (fresh or not meter140.lit) then
+  guihooks.trigger("ShadetreeVitals",reading)
+ elseif not visible and meter140.lit then guihooks.trigger("ShadetreeVitals",false) end
+ meter140.lit=visible
+end
 local function clearMeter()
  if shadetree_audio806 then shadetree_audio806.stop() end
  if shadetree_distance806 then shadetree_distance806.reset() end
- if reading and showVitals then guihooks.trigger("ShadetreeVitals",false) end
+ if meter140.lit then guihooks.trigger("ShadetreeVitals",false) end
+ meter140.lit,meter140.source,meter140.ready=nil,nil,nil
  reading,record,dirty=nil,nil,false
 end
 function M.gauges()
+ meter140.update()
  showVitals=not showVitals
- guihooks.trigger("ShadetreeVitals",showVitals and reading or false)
- if showVitals and not reading then note("Connect the workshop to a 353 first") end
+ meter140.update()
+ if showVitals and not meter140.seat and not meter140.lit then note("Connect the workshop to a 353 first") end
  return true
 end
 function M.lastVitals() return reading end
@@ -76,6 +111,12 @@ function M.rolling(id,r)
  if id~=activeId or not record or not shadetree_chassis or S and S.under then return end
  M.liveChassis=r
  if shadetree_chassis.receive(record,r) then dirty=true end
+end
+-- A bump with something loose under the hood.
+function M.jolt186(id,force)
+ local bay=shadetree_parts120 and shadetree_parts120.bay186
+ if id~=activeId or not record or not bay or type(force)~="number" then return end
+ if bay.jolt(record,force) then dirty=true;pending310=pending310 or {project=record,id=id} end
 end
 -- Physics reports and completed hand actions cross Lua VMs. Drop reports
 -- sampled before the latest engine sync, including an old level after a fill.
@@ -120,11 +161,21 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
  end
  if shadetree_turbo130 then reading.turbo130=shadetree_turbo130.reading(record) end
  local fire=shadetree_firstfire270 and shadetree_firstfire270.reading(record)
+ if shadetree_turbo130 and (not fire or fire.running) then
+  local used,again=shadetree_turbo130.step(record,rpm)
+  if used then dirty=true end
+  -- A coupler that blew off or a dead bearing changes the engine at once.
+  if again then
+   pending310=pending310 or {project=record,id=id}
+   if S and S.data==record then S.visualChange=true end
+  end
+ end
  if rpm>=500 and (not fire or fire.running) then
   local cool=shadetree_systems and shadetree_systems.cool550
   if shadetree_systems and shadetree_systems.age096 then
-   local used,step=shadetree_systems.age096(record,rpm,previousLoad,.125)
-   local aged,grew=shadetree_systems.cable120.age(record.systems,.125)
+   local devdt=.125*(shadetree_dev151 and shadetree_dev151.wear() or 1)
+   local used,step=shadetree_systems.age096(record,rpm,previousLoad,devdt)
+   local aged,grew=shadetree_systems.cable120.age(record.systems,devdt)
    if used or aged then dirty=true end
    if step or grew then
     if S and S.data==record then S.visualChange=true end
@@ -132,7 +183,7 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
    end
   end
   if cool then
-   local aged,leak=cool.age(record,rpm,coolantTemp,.125)
+   local aged,leak=cool.age(record,rpm,coolantTemp,.125*(shadetree_dev151 and shadetree_dev151.wear() or 1))
    if aged then dirty=true end
    if leak then
     if S and S.data==record then S.visualChange=true end
@@ -156,6 +207,8 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
   local cue=shadetree_start155.step(id,record,rpm,psi,oilTemp,coolantTemp,.125,previousLoad)
   if shadetree_start155.changed099 then dirty=true end
   reading.note155=shadetree_start155.note(cue)
+  local smell=shadetree_start155.smell194(cue)
+  if smell and not (S and S.test806) then require("stgSay193").say(smell,4,"smell194") end
   reading.oilLamp155=cue and cue.light and rpm>450 and (cue.prime or 0)==0
  end
  reading.fire270=fire
@@ -166,6 +219,7 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
  if shadetree_performance then reading.kit=shadetree_performance.status(record) end
  if shadetree_performance and shadetree_performance.needles then shadetree_performance.needles(id,record,reading) end
  if M.liveChassis then reading.rolling=M.liveChassis end
+ if rpm>=400 and shadetree_parts120 and shadetree_parts120.bay186 then shadetree_parts120.bay186.drive(scenetree.findObjectById(id),record) end
  if not reading.fire270 or reading.fire270.running then
   if shadetree_learning210 and shadetree_learning210.observe(record,reading,.125) then dirty=true end
   if shadetree_friday220 and rpm>=500 and shadetree_friday220.advance(record) then dirty=true end
@@ -173,7 +227,7 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
   -- A failed crank should also clear the continuous-run lesson timer.
   shadetree_learning210.observe(record,{rpm=0},.125)
  end
- if showVitals then guihooks.trigger("ShadetreeVitals",reading) end
+ meter140.update(true)
  if b.oil~=oil or b.coolant~=coolant or b.wear~=wear then
   -- What a missing gasket loses while running mostly ends up in the oil.
   if coolant<b.coolant and rpm>=450 and A.holds118 and shadetree_dipstick130 then
@@ -184,7 +238,32 @@ function M.vitals(id,serial,rpm,psi,oilTemp,coolantTemp,oil,coolant,wear,healthP
   dirty=true
  end
 end
+function M.fluids170(id,serial,oilPct,coolantPct,oilKg,coolantKg,oilLoss,coolantLoss,panRate,radRate,starve,heat,oilTemp,coolantTemp,flags,mode,critical,spilledOil,spilledCoolant)
+ if activeId~=id or not record or record.serial~=serial or not reading or reading.id~=serial
+  or record.service and record.service.stage~="vehicle" or S and S.id==id and S.wait130 then return end
+ reading.native170={oilPct=oilPct,coolantPct=coolantPct,oilKg=oilKg,coolantKg=coolantKg,oilLoss=oilLoss,coolantLoss=coolantLoss,
+  panRate=panRate,radRate=radRate,starve=starve,heat=heat,oilTemp=oilTemp,coolantTemp=coolantTemp,flags=flags,mode=mode,critical=critical}
+ if critical then reading.oilLamp155=true end
+ if extensions and ((spilledOil or 0)>0 or (spilledCoolant or 0)>0) then
+  require("stgTrail170").deposit(S and S.data==record and S,scenetree.findObjectById(id),spilledOil or 0,spilledCoolant or 0)
+ end
+ local c=shadetree_crash410
+ if c and c.native170 and (panRate>0 or radRate>0) and c.native170(record,panRate,radRate) then
+  dirty=true;pending310=pending310 or {project=record,id=id}
+  if S and S.data==record then S.visualChange=true end
+ end
+end
 local shell
+-- With a customer's whole car here, two cars of ours can be in pieces at once.
+-- Set aside what was hidden on the one being left, and take up the other's.
+local shells184={}
+local function hold184(id)
+  if not shadetree_visit184 or not shadetree_visit184.id then return end
+  if shadetree_coach600 and shadetree_coach600.hold184 then shadetree_coach600.hold184(id) end
+  if shell and shell.id~=id then shells184[shell.id]=shell;shell=nil end
+  if not shell then shell=shells184[id] end
+  shells184[id]=nil
+end
 local function restoreShell()
   if shadetree_coach600 then shadetree_coach600.restore() end
   if not shell then return end
@@ -196,6 +275,7 @@ local function restoreShell()
   shell=nil
 end
 local function release()
+  if package.loaded.stgTrail170 then package.loaded.stgTrail170.clear() end
   if shadetree_fuel210 then shadetree_fuel210.release() end
   lastSmoke=nil
   restoreShell()
@@ -234,12 +314,23 @@ local function sync()
   local rolling=shadetree_chassis and shadetree_chassis.packet(d) or "nil"
   local flow900=shadetree_dyno.physics and shadetree_dyno.physics(d) or ""
   local efi=shadetree_efi120 and shadetree_efi120.packet(d) or "nil"
-  local power=d.performance and d.performance.n120 and require("power120").packet(d) or "nil"
+  local power=d.performance and d.performance.kit and require("power120").packet(d) or "nil"
   local launch=shadetree_race120 and shadetree_race120.command(d) or ""
-  local key=table.concat({fire270,shadetree_performance and shadetree_performance.strength(d) or 0,launch,power,efi,flow900,extra,rolling,tune,health,systems,spec.ci,spec.cr,spec.stroke,d.serial,b.oil,b.coolant,b.wear,risk,profile,factor,t.cam,t.head[1],t.head[2],t.offset},"/")
+  local pan170,rad170=0,0
+  if S.transfer or d.service and d.service.stage~="vehicle" then pan170=-1
+  elseif shadetree_crash410 and shadetree_crash410.leaks170 then pan170,rad170=shadetree_crash410.leaks170(d) end
+  local fluids170=string.format(",%.8f,%.8f",pan170,rad170)
+  local key=table.concat({fluids170,fire270,shadetree_performance and shadetree_performance.strength(d) or 0,launch,power,efi,flow900,extra,rolling,tune,health,systems,spec.ci,spec.cr,spec.stroke,d.serial,b.oil,b.coolant,b.wear,risk,profile,factor,t.cam,t.head[1],t.head[2],t.offset},"/")
   if value==S.fault and key==S.key and blocked==S.blocked and reason==S.reason then return end
-  if activeId and activeId~=S.id then if shadetree_crew100 and shadetree_crew100.on() then restoreShell();lastSmoke=nil else release() end end
+  if activeId and activeId~=S.id then
+   -- Both cars stay set up. The one left behind is not put back to stock.
+   if shadetree_visit184 and shadetree_visit184.pair(activeId,S.id) then
+    hold184(S.id);lastSmoke=nil
+    if shadetree_fuel210 then shadetree_fuel210.release() end
+   elseif shadetree_crew100 and shadetree_crew100.on() then restoreShell();lastSmoke=nil else release() end
+  end
   activeId=S.id;record=d;lastSmoke=nil
+  if shadetree_visit184 and not shadetree_visit184.isProjection(d) then shadetree_visit184.close() end
   local id=A.installed(d)
   -- A leak, a dead plug or a loose nut costs time. It does not close the strip.
   activeBuild=id and (not reason or value>=0 and not blocked) and A.describe(d,id) or nil
@@ -251,7 +342,7 @@ local function sync()
   end
   syncEpoch130=syncEpoch130+1
   S.wait130=syncEpoch130
-  local set111=value..","..tostring(blocked)..","..t.cam..","..t.offset..","..table.concat({d.serial,b.oil,b.coolant,b.wear,risk},",")..","..health..","..systems..","..extra..","..string.format("%q",flow900)..","..efi..","..(shadetree_performance and shadetree_performance.strength(d) or "nil")..","..fire270
+  local set111=value..","..tostring(blocked)..","..t.cam..","..t.offset..","..table.concat({d.serial,b.oil,b.coolant,b.wear,risk},",")..","..health..","..systems..","..extra..","..string.format("%q",flow900)..","..efi..","..(shadetree_performance and shadetree_performance.strength(d) or "nil")..","..fire270..fluids170
   if not M.plain111(set111,power,tune) or tostring(profile):find("[^%w_ %-]") then S.key,S.fault,S.blocked,S.reason=key,value,blocked,reason;return end
   vehicle():queueLuaCommand("if not stgCarb then extensions.load('stgCarb') end; stgCarb.set("..set111..");if stgCarb.power120 then stgCarb.power120("..power..") end;obj:queueGameEngineLua('if shadetree_workshop and shadetree_workshop.applied130 then shadetree_workshop.applied130("..S.id..","..syncEpoch130..") end')")
   if shadetree_race120 then shadetree_race120.push(d,vehicle()) end
@@ -377,6 +468,17 @@ local function loadRecord()
   end
   return A.new()
 end
+-- The customer's car opens from its own record. The save on disk is still ours.
+do
+ local ours=loadRecord
+ loadRecord=function(id)
+  local data,status=ours()
+  local visit=shadetree_visit184
+  if not data or not visit or not visit.is(id) then return data,status end
+  local x,why=visit.open(data)
+  return x,x and status or why
+ end
+end
 -- Validate what actually reached disk. A failed write can leave an older valid file.
 local function equal(a,b)
   if type(a)~=type(b) then return false end
@@ -386,7 +488,12 @@ local function equal(a,b)
   for k in pairs(b) do if a[k]==nil then return false end end
   return true
 end
-local function writeChecked(path,data)
+local save180=extensions and require("stgSave180")
+local function writeChecked(path,data,checked180)
+  if save180 and (checked180 or A.valid(data)) then
+    local done=save180.write(path,data)
+    if done~=nil then return done end
+  end
   local ok,result=pcall(jsonWriteFile,path,data,true)
   if not ok or result==false then return false end
   local stored=read(path)
@@ -394,17 +501,30 @@ local function writeChecked(path,data)
 end
 local function persistFile(data)
   if S and S.primary1000 and data==S.data then return false end
+  if shadetree_visit184 and shadetree_visit184.isProjection(data) then return false end
   if shadetree_history806 then shadetree_history806.capture(data) end
   if shadetree_scenarios and not shadetree_scenarios.matches(data,file) then return false end
   if not A.valid(data) then return false end
+  local done=save180 and save180.advance(file,backup,data)
+  if done~=nil and save180 then return done end
   local previous=read(file)
   if A.valid(previous) then
     if equal(previous,data) then return true end
-    if not writeChecked(backup,previous) then return false end
+    if not writeChecked(backup,previous,true) then return false end
   end
-  return writeChecked(file,data)
+  return writeChecked(file,data,true)
 end
 local function persist(data)
+  if S and S.road170 and S.data==data then shadetree_roadside170.capture(S) end
+  local visit=shadetree_visit184
+  if visit and visit.isProjection(data) then
+    -- Only our own record is ever written, with the customer's car inside it.
+    local ours,undo=visit.commit(data)
+    if not ours then if undo then logmsg(tostring(undo)) end;return false end
+    if persistFile(ours) then return true end
+    undo()
+    return false
+  elseif visit then visit.wrote(data) end
   local crew=shadetree_crew100
   if not crew or not crew.on() then return persistFile(data) end
   -- A friend's record goes back to its owner. Only the owner writes it down.
@@ -426,6 +546,31 @@ function link1000.copy(t)
  for k,v in pairs(t) do c[k]=link1000.copy(v) end
  return c
 end
+-- Keep the live car, panel handles and shared ledger references intact if
+-- a physical action cannot be persisted. Never reopen the garage to undo E.
+function link1000.before140()
+ local repair=shadetree_parts and shadetree_parts.repair510
+ return {data=link1000.copy(S.data),primary=link1000.copy(S.primary1000),
+  ownership=S.primary1000 and repair and repair.restoreSnapshot140 and repair.restoreSnapshot140(S.data),
+  grip=S.grip10,hand=S.hand,carry=link1000.copy(S.carry),held=S.held1000}
+end
+function link1000.undo140(before)
+ local function restore(dst,src)
+  for k in pairs(dst) do if src[k]==nil then dst[k]=nil end end
+  for k,v in pairs(src) do
+   if type(v)=="table" and type(dst[k])=="table" then restore(dst[k],v)
+   else dst[k]=v end
+  end
+ end
+ restore(S.data,before.data)
+ if before.primary then
+  restore(S.primary1000,before.primary)
+  if before.ownership then before.ownership() end
+ end
+ S.grip10,S.hand,S.carry,S.held1000=before.grip,before.hand,before.carry,before.held
+ S.visualChange,S.dirtyBench1000=true,true
+ note("Save failed. Part action undone.")
+end
 -- A stand that is indexed or a full hand cannot commit yet. Keep it in memory.
 function link1000.store()
  local d=S.primary1000
@@ -435,10 +580,15 @@ function link1000.store()
  S.held1000=nil;S.base1000=link1000.copy(d)
  return true
 end
-function link1000.leave(force)
+function link1000.leave(force,stored)
  local d=S.primary1000
- local ok,msg=shadetree_stand1000.commit(d,S.data)
- if ok and not persist(d) then ok,msg=false,"Save failed" end
+ -- A successful store already validated, committed and persisted this
+ -- exact engine. Never skip a deferred or forced-exit commit.
+ local ok,msg=stored and not S.held1000
+ if not ok then
+  ok,msg=shadetree_stand1000.commit(d,S.data)
+  if ok and not persist(d) then ok,msg=false,"Save failed" end
+ end
  if not ok then
   if not force then return false,msg end
   for k in pairs(d) do d[k]=nil end
@@ -473,6 +623,15 @@ function link1000.unpack()
  end
  for _,k in ipairs(link1000.air) do to[k]=w[k] end
  for _,k in ipairs(link1000.bay) do S[k]=w[k] end
+ -- begin() reads a fresh record. Keep subsequent jack adjustments and
+ -- load transfers attached to the record that will actually be saved.
+ local rig=to.under and to.under.rig350
+ local bay=to.data.business
+ if rig and bay then
+  bay.heights430=bay.heights430 or rig.heights
+  bay.support430=bay.support430 or rig.active
+  rig.heights,rig.active=bay.heights430,bay.support430
+ end
 end
 -- The scene did not reopen. Put the car back on the floor.
 function link1000.abandon(id)
@@ -530,7 +689,9 @@ function M.onStand120(serial)
 end
 local function save()
   if S then S.crankSave060=nil;S.dirtyBench1000=true;S.rest410=nil;M.fitout095.sync(S) end
-  if shadetree_club900 and S then shadetree_club900.update(S.data) end
+  -- A customer's car earns nothing towards our own car's milestones.
+  local theirs=S and shadetree_visit184 and shadetree_visit184.isProjection(S.primary1000 or S.data)
+  if shadetree_club900 and S and not theirs then shadetree_club900.update(S.data) end
   if shadetree_catalog900 and S then shadetree_catalog900.sync(S.data) end
   if S and shadetree_bay1000 then shadetree_bay1000.reconcile(S) end
   if S.snap700 then
@@ -540,7 +701,7 @@ local function save()
    if msg then note(msg) end
    if ok==false then return false end
   end
-  if shadetree_career700 then shadetree_career700.progress(S.data) end
+  if shadetree_career700 and not theirs then shadetree_career700.progress(S.data) end
   if S.primary1000 then return link1000.store() end
   if not persist(S.data) then return false end
   sync()
@@ -560,7 +721,9 @@ end
 local function closeTools()
   if S and S.computer then S.computer=nil;guihooks.trigger("ShadetreeComputer",false) end
   if shadetree_scenarios then shadetree_scenarios.close() end
-  if S and S.supplies then S.supplies=nil;guihooks.trigger("ShadetreeSupplies",false) end
+  if S and S.supplies then
+   if shadetree_finish and shadetree_finish.cancel150 then shadetree_finish.cancel150(S.data) end
+   S.supplies=nil;guihooks.trigger("ShadetreeSupplies",false) end
  if S and S.tools then S.tools=nil;guihooks.trigger("ShadetreeHands",false) end
 end
 function M.stop806()
@@ -592,7 +755,7 @@ function M.run806(id)
  if S.hold then S.hold=nil end
  S.test806={start=4,startedWith=reading,left=S.inspect806 and 30 or 120,walk=gameplay_walk.isWalking()}
  v:queueLuaCommand("input.event('parkingbrake',1,1);controller.mainController.shiftToGearIndex(0);electrics.setIgnitionLevel(3)")
- note("Cranking   /   A dry carburetor needs a moment to fill")
+ note("Cranking")
  return true
 end
 function M.tick806(dt)
@@ -661,20 +824,34 @@ local function finish()
     v:setMeshAlpha(S.alpha,mesh,false)
   end
   if shadetree_installed and v and S.centre then shadetree_installed.apply(v,S.data,false) end
+  -- A stand crossing is synchronous. Keep only our own unscaled TSStatic
+  -- handles through this one call, never across saves, cars or a crew change.
+  if link1000.swap and S.shapes130 and not S.prefix and not (shadetree_crew100 and shadetree_crew100.on()) then
+   local pool={}
+   for k,shape in pairs(S.shapes130) do
+    local id=S.objects[k]
+    if id and id==shape.id and not (S.scales800 and S.scales800[id]) then
+     pool[k]=shape
+     S.objects[k]=nil
+    end
+   end
+   link1000.pool130=pool
+  end
   destroy(S.objects)
   clearParked()
   S=nil
 end
 local showroom=extensions and require("shadetreeShowroom440")
-local studio500=extensions and require("shadetreeStudio500")
-function M.studio500(...) return studio500 and studio500.request(S,...) end
-function M.frame500(n) return studio500 and studio500.poll(n) end
+function M.fit500(id,both)
+ if type(id)~="string" or #id>64 then return end
+ return showroom and showroom.fit500(S.data,id,both==true)
+end
 function M.preview440(id)
  if type(id)~="string" or #id>64 then return end
  return showroom and showroom.preview(id)
 end
+local cond180=extensions and require("stgCond180") or dofile("mod/lua/common/stgCond180.lua")
 local function spawnProp(k,model,literal)
-  local obj=createObject("TSStatic")
   if S.data and shadetree_installed and not literal then
     S.visuals=S.visuals or {}
     local raw=model or k
@@ -682,19 +859,44 @@ local function spawnProp(k,model,literal)
       model=shadetree_installed.model(S,k,raw)
       S.visuals[k]={raw,model}
     end
+    if cond180.tracks(model or k) and k:sub(1,3)~="bay" then
+      model=cond180.mesh(model or k,cond180.live(S.data,k,model or k))
+      S.visuals[k]={raw,model}
+    end
   end
   local raw=model or k
   local stock=extensions and showroom.shape(raw)
   if not stock and showroom then raw=showroom.fallback(raw) or raw end
-  obj:setField("shapeName",0,stock or folder.."stg_"..raw..".dae")
+  local path=stock or folder.."stg_"..raw..".dae"
+  S.shapes130=S.shapes130 or {}
+  local pool=link1000.pool130
+  local old=pool and not S.prefix and pool[k]
+  if old then
+   pool[k]=nil
+   local prev=scenetree.findObjectById(old.id)
+   -- Some workshops scale props directly without using move().
+   local scale=prev and prev:getScale()
+   if scale and scale.x==1 and scale.y==1 and scale.z==1 and old.path==path then
+    -- The new scene owns the first pose and visibility, even for a
+    -- previously stored part. Never inherit a customer part's transform.
+    if prev.setHidden then prev:setHidden(false) end
+    S.objects[k],S.shapes130[k]=old.id,old
+    if S.pose805 then S.pose805[k]=nil end
+    return
+   end
+   if prev then prev:delete() end
+  end
+  local obj=createObject("TSStatic")
+  obj:setField("shapeName",0,path)
   obj:setField("collisionType",0,"None")
   obj:setField("decalType",0,"None")
-  if k:sub(1,7)=="held106" then obj:setField("castShadows",0,"0") end
+  if k:sub(1,7)=="held106" or k=="driveSocket140" then obj:setField("castShadows",0,"0") end
   obj:registerObject((S.prefix or "STG353_")..k)
   scenetree.MissionGroup:addObject(obj)
   if S.loft130 and (k=="office700" or k=="clubRoom900") then obj:setScale(vec3(shadetree_loft130.roomWidth,1,1)) end
   if S.pose805 then S.pose805[k]=nil end
   S.objects[k]=obj:getID()
+  S.shapes130[k]={path=path,id=S.objects[k]}
   if S.scales800 then S.scales800[S.objects[k]]=nil end
 end
 local function move(k,p,q,scale)
@@ -705,7 +907,7 @@ local function move(k,p,q,scale)
   local prev=poses[k]
   -- Stored meshes used to stay in the render and shadow passes below
   -- the slab. Only hide things deliberately parked far below this bay.
-  local buried=S.centre and (p.z<S.centre.z-7 or M.fitout095.stored(S,p)) or false
+  local buried=S.centre and (p.z<(S.road170 and S.road170.floor or S.centre).z-7 or M.fitout095.stored(S,p)) or false
   -- A hidden mesh need not follow the rocking engine. The record keeps the
   -- last written pose, so slow drift still adds up to a write.
   if prev and prev.id==id and (buried and prev.buried or
@@ -719,6 +921,10 @@ local function move(k,p,q,scale)
   if not obj then return end
   S.stats805.moved=S.stats805.moved+1
   if obj.setHidden and buried~=(prev and prev.buried or false) then obj:setHidden(buried) end
+  -- Where a piece stood when this pass began. One stage may lift a carburettor
+  -- off the pose another just gave it, every frame, and end where it started.
+  local net=S.net180
+  if net and net[k]==nil then net[k]={prev and prev.id,prev and prev.scale,prev and prev.x,prev and prev.y,prev and prev.z,prev and prev.a,prev and prev.b,prev and prev.c,prev and prev.w,prev and prev.buried or false,S.panels180 or false} end
   prev=prev or {};poses[k]=prev;prev.buried=buried
   prev.id,prev.scale,prev.x,prev.y,prev.z,prev.a,prev.b,prev.c,prev.w=id,scale,p.x,p.y,p.z,q.x,q.y,q.z,q.w
   if obj and scale then
@@ -751,8 +957,22 @@ local function sealPose241(state,q,side)
   if side<0 then r=quatFromEuler(0,0,math.pi)*r end
   return p,r
 end
--- Follow the unbroken top web of a fitted gasket. On the bench, use the
--- centreline of the strip so the ends of adjacent strips stay distinct.
+-- Share one seat transform between the fitted mesh and the in-hand preview.
+-- A missing part can have a valid seat even when no dummy mesh was spawned.
+function M.seat130(state,k,frame)
+  local h=height[k]
+  if not h or not state.mount then return end
+  local q=frame or state.engineFrame180 or state.transfer and state.transfer.rot or state.rot
+  if A.seals[k] then
+    local pos,rot=sealPose241(state,q,A.seals[k])
+    return pos,rot,1
+  end
+  local scale=h>=0 and (state.stack800 or 1) or 1
+  local rise=h>=0 and ((state.rise120 or 0)+(state.twin900 and .138 or 0)) or 0
+  return state.mount+q*vec3(0,0,h*scale+rise),q,scale
+end
+-- Project onto the actual 59 x 596 mm gasket face, including both beads
+-- and the web between ports. Keep adjacent loose strips distinct.
 function M.sealAim241(state,id,eye,f,loose)
   local p,r
   if loose then
@@ -760,6 +980,25 @@ function M.sealAim241(state,id,eye,f,loose)
     r=state.rot*quatFromEuler(0,0,state.data.yaw[id] or 0)
   else
     p,r=sealPose241(state,state.engineFrame180 or state.rot,A.seals[id])
+    local normal=r*vec3(0,0,1)
+    local facing=-f:dot(normal)
+    if facing>.001 then
+      local v=eye-p
+      local depth=(v:dot(normal)-.0013)/facing
+      local hit=v+f*depth
+      local x,y=r*vec3(1,0,0),r*vec3(0,1,0)
+      local across=hit:dot(x)
+      local edge=x*math.max(-.0295,math.min(.0295,across))
+      -- At grazing angles an imperceptible move can shift the ray/plane
+      -- crossing by a metre. Project onto the visible edge instead.
+      if math.abs(across)>.0295 then
+        local lateral=y-f*y:dot(f)
+        local along=(v-normal*.0013-edge):dot(lateral)/math.max(.00001,lateral:dot(lateral))
+        local point=p+normal*.0013+edge+y*math.max(-.298,math.min(.298,along))
+        return point,(point-eye):dot(f)
+      end
+      return p+normal*.0013+edge+y*math.max(-.298,math.min(.298,hit:dot(y))),depth
+    end
   end
   local axis=r*vec3(0,1,0)
   local across=axis-f*axis:dot(f)
@@ -770,11 +1009,23 @@ end
 local fittings={"fuel","pump","throttle","vacuum"}
 local names={fuel="Fuel union",pump="Supply end",throttle="Throttle clip",vacuum="Vacuum hose"}
 local ends={fuel=vec3(.132,.134,.072),pump=vec3(.20,.362,.030),throttle=vec3(.166,0,.047),vacuum=vec3(.125,-.143,.052)}
+function M.fittingPose142(state,k,q,up,hidden)
+  local d=state.data
+  local pos=state.mount+q*ends[k]+up*(k=="pump" and 0 or state.rise120 or 0)
+  if k=="fuel" and not d.links.pump then
+    return d.bay1000 and hidden or state.bench+state.rot*vec3(-.25,.78,.069),state.rot
+  end
+  if d.links[k] or k=="pump" then return pos,q end
+  -- Keep the far end fixed. Park the clip and hose outboard of the cleaner.
+  local pivot=k=="fuel" and vec3(.068,.228,-.042) or k=="throttle" and vec3(.066,-.228,-.064) or vec3(-.09,-.169,-.061)
+  local r=quatFromEuler(k=="fuel" and .22 or .06,0,k=="fuel" and -.33 or .29)*q
+  return pos+q*pivot-r*pivot,r
+end
 local lamp
 local function project240(v,d,q,hidden)
   if S.id and shadetree_direct1000 then shadetree_direct1000.prepare(S) end
   shadetree_spark.position(S,spawnProp,move,q)
-  shadetree_stand.position(S,v,spawnProp,move)
+  if not S.road170 then shadetree_stand.position(S,v,spawnProp,move) end
   if S.centre then
     shadetree_service.position(S,spawnProp,move,q)
     shadetree_surgery.position(S,spawnProp,move,q)
@@ -796,7 +1047,7 @@ local function project240(v,d,q,hidden)
       end
     end
     if shadetree_motion806 then shadetree_motion806.details(S,spawnProp,move,q) end
-    if shadetree_decor500 then shadetree_decor500.position(S,spawnProp,move,lamp) end
+    if not S.road170 and shadetree_decor500 then shadetree_decor500.position(S,spawnProp,move,lamp) end
     if S.id and shadetree_undercar then
       if S.air120 and v then
        local up=v:getDirectionVectorUp():normalized()
@@ -808,7 +1059,9 @@ local function project240(v,d,q,hidden)
       if shadetree_handling700 then shadetree_handling700.position(S,spawnProp,move) end
       if shadetree_coach600 and shadetree_coach600.position then
         local before=S.stats805.moved
+        S.panels180=true
         shadetree_coach600.position(S,v,spawnProp,move)
+        S.panels180=nil
         S.panelMoves502=S.stats805.moved-before
       end
     end
@@ -818,23 +1071,27 @@ local function project240(v,d,q,hidden)
  if S.id and shadetree_direct1000 then shadetree_direct1000.finish(S) end
 end
 local function position(v,dt806)
+  if shadetree_bay1000 and shadetree_bay1000.inspect140 then shadetree_bay1000.inspect140.state(S) end
   S.fluidReading130=reading
   S.hood180=nil
   if v and not S.transfer and shadetree_coach600 and shadetree_coach600.hood(S.data)~=0 then
     S.hood180=M.raisedHood180(v) and "open" or "closed"
   end
-  if shadetree_bench900 then shadetree_bench900.office(S,S.centre,spawnProp,move) end
+  if not S.road170 and shadetree_bench900 then shadetree_bench900.office(S,S.centre,spawnProp,move) end
   if S.truck700 then
     S.mount=S.centre+S.rot*vec3(0,1.33,1)
     if not S.inactive700 and gameplay_walk.isWalking() and v then v:setActive(0);S.inactive700=true end
-    if shadetree_decor500 then shadetree_decor500.position(S,spawnProp,move,lamp) end
+    if not S.road170 and shadetree_decor500 then shadetree_decor500.position(S,spawnProp,move,lamp) end
     return
   end
-  local signature=table.concat({S.data.catalog900 and S.data.catalog900.intake or 0,S.data.catalog900 and S.data.catalog900.carb or 0,S.data.loc.dual,S.data.serial or 0,S.data.aux and S.data.aux.fitted.pump or 0,S.spray and S.spray.color or 0},":")
+  local signature=table.concat({S.data.catalog900 and S.data.catalog900.intake or 0,S.data.catalog900 and S.data.catalog900.carb or 0,S.data.loc.dual,S.data.serial or 0,S.data.aux and S.data.aux.fitted.pump or 0,S.spray and S.spray.color or 0,cond180.signature(S.data)},":")
   if S.visuals and (S.visualChange or S.visualSignature~=signature) then
     S.visualChange=nil;S.visualSignature=signature
     for k,x in pairs(S.visuals) do
-      if shadetree_installed.model(S,k,x[1])~=x[2] then
+      local now=x[1]
+      if shadetree_installed.mutable(now) then now=shadetree_installed.model(S,k,now) end
+      if cond180.tracks(now) and k:sub(1,3)~="bay" then now=cond180.mesh(now,cond180.live(S.data,k,now)) end
+      if now~=x[2] then
         local old=scenetree.findObjectById(S.objects[k])
         if old then old:delete() end
         S.objects[k]=nil;spawnProp(k,x[1])
@@ -847,31 +1104,21 @@ local function position(v,dt806)
   local up=v and v:getDirectionVectorUp():normalized() or z
   local q=v and quatFromDir(v:getDirectionVector():normalized(),up) or S.rot
   if v then S.mount=v:getPosition()+v:getNodePosition(S.node)-up*(S.centre and .130 or .072) end
+  -- Where the engine sits in the car, also while the engine is out of it.
+  S.carBay181=v and {mount=S.mount,q=q} or nil
   if S.transfer then S.mount=S.transfer.mount;q=S.transfer.rot or S.rot;up=q*z end
   if shadetree_motion806 then q=shadetree_motion806.step(S,q,dt806,reading);up=q*z end
   -- Match native400 mounted carb and air cleaner clearance.
   S.twin900=shadetree_catalog900 and shadetree_catalog900.twin(d)
   S.stack800=not S.twin900 and S.centre and not S.transfer and not (shadetree_performance and shadetree_performance.raised and shadetree_performance.raised(d)) and .62 or 1
-  S.rise120=shadetree_street120 and shadetree_street120.rise(d) or 0
-  local l=d.links
+  S.rise120=(shadetree_street120 and shadetree_street120.rise(d) or 0)+(shadetree_performance and shadetree_performance.wet186 and shadetree_performance.wet186.rise(d) or 0)
   local hidden=S.bench-z*20
   local twinPorts=S.twin900 and d.loc.quad==0 and d.catalog900.carb~=11
   move("ports",not twinPorts and A.installed(d) and S.mount+up*S.rise120 or hidden,q)
   if twinPorts and not S.objects.twinPorts180 then spawnProp("twinPorts180","twinPorts180",true) end
   if S.objects.twinPorts180 then move("twinPorts180",twinPorts and S.mount+up*S.rise120 or hidden,q) end
   for _,k in ipairs(fittings) do
-    local pos,r=S.mount+q*ends[k]+up*(k=="pump" and 0 or S.rise120),q
-    if k=="fuel" and not l.pump then
-      pos=d.bay1000 and hidden or S.bench+S.rot*vec3(-.25,.78,.069)
-      r=S.rot
-    elseif not l[k] and k~="pump" then
-      -- Swing the disconnected fitting away, keeping the far end fixed.
-      local pivot=k=="fuel" and vec3(.068,.228,-.042) or k=="throttle" and vec3(.066,-.228,-.064) or vec3(-.09,-.169,-.061)
-      -- Park a disconnected hard line away from the jet and bowl faces.
-      local angle=k=="fuel" and -.33 or -.51
-      r=quatFromEuler(k=="vacuum" and -.22 or .22,0,angle)*q
-      pos=pos+q*pivot-r*pivot
-    end
+    local pos,r=M.fittingPose142(S,k,q,up,hidden)
     if S.transfer and not A.installed(d) and k~="fuel" and k~="pump" then pos=hidden end
     if k=="pump" and d.aux and d.aux.fitted.pump==0 and not (shadetree_efi120 and shadetree_efi120.replaces(d,"pump")) then pos=hidden end
     S.pos[k]=pos
@@ -880,11 +1127,10 @@ local function position(v,dt806)
   for _,k in ipairs(parts) do
     local n=d.loc[k]
     local p,r
-    local scale=n==0 and height[k]>=0 and S.stack800 or 1
+    local scale=1
     -- Named garages have a toolbox. Older saves still list this ratchet.
     if k=="ratchet" and S.rear1000 or n==-2 and shadetree_bay1000 and shadetree_bay1000.hidden(d,k) then p=hidden;r=S.rot
-    elseif n==0 and A.seals[k] then p,r=sealPose241(S,q,A.seals[k])
-    elseif n==0 then p=S.mount+q*vec3(0,0,height[k]*scale+(height[k]>=0 and S.rise120 or 0)+(S.twin900 and height[k]>=0 and .138 or 0));r=q
+    elseif n==0 then p,r,scale=M.seat130(S,k,q)
     elseif n==-1 and (not v or S.hand~=k and shadetree_crew100 and shadetree_crew100.on()) then p=hidden;r=S.rot
     elseif n==-1 then
       local forward=core_camera.getForward()
@@ -892,6 +1138,7 @@ local function position(v,dt806)
       p=core_camera.getPosition()+forward*d.distance+right*.20-z*.22
       if shadetree_feel805 then p=shadetree_feel805.grip(S,k,p) end
       r=quatFromEuler(0,0,d.yaw[k])*quatFromDir(vec3(forward.x,forward.y,0):normalized(),z)
+      if S.view140 then p,r=shadetree_bay1000.inspect140.pose(S,k,p,r) end
     elseif n==-2 then p=S.bench+S.rot*vec3(unpack(d.floor[k]));r=S.rot*quatFromEuler(0,0,d.yaw[k])
     else p=slot(n,A.seals[k]);r=S.rot*quatFromEuler(0,0,d.yaw[k]) end
     if k=="lid" and n==0 and shadetree_motion806 and shadetree_motion806.rattle then p,r=shadetree_motion806.rattle(S,k,p,r) end
@@ -954,8 +1201,11 @@ local function position(v,dt806)
    error(err,0)
   end
   S.surgery,S.shortblock=oldTop,oldBottom
+  S.panels180="loose"
   if S.centre and shadetree_bay1000 then shadetree_bay1000.position(S,spawnProp,move) end
-  if S.centre and shadetree_surface280 then shadetree_surface280.position(S,spawnProp,move) end
+  if S.centre and not S.road170 and shadetree_surface280 then shadetree_surface280.position(S,spawnProp,move) end
+  S.panels180=nil
+  if shadetree_roadside170 then shadetree_roadside170.position(S,v,q,spawnProp,move,lamp) end
 end
 local function has353(tree)
   if type(tree)~="table" then return false end
@@ -996,7 +1246,7 @@ function M.worklight155()
  obj:setPosition(pos)
  local start=v==3 and pos-z*50 or pos+z*.07
  move("portable155",start,S.rot)
- move("cord155",start+z*.067,S.rot,v==3 and 1 or math.max(.2,(S.centre or S.mount).z+6.5-start.z))
+ move("cord155",S.road170 and S.centre or start+z*.067,S.rot,v==3 and 1 or math.max(.2,(S.centre or S.mount).z+6.5-start.z))
  S.lampMount155=vec3(S.mount)
  return true,({"Work light   /   left","Work light   /   right","Work light off"})[v]
 end
@@ -1054,7 +1304,6 @@ function M.walls()
  if not home then note("Pin a bay first");return false end
  trial={}
  solid901(shadetree_loft130 and shadetree_loft130.inside(home.centre) and "walls130" or "walls1000",home.centre)
- if shadetree_loft130 and shadetree_loft130.inside(home.centre) then solid901("scrapBin100",home.centre+home.rot*vec3(-4.75,-2.55,0)) end
  if not (shadetree_loft130 and shadetree_loft130.inside(home.centre)) then solid901("bench901",home.bench-z*.9) end
  be:reloadCollision()
  return true
@@ -1076,7 +1325,7 @@ local function sections(objects,centre,rot)
   end
 end
 local function garageScene()
-  if S and S.centre then return S.objects,S.centre,S.rot end
+  if S and S.centre and not S.road170 then return S.objects,S.centre,S.rot end
   if parked and home then return parked,home.centre,home.rot end
 end
 local function relative(v,centre,rot)
@@ -1196,7 +1445,7 @@ local function furniture(centre)
     lamp("shelf130",centre+rot*vec3(3.72,6.17,1.94),1.92,.68,"1 .88 .68 1")
     lamp("cabinet130",base("chest")+rot*vec3(4.02,-.72,2.08),1.68,.56,".86 .94 1 1")
     if not S.loft130 and shadetree_health and shadetree_health.decor then shadetree_health.decor(centre,rot,spawnProp,move) end
-    spawnProp("switch900");move("switch900",centre+rot*vec3(S.loft130 and 4.19 or 2.86,S.loft130 and -3.59 or -4.335,S.loft130 and 1.48 or 1.643),rot)
+    spawnProp("switch900",S.loft130 and "switchMain184" or nil);move("switch900",centre+rot*vec3(S.loft130 and 4.19 or 2.86,S.loft130 and -3.59 or -4.335,S.loft130 and 1.48 or 1.643),rot)
     if not S.loft130 then
     spawnProp("loadCell")
     move("loadCell",base("cell")+rot*vec3(-5.60,-.85,0),rot)
@@ -1252,6 +1501,7 @@ local function loadHome()
   home={centre=c,bench=b,rot=quatFromDir(f:normalized(),z)}
 end
 function M.pin()
+ if S and S.road170 then note("Park in the bay first");return false end
   if not S or not S.centre then note(managed800() and "Park and step out first" or "Open a garage with Ctrl Shift G first");return false end
   if auto800 and home and (S.chest095 or S.truck700 or S.air120 or S.liftBase or S.transfer or S.lifting) then
     note("Finish or lower the project before moving the garage");return false
@@ -1272,7 +1522,7 @@ function M.pin()
   home=data.enabled and {centre=S.centre,bench=S.bench,rot=S.rot} or nil
   if managed800() or named800() then
     if not home then note("Garage unpinned. Drive to a clear location, then Ctrl Shift G to place.") end
-  else note(home and "Garage saved here • Ctrl Shift P to unpin" or "Garage unpinned • close to move") end
+  else note(home and "Garage saved here   /   Ctrl Shift P to unpin" or "Garage unpinned   /   close to move") end
   return true
 end
 local function spawnAssembly(data)
@@ -1292,7 +1542,7 @@ local function spawnAssembly(data)
 end
 local function displayHome()
   if parked or not home or S then return end
-  if not loaded then loadJsonMaterialsFile(folder.."main.materials.json");loadJsonMaterialsFile(folder.."cell130.main.materials.json");loadJsonMaterialsFile(folder.."paper140.main.materials.json");loadJsonMaterialsFile(folder.."paper155.main.materials.json");loadJsonMaterialsFile(folder.."battery120.main.materials.json"); loaded=true end
+  (extensions and require("stgPaint180") or dofile("mod/lua/common/stgPaint180.lua")).load()
   S={prefix="STG353_parked_",objects={},bench=home.bench,rot=home.rot,rear1000=managed800() or named800()}
   local d=loadRecord()
   S.data=d
@@ -1322,6 +1572,12 @@ local function displayHome()
       spawnProp("fuel");move("fuel",S.bench+S.rot*vec3(-.25,.78,.069),S.rot)
     end
   end
+  if S.loft130 and S.rear1000 and shadetree_stand and shadetree_stand.point183 then
+    -- An engine left on the stand keeps the stand it hangs from.
+    local left
+    for _,x in ipairs(link1000.ghost and link1000.ghost.list or {}) do left=left or x.k=="engineStand" end
+    if not left then spawnProp("engineStand");move("engineStand",shadetree_stand.point183(S),S.rot) end
+  end
   if S.loft130 and d then
     -- The driver and the mechanic see the same service island.
     if shadetree_battery130 then shadetree_battery130.position(S,spawnProp,move,S.rot,nil) end
@@ -1336,12 +1592,16 @@ local function displayHome()
     if shadetree_diagnosis and shadetree_diagnosis.park350 then shadetree_diagnosis.park350(S,spawnProp,move) end
   end
   if d and shadetree_spark then shadetree_spark.stored(S,d,spawnProp,move) end
-  if d and shadetree_bay1000 then S.centre=home.centre;shadetree_bay1000.position(S,spawnProp,move) end
-  parked=S.objects;M.parkedPose100=S.pose805
+  if d and shadetree_bay1000 then
+    S.centre=home.centre
+    if shadetree_roadside170 then shadetree_roadside170.home192(S,true) end
+    shadetree_bay1000.position(S,spawnProp,move)
+  end
+  parked=S.objects;M.parkedPose100=S.pose805;M.parkedRoad192=S.road192
   S=nil
 end
 local pending,refresh
-local function begin(v,garage)
+local function begin(v,garage,road)
   flushMeter()
   if not v or v:getJBeamFilename()~=platform.id then return false,"Choose a Barstow 353 manual" end
   if v:getVelocity():length()>.25 then return false,"Park the Barstow first" end
@@ -1351,15 +1611,15 @@ local function begin(v,garage)
   for _,n in pairs(d.nodes) do if n.name=="airb" then node=n.cid end end
   for _,f in pairs(d.flexbodies) do if f.mesh==mesh then found=true end end
   if not node or not found then return false,"Requires the stock two-barrel intake" end
-  if not loaded then loadJsonMaterialsFile(folder.."main.materials.json");loadJsonMaterialsFile(folder.."cell130.main.materials.json");loadJsonMaterialsFile(folder.."paper140.main.materials.json");loadJsonMaterialsFile(folder.."paper155.main.materials.json");loadJsonMaterialsFile(folder.."battery120.main.materials.json"); loaded=true end
+  (extensions and require("stgPaint180") or dofile("mod/lua/common/stgPaint180.lua")).load()
 
   local f=v:getDirectionVector()
   local rot=quatFromDir(vec3(f.x,f.y,0):normalized(),z)
-  local b=v:getPosition()+v:getNodePosition(node)+rot*vec3(2.68,0,1)
+  local b=road and v:getPosition()+z*.8 or v:getPosition()+v:getNodePosition(node)+rot*vec3(2.68,0,1)
   local depth=castRayStatic(b,-z,5)
   if depth>=4.99 then return false,"Park on flat open ground" end
-  local data,status=loadRecord()
-  if not data then return false,status or "Cannot load workshop / check saved files" end
+  local data,status=loadRecord(v:getID())
+  if not data then return false,status or "Cannot load this workshop" end
   local primary1000
   local serial1000=link1000.want or link1000.resume
   link1000.want,link1000.resume=nil,nil
@@ -1378,13 +1638,15 @@ local function begin(v,garage)
   if S.rear1000 and shadetree_bay1000 then shadetree_bay1000.prepare(data) end
   S.primary1000=primary1000;S.base1000=primary1000 and link1000.copy(primary1000)
   local swap120=link1000.swap~=nil
-  link1000.unpack()
   loadHome()
   if home then
     local off=v:getPosition()-M.spot100(v:getID())
     if swap120 then off.z=0 end
     local distance=off:length()
-    if distance<=2.15 then
+    if road then
+      if data.service.stage~="vehicle" then S=nil;return false end
+      if not shadetree_roadside170.begin(S,v) then S=nil;return false end
+    elseif distance<=2.15 then
       S.bench,S.rot,S.centre=home.bench,home.rot,home.centre
       clearParked()
     elseif garage then
@@ -1396,7 +1658,7 @@ local function begin(v,garage)
     S.centre.z=S.bench.z-.90
     if S.bay100 then S.centre=S.centre-S.rot*S.bay100 end
   end
-  if S.centre and shadetree_loft130 and shadetree_loft130.inside(S.centre) then
+  if not S.road170 and S.centre and shadetree_loft130 and shadetree_loft130.inside(S.centre) then
     S.loft130=true
     S.bench=S.centre+S.rot*vec3(4.46,1.06,.9)
   end
@@ -1411,19 +1673,41 @@ local function begin(v,garage)
     elseif why then note(why.." / retaining original driving visuals") end
     S=context
   end
+  hold184(S.id)
   restoreShell()
   if shadetree_coach600 and data.vehicle600 then shadetree_coach600.ensure(data) end
   S.alpha=v:getMeshAlpha(mesh)
   local ready,why=shadetree_stand.resume(S,not S.primary1000 and v or nil)
   if not ready then S=nil;return false,why end
-  if shadetree_world700 then shadetree_world700.setup(S) end
+  -- Preserve the old lift's cleanup state until all early exits are past.
+  link1000.unpack()
+  if not road and shadetree_world700 then shadetree_world700.setup(S) end
   if not S.truck700 then spawnAssembly(data) end
   if S.transfer and not S.hand and not shadetree_bay1000 then S.service=true end
-  furniture(S.centre)
+  if road and parked and M.parkedRoad192 then
+    -- The car's own session draws these from here on.
+    local old={}
+    for k in pairs(M.parkedRoad192) do old[k]=parked[k];parked[k]=nil end
+    destroy(old)
+  end
+  M.parkedRoad192=nil
+  if not road and shadetree_roadside170 then shadetree_roadside170.home192(S) end
+  if not road then
+    furniture(S.centre)
+    if data.business and data.business.trunk170 then data.business.trunk170.spent=nil end
+  end
   position(v)
   if not S.primary1000 then v:setMeshAlpha(0,mesh,false) end
+  if shadetree_visit184 and shadetree_visit184.is(S.id) then shadetree_visit184.stands(not road and S.centre and "bay" or "yard") end
   if not save() then finish();return false,"Save failed" end
   if S.centre and shadetree_installed then shadetree_installed.apply(v,S.primary1000 or S.data,true,S.primary1000~=nil) end
+  if road and home then
+    -- Inside the shop but not on the spot the bay works from.
+    local dx,dy=relative(v,M.spot100(S.id),home.rot)
+    if math.abs(dx)<3.2 and math.abs(dy)<6 then
+      note(dy>1.45 and "Too far forward for the bay" or dy<-1.45 and "Not all the way in the bay" or math.abs(dx)>1.1 and "Off to one side of the bay" or "Crooked in the bay")
+    end
+  end
   if garage and not managed800() and not named800() then
     v:queueLuaCommand([[for _,name in ipairs({"hoodLatchCoupler","hoodCatchCoupler"}) do
       local latch=controller.getControllerSafe(name)
@@ -1438,11 +1722,13 @@ end
 -- What keeps you from walking over to the engine stand, in plain words. A car
 -- back on the floor puts its lift tools away by itself.
 function link1000.busy118()
+ if S.fluids1000 and S.fluids1000.held or S.coach and S.coach.held or S.diagnosis and S.diagnosis.tool
+   or S.maintenance and (S.maintenance.held or S.maintenance.pouring) then return "Set down what you're holding first" end
  if S.primary1000 then
   if S.chest095 or S.hoist140 or S.roll070 or S.crank060 or S.live062 or S.grip10 or S.hand or S.carry or S.spray or S.under or S.lifting or S.liftBase or S.settling or S.test806 then return "Free your hands first" end
   return
  end
- if S.chest095 or S.grip10 or S.hand or S.carry or S.spray then return "Put down what you're holding first" end
+ if S.chest095 or S.grip10 or S.hand or S.carry or S.spray then return "Set down what you're holding first" end
  if S.test806 then return "Shut your engine off first" end
  if S.hoist140 or S.roll070 then return "Wait for the hoist" end
  if S.lifting or S.settling or S.shared100 then return "Wait for the lift to stop" end
@@ -1453,10 +1739,11 @@ function M.secondary1000()
  if not shadetree_stand1000 or not S or not S.centre or not v or S.truck700 then note("Open the full garage first");return false end
  local busy118=link1000.busy118()
  if busy118 then note(busy118);return false end
+ if v:getVelocity():length()>.25 then note("Wait for the car to settle");return false end
  if S.primary1000 then
   if not save() then note("Save failed");return false end
   link1000.haunt()
-  local ok,msg=link1000.leave(false)
+  local ok,msg=link1000.leave(false,true)
   if not ok then
    for _,x in ipairs(link1000.ghost and link1000.ghost.list or {}) do S.objects[x.k]=x.id end
    link1000.ghost=nil
@@ -1466,24 +1753,33 @@ function M.secondary1000()
   local serial=shadetree_stand1000.selected(S.data)
   if not serial then note("Choose a rack engine for the stand first");return false end
   if S.data.service.stage~="vehicle" then note("Reinstall the active engine first");return false end
-  if not save() then finish();return false end
+  if not save() then note("Save failed");return false end
   link1000.want=serial
  end
  closeTools()
  local id=S.id
- local raised=S.under~=nil or S.liftBase~=nil or S.air120~=nil
+ local raised=(link1000.held().raise or 0)>.001
  link1000.swap={}
  finish()
- local ok,msg=begin(v,true)
+ local ran,ok,msg=pcall(begin,v,true)
+ -- Delete leftover handles even if the new garage failed to reopen.
+ local pool=link1000.pool130
+ link1000.pool130=nil
+ for _,shape in pairs(pool or {}) do
+  local obj=scenetree.findObjectById(shape.id)
+  if obj then obj:delete() end
+ end
  link1000.want=nil
  if link1000.swap then link1000.abandon(id) end
- if ok and S.primary1000 then
+ if not ran then error(ok,0) end
+ if ok and S and S.primary1000 then
   local g=link1000.ghost
   if g and g.serial==S.data.serial and (g.index or 0)~=0 and S.data.service.stage=="stand" and S.transfer then
    S.data.service.index=g.index;shadetree_stand.pose070(S);position(v)
   end
   link1000.unghost()
- elseif ok then link1000.settle() end
+ elseif ok and S then link1000.settle() end
+ if ok and not S then return true end
  note(ok and (S.primary1000 and string.format("Engine stand   /   Engine #%d",S.data.serial) or raised and "Your car   /   Still in the air" or "Your car") or msg or "Reopen the garage")
  return ok
 end
@@ -1499,11 +1795,15 @@ function link1000.auto(dt)
  if not S.loft130 or not S.rear1000 or not S.centre or S.truck700 or not shadetree_stand1000 then return end
  if not S.primary1000 and (S.data.service.stage~="vehicle" or not shadetree_stand1000.selected(S.data)) then return end
  local v=vehicle()
- if not v then return end
+ if not v or v:getVelocity():length()>.25 then return end
  local eye,f=core_camera.getPosition(),core_camera.getForward()
+ -- A button or floor tool can be within reach before the player is
+ -- beside the body. Never start a second rig on the stand projection.
+ local equipment=shadetree_undercar and shadetree_undercar.equipment130(S,eye,f)
  local flat=vec3(f.x,f.y,0)
- if flat:length()<.05 then return end
- flat=flat:normalized()
+ if flat:length()<.05 then
+  if not equipment then return end
+ else flat=flat:normalized() end
  local function facing(p,n)
   local to=vec3(p.x-eye.x,p.y-eye.y,0)
   return to:length()<.25 or to:normalized():dot(flat)>n
@@ -1527,8 +1827,8 @@ function link1000.auto(dt)
   end
  end
  local go
- if S.primary1000 then go=c<1.0 and c<s and facing(at,.35)
- else go=s<1.0 and s<c and facing(stand,.6) end
+ if S.primary1000 then go=equipment or c<1.0 and c<s and facing(at,.35)
+ else go=not equipment and s<1.0 and s<c and facing(stand,.6) end
  if not go then link1000.told=nil;return end
  if S.computer or S.tools or S.supplies or S.measure or S.orbit or S.coach or S.bench900 or S.cellOrigin or S.scan420
    or S.test806 or S.live062 or S.hold or S.flipDelay or S.snap700 or S.relocate700 or S.tripod070 or S.zoom or link1000.told=="stuck" then return end
@@ -1728,6 +2028,24 @@ function M.home800(path)
  if host then home={centre=host.centre,bench=host.bench,rot=host.rot} end
  if home then return home.centre,home.rot end
 end
+-- The scrap man, called from the phone, at home or away.
+function M.haul184()
+ local bin=extensions and require("stgBin100") or dofile("mod/lua/common/stgBin100.lua")
+ if S then
+  local ok,msg=bin.haul(S)
+  if not ok then return false,msg end
+  S.visualChange=true
+  if not save() then finish();return false,"Garage save failed   /   Scrap still on the pile" end
+  return true,msg
+ end
+ if not record or not activeId then return false,"No garage open" end
+ local function copy(t) if type(t)~="table" then return t end;local n={};for k,v in pairs(t) do n[k]=copy(v) end;return n end
+ local before=copy(record)
+ local ok,msg=bin.haul({data=record})
+ if not ok then return false,msg end
+ if not persist(record) then record=before;return false,"Garage save failed   /   Scrap still on the pile" end
+ return true,msg
+end
 function M.state800()
  return S,S and S.data or record,activeId,panel
 end
@@ -1737,6 +2055,38 @@ end
 function M.input800() return S,panel end
 -- Checkpoints only write verified data. Unlike a completed work action,
 -- they cannot commit a tray transfer, grant milestones or resync the V8.
+-- The dev console uses the same validation, projection commit and sync as a wrench turn.
+local function devSave151()
+ if S then S.key=nil;S.visualChange=true;S.wake10=true;return save() end
+ if not record or not activeId or not persist(record) then return false end
+ pending310={project=record,id=activeId}
+ M.refresh310()
+ return true
+end
+function M.devEdit151(fn)
+ local data=S and S.data or record
+ if not data or S and (S.snap700 or S.wait130 or S.test806 or S.live062) then return false,"Wait for the workshop to settle" end
+ local before=link1000.copy(data)
+ local primary=S and S.primary1000
+ local old=primary and link1000.copy(primary)
+ local ok,result,why=pcall(function()
+  local changed,msg=fn(data,S)
+  if not changed then return false,msg end
+  if not A.valid(data) or not devSave151() or S and S.held1000 then return false,"Edit rejected by the garage validator" end
+  return true,msg
+ end)
+ if ok and result then return true,why end
+ local function restore(dst,src)
+  for k in pairs(dst) do if src[k]==nil then dst[k]=nil end end
+  for k,v in pairs(src) do
+   if type(v)=="table" and type(dst[k])=="table" then restore(dst[k],v) else dst[k]=v end
+  end
+ end
+ restore(data,before)
+ if primary then restore(primary,old);S.held1000=nil end
+ if not ok then log("E","Shadetree151",tostring(result)) end
+ return false,ok and why or "Could not apply edit"
+end
 function M.save800()
  local data=S and (S.base1000 or S.data) or record
  if not data then return false end
@@ -1761,16 +2111,41 @@ function M.open800(v,path)
  local ok,msg=begin(v,true)
  if not ok or not S then return false,msg end
  if not home and not M.pin() then finish();return false,"Could not save workshop location" end
- auto800={id=S.id,delay=.5,walked=gameplay_walk.isWalking()}
+ auto800={id=S.id,own=shadetree_visit184 and shadetree_visit184.is(S.id) and auto800 and auto800.own or S.id,delay=.5,walked=gameplay_walk.isWalking()}
  return true,msg,S.data
 end
-function M.close800()
+-- Developer preview only. Brings a whole customer car to the yard, or sends it home.
+function M.visit184(what)
+ local visit=shadetree_visit184
+ if shadetree_crew100 and shadetree_crew100.on() then return false,"Single player only for now" end
+ local d=S and (S.primary1000 or S.data) or record
+ if not d or visit.isProjection(d) then return false,"Open your own car first" end
+ local before=link1000.copy(d)
+ local ok,msg
+ if what=="arrive" then ok,msg=visit.arrive(d,{seed=math.random(1,2147483000)}) else ok,msg=visit.depart(d) end
+ if not ok then return false,msg end
+ if not M.save800() then
+  for k in pairs(d) do d[k]=nil end
+  for k,v in pairs(before) do d[k]=v end
+  return false,"Save failed"
+ end
+ if what=="arrive" then return true,msg end
+ local car=visit.id and scenetree.findObjectById(visit.id)
+ visit.forget()
+ if car then car:delete() end
+ return true,msg.owner.." has their car back"
+end
+function M.close800(wheelsOnly)
  if S and S.scan420 then return false,"Checking impact damage" end
  if S and S.hoist140 then return false,"Wait for the hoist" end
  if not S then return true end
+ if S.road170 and (S.under and S.under.lift or (S.raise or 0)>.001) then return false,"Lower the car and clear the jack first" end
  if S.air120 and not M.secondary1000() then return false,"Free your hands first" end
  if S.liftBase or S.lifting then return false,"Lower the lift first" end
- if S.under and shadetree_undercar.blocked(S.data) then return false,shadetree_undercar.blocked(S.data) end
+ if S.under then
+  local why=shadetree_undercar.blocked(S.data)
+  if why and not (wheelsOnly and shadetree_chassis.wheelsOnly142(vehicle(),S.data)) then return false,why end
+ end
  if not save() then return false,"Could not save the workshop" end
  if S.primary1000 then
   local serial=S.data.serial
@@ -1789,6 +2164,8 @@ function M.release800()
  auto800=nil
  pending,refresh,M.rebind,M.moving700,M.dispatch700=nil,nil,nil,nil,nil
  finish();release();clearMeter();clearParked();removeTrial();link1000.unghost()
+ shells184={}
+ if shadetree_visit184 then shadetree_visit184.forget() end
   if shadetree_world700 and shadetree_world700.leave then shadetree_world700.leave() end
  link1000.resume,link1000.want=nil,nil
  home,homePath=nil,nil
@@ -1799,7 +2176,7 @@ function M.timer()
   if timer.active() then timer.cancel();note("Timer cancelled");return false end
   local v=be:getPlayerVehicle(0)
   if S or not v or activeId~=v:getID() then note("Open and close the workshop in this car first");return false end
-  if not activeBuild then note("Install and tighten a carb first");return false end
+  if not activeBuild then note("Fit and tighten a carb first");return false end
   if v:getVelocity():length()>.15 then note("Stop before arming");return false end
   return timer.arm(activeId,activeBuild)
 end
@@ -1819,8 +2196,8 @@ function M.straighten410(s)
 end
 -- Use the career project even when the controlled vehicle is a unicycle.
 function M.roadInfo()
- if S and S.centre and not S.truck700 then return {why="Project already at the shop.",home410=true} end
- if S or panel or pending then return {why="Close workshop tools before calling."} end
+ if S and S.centre and not S.road170 and not S.truck700 then return {why="Project already at the shop.",home410=true} end
+ if S and (not S.road170 or S.jump170 or S.grip10 or S.hand or S.carry or S.under and (S.under.hand or S.under.lift) or S.fluids1000 and S.fluids1000.held) or panel or pending then return {why="Close workshop tools before calling."} end
  loadHome()
  local walk=gameplay_walk.isWalking()
  local v=walk and managed800() and shadetree_mode800.project901() or be:getPlayerVehicle(0)
@@ -1842,7 +2219,7 @@ function M.roadInfo()
  if not r.why then
   r.price=shadetree_tow700.price410(dist)
   r.sandbox=not record.business.economy
-  if not r.sandbox and record.business.cash<r.price then r.why="Flatbed $"..r.price.." • insufficient funds." end
+  if not r.sandbox and record.business.cash<r.price then r.why="Flatbed $"..r.price.."   /   Not enough cash" end
  end
  return r
 end
@@ -1850,16 +2227,20 @@ function M.roadside(ticket)
  local r=M.roadInfo()
  if r.why then M.dispatch700=nil;note(r.why);return false end
  if ticket and (ticket.project~=activeId or ticket.price~=r.price or ticket.why) then
-  note("Quote changed • check Roadside again");return false
+  note("Quote changed   /   check Roadside again");return false
  end
  local d,T=record,shadetree_tow700
  local confirm=M.dispatch700
  if not ticket and (not confirm or confirm.id~=activeId or confirm.price~=r.price or confirm.exp<os.time()) then
    M.dispatch700={id=activeId,price=r.price,exp=os.time()+10}
-   note("Alt Y again within 10 s • flatbed home "..(r.sandbox and "free" or "$"..r.price))
+   note("Alt Y again within 10 s   /   flatbed home "..(r.sandbox and "free" or "$"..r.price))
    return true
  end
  M.dispatch700=nil
+ if S and S.road170 then
+  local ok,why=M.close800()
+  if not ok then note(why);return false end
+ end
  local ok,msg=T.book410(d,activeId,home.centre,home.rot,r.price,r.walk and be:getPlayerVehicleID(0))
  note(msg or "Flatbed unavailable")
  return ok
@@ -1898,7 +2279,7 @@ function M.toggle(garage)
   end
   local ok,why=begin(v,garage)
   if not ok then logmsg(tostring(why)) end
-  note(why or "Shadetree 353 • K use  /  U & O turn  /  I socket")
+  note(why or "Shadetree 353   /   K use  /  U & O turn  /  I socket")
 end
 
 local function empty(i)
@@ -1908,14 +2289,19 @@ end
 local function aim(eye,f)
   if S.hood180=="closed" and shadetree_service.throughHood180(S,eye,f) then return end
   local d,h=S.data,S.hand
+  -- Nothing on top of the block can be reached from under a raised car.
+  local below=not h and M.under180.beneath(S,eye)
   local limit=math.min(2.6,castRayStatic(eye,f,3)+.055)
   local function score(p)
     local v=p-eye
     local t=v:dot(f)
     if t<0 or t>limit then return 99 end
-    return (v-f*t):length()
+    local miss=(v-f*t):length()
+    -- The air cleaner and the carb hang under a rolled over block.
+    if not h and miss<.33 and M.aim186.hidden186(S,eye,p) then return 99 end
+    return miss
   end
-  if not h then
+  if not h and not below then
     if S.panel and score(S.panel)<.32 then return "panel","panel",S.panel end
     if shadetree_wrench105 then
       local a,k,p=shadetree_wrench105.target(S,score,eye)
@@ -1926,14 +2312,25 @@ local function aim(eye,f)
       end
     end
     local closest,which=.054
+    local top=A.top(d)
     for _,k in ipairs(fittings) do
-      if d.bay1000 and k~="pump" and A.top(d)==1 or not d.bay1000 and (k=="pump" or k=="fuel" and not d.links.pump or A.top(d)==1) then
-        local dist=score(S.pos[k]+z*.01)
-        if dist<closest and shadetree_service.clearFender180(S,eye,S.pos[k]) then closest,which=dist,k end
+      local p=S.pos[k]
+      if top>1 and (k=="throttle" or k=="vacuum") and S.rear1000 and not S.twin900 and p and A.installed(d) then
+        local tip=p+z*.01
+        local dist=score(tip)
+        if dist<math.min(.030,closest) and shadetree_service.clearIntake180(S,eye,f,tip)
+          and not shadetree_service.cleaner141(S,eye,f,(tip-eye):dot(f)-.004) then closest,which=dist,k end
+      elseif d.bay1000 and k~="pump" and top==1 or not d.bay1000 and (k=="pump" or k=="fuel" and not d.links.pump or top==1) then
+        local dist=score(p+z*.01)
+        if dist<closest and shadetree_service.clearFender180(S,eye,p) then closest,which=dist,k end
       end
     end
-    if which and A.top(d)==1 and score(S.mount+z*.066)<closest then which=nil end
+    if which and top==1 and score(S.mount+z*.066)<closest then which=nil end
     if which then return "link",which,S.pos[which] end
+  end
+  if not h and S.rear1000 and shadetree_bay1000 and shadetree_bay1000.stockAt130 then
+    local k,p=shadetree_bay1000.stockAt130(S,eye,f,limit)
+    if k then return "take",k,p end
   end
   local best,index=.209,nil
   for i=1,15 do
@@ -1957,6 +2354,7 @@ local function aim(eye,f)
       for _,k in ipairs(parts) do if d.loc[k]==index and not (k=="ratchet" and S.rear1000) then return "take",k,slot(index,A.seals[k]) end end
     end
   end
+  if below then return end
   local t,exposed=A.top(d)
   if t==0 then
     local m=A.manifold(d)
@@ -1973,12 +2371,12 @@ local function aim(eye,f)
       return "lift",m,S.pos[m]
     elseif not m and not h then
       local seal,point
-      best=.105
+      best=math.min(limit,2.25)
       for id in pairs(A.seals) do
         if d.loc[id]==0 then
-          local p=M.sealAim241(S,id,eye,f)
-          local dist=score(p)
-          if dist<best then seal,point,best=id,p,dist end
+          local p,depth=M.sealAim241(S,id,eye,f)
+          if depth and depth>.025 and depth<best and score(p)<math.min(.012,.004+.011*depth)
+             and shadetree_service.clearIntake180(S,eye,f,p) then seal,point,best=id,p,depth end
         end
       end
       if seal then return "lift",seal,point end
@@ -2003,7 +2401,7 @@ local function aim(eye,f)
   if not h and t>0 then
     local k=exposed
     local centre=S.pos[k]+z*(A.defs[k] and .065 or .012)
-    if score(centre)<.195 and shadetree_service.clearFender180(S,eye,centre) then return "lift",k,S.pos[k] end
+    if score(centre)<.195 and shadetree_service.clearFender180(S,eye,centre) and not M.aim186.hidden186(S,eye,S.pos[k]) then return "lift",k,S.pos[k] end
   end
   if not h then
     for _,k in ipairs(parts) do
@@ -2082,6 +2480,7 @@ function M.surgery()
   return true
 end
 function M.lift(settled140)
+ if S and S.road170 then note("Engine hoist at home");return false end
   -- Beside the stand, the use key can land here with the tool chest in hand.
   if S and S.chest095 then return M.action(0) end
   if S and S.hoist140 then return false end
@@ -2090,7 +2489,7 @@ function M.lift(settled140)
   end
   if S and (S.diagnosis and S.diagnosis.tool or S.hand or S.held1000 or S.fluids1000 and S.fluids1000.held or
      S.coach and S.coach.held or S.under and S.under.hand or S.maintenance and (S.maintenance.held or S.maintenance.pouring)) then
-    note("Put down what you are holding before using the hoist");return false
+    note("Set down what you are holding before using the hoist");return false
   end
   if not available() then return false end
   if not S or not vehicle() then note("Open the garage first");return false end
@@ -2185,7 +2584,7 @@ function M.ignition()
 end
 function M.light()
   if S and not S.timingLight and shadetree_garage290 and shadetree_garage290.owns350 and not shadetree_garage290.owns350(S.data,"timing") then
-   note("Timing light available on the laptop in Shop equipment");return false
+   note("Order a timing light under Testers on the laptop");return false
   end
   if S and S.test806 then
    if S.inspect806 or S.test806.start or panel then return false end
@@ -2274,7 +2673,7 @@ local function baseAct(eye,f,delta)
     if not save() then finish();return false,"Bottom end save failed" end
     if shadetree_feel805 and S.bottomTargets then shadetree_feel805.turn(S,S.bottomTargets[id],delta) end
     position(vehicle())
-    if d.tool==3 and delta==1 and id:match("Bolt") and d.bottom[id:match("^%a+")][tonumber(id:match("%d+"))]==3 then shadetree_spark.sound("click") end
+    if d.tool==3 and delta==1 and id:match("Bolt") and shadetree_bottom.bolt186(d.bottom,id:match("^%a+"),tonumber(id:match("%d+")))==3 then shadetree_spark.sound("click") end
     if delta==0 then note(msg) end
     return true
   end
@@ -2306,13 +2705,14 @@ local function baseAct(eye,f,delta)
   if S.ignition then
     local id=shadetree_spark.target(S,eye,f)
     if not id then return false,"Aim at an ignition marker" end
+    local before=link1000.before140()
     local token=shadetree_health and shadetree_health.beforePart(d,id)
     local ok,msg
     if shadetree_bay1000 and shadetree_bay1000.plugAct170 then ok,msg=shadetree_bay1000.plugAct170(S,id,delta,function() return A.sparkAction(d,id,delta) end)
     else ok,msg=A.sparkAction(d,id,delta) end
     if ok and token then msg=shadetree_health.afterPart(d,token) or msg end
     if not ok then return false,msg end
-    if not save() then finish();return false,"Save failed / workshop closed" end
+    if not save() then link1000.undo140(before);return false,"Ignition action undone" end
     position(vehicle())
     note(msg or shadetree_spark.label(S,id))
     return true
@@ -2392,6 +2792,7 @@ local function baseAct(eye,f,delta)
       if not ok then return false,why end
     end
     d.loc[k]=-1;S.hand=k
+    if a=="lift" and A.intakes[k] and S.rear1000 and shadetree_bay1000 and shadetree_bay1000.grip184 then shadetree_bay1000.grip184(S) end
   elseif a=="fit" then
     local ok,why=A.fit(d,h,A.mount(d))
     if not ok then return false,why end
@@ -2488,6 +2889,7 @@ local function fixture(on)
  position(vehicle())
 end
 local function accessible(p)
+ if p.mill184 then return (not S or S.road170) and p.d==record and shadetree_world700.atMill() end
  if p.cell then return atCell(false) and S.data==p.d end
  if p.walkIn then return not S and nearCounter() end
  if not S or S.data~=p.d then return false end
@@ -2499,13 +2901,14 @@ local function accessible(p)
 end
 local function repaint()
  drawn=panel
- local data=panel and shadetree_desktop.payload(panel) or false
+ if link1000.mill184 and not (panel and panel.mill184) then link1000.mill184=nil;guihooks.trigger("ShadetreeComputer",false) end
+ local data=panel and not panel.mill184 and shadetree_desktop.payload(panel) or false
  if data then revision=revision+1;data.revision=revision;panel.ready=false end
  guihooks.trigger("Shadetree12",data)
 end
 function M.desktop(action,n)
  local p=panel
- if not p or not accessible(p) then return false end
+ if not p or p.mill184 or not accessible(p) then return false end
  if action=="supplies" and S and S.centre and not (p.cell or p.book or p.carb or p.shelf) then panel=nil;repaint();return M.supplies("open") end
  if action=="ready" then if n==revision then p.ready=true end;return true end
  if p.cell and action~="close" and action~="row" and action~="use" and action~="next" and action~="reference" then return false end
@@ -2532,12 +2935,8 @@ function M.desktop(action,n)
  return ok
 end
 function M.screenReady() return panel and panel.ready or false,panel and panel.tab,panel and panel.i end
--- Keep the rejection visible in our own HUD even with stock messages hidden.
 local function blocked(text)
- if S and not panel and not S.tools and guihooks then
-  S.notice=text;S.noticeTime=2.4
-  M.hint("WORKSHOP",text)
- else note(text) end
+ note(text)
  return false
 end
 local function gate()
@@ -2549,14 +2948,14 @@ local function gate()
  if S.carry then return "K at the parts table to return the part" end
 end
 function M.catalog()
-  if S and S.truck700 then return M.computer("open") and M.computer("app",17) end
+  if S and S.truck700 then return M.computer("open") end
  if S and S.measure then shadetree_measure.stop(S) end
  M.stop()
  if panel then return M.desktop(panel.tab<=2 and "select" or "close") end
+ if atLaptop() then return M.computer(S.computer and "close" or "open") end
  local d
  if S and (S.hand or S.carry or not gameplay_walk.isWalking()) then return blocked(gate()) end
- if atLaptop() then d=S.data
- elseif not S and nearCounter() then flushMeter();d=record or loadRecord()
+ if not S and nearCounter() then flushMeter();d=record or loadRecord()
  else note("Walk up to the laptop on the right wall bench");return false end
  if not d then note("Check workshop save");return false end
  panel={tab=1,d=d,i=d.top.selected,walkIn=not S}
@@ -2567,7 +2966,7 @@ function M.instruments()
  if panel then return M.desktop("close") end
  local reason=gate();if reason then return blocked(reason) end
  if S.rear1000 then
-  note("E   Pick up a probe from the red tray beside the charger. More tools in Shop equipment.")
+  note("E   Pick up a probe from the red tray beside the charger. More testers on the laptop.")
   return true
  end
  M.stop()
@@ -2637,7 +3036,23 @@ local function shopMode(mode,provider)
  if msg then note(msg) end
  return ok
 end
-function M.under() return shopMode("under",shadetree_undercar) end
+function M.under()
+ -- A quick press can beat the walking check. Refocus first and verify
+ -- the same equipment is still in the crosshair before acting on it.
+ if S and S.primary1000 then
+  local U=shadetree_undercar
+  local k=U.equipment130(S,core_camera.getPosition(),core_camera.getForward())
+  if not k then return blocked("Face the car to work on its chassis") end
+  if not M.secondary1000() or not S or S.primary1000 then return false end
+  local eye,f=core_camera.getPosition(),core_camera.getForward()
+  if k~=U.equipment130(S,eye,f) then return false end
+  if S.under then
+   if U.target(S,eye,f)~=k then return false end
+   return M.action(0)
+  end
+ end
+ return shopMode("under",shadetree_undercar)
+end
 -- Returning a probe only ends the temporary view. It must not run the
 -- entry checks, change parts or clear the last readings.
 function M.returnProbe()
@@ -2654,11 +3069,22 @@ function M.diagnosis()
  return shopMode("diagnosis",shadetree_diagnosis)
 end
 local marketVersion=0
+-- The parts list is long and rarely changes between two clicks. It is sent
+-- again only when a row reads differently.
+local function sheet186(stock,engine)
+ local t={type(engine)=="table" and jsonEncode and jsonEncode(engine) or tostring(engine)}
+ for _,r in ipairs(stock) do
+  t[#t+1]=table.concat({r.source,r.slot,r.name,tostring(r.price),tostring(r.action),tostring(r.spec),tostring(r.tip),tostring(r.location),
+   tostring(r.sell500),tostring(r.used500),tostring(r.on184),tostring(r.limit140),tostring(r.offer500),tostring(r.alder510),tostring(r.shelf184),tostring(r.efiDue)},"\1")
+ end
+ return table.concat(t,"\2")
+end
 -- The browser never supplies a SKU or a price for checkout. It can select
 -- only an offer in the currently displayed page, then redeem its quote once.
 local serial500=0
 function M.wheelFilter500(filter)
- if not S or not S.computer or S.computer.app~=22 or type(filter)~="table" then return false end
+ if not S or not S.computer or S.computer.page184~="parts" or type(filter)~="table" then return false end
+ S.computer.app=22
  local f={}
  for _,k in ipairs({"side","mode","query","rim","size","finish","tire"}) do
   if type(filter[k])=="string" then f[k]=filter[k]:sub(1,128) end
@@ -2687,10 +3113,10 @@ end
 -- Commit it through the same path as Tab before touching the primary rack.
 function link1000.work512(action,n)
  local a=S.computer
- local w=a and a.app==0 and a.work511
+ local w=a and a.page184=="work" and a.work511
  local finishJob=action=="deliver512"
  if not w or S.truck700 or type(n)~="number" or n%1~=0 or n<1 then return false end
- if S.under or S.lifting or S.liftBase or S.settling or S.test806 or S.fluids1000 and S.fluids1000.held then
+ if S.under and shadetree_direct1000.tied192(S) or S.lifting or S.settling or S.test806 or S.fluids1000 and S.fluids1000.held then
   return false,"Finish the current task and free your hands first."
  end
  if S.primary1000 then
@@ -2716,7 +3142,70 @@ function link1000.work512(action,n)
  end
  return ok,msg
 end
+-- Which shop answers for a page number, and with which of its own pages.
+function link1000.provider184(app,step)
+ if app==3 then return shadetree_racing,3 end
+ if app==170 then return shadetree_delivery170,1 end
+ if app==51 then
+  local U=shadetree_running600
+  return {rows=U.trackRows,buy=function(d,i) return U.trackBuy(d,i,(step==1 or step==-1) and step or nil) end},1
+ end
+ local early=({[1]=shadetree_undercar,[2]=shadetree_diagnosis,[4]=shadetree_career500,[5]=shadetree_career500,[6]=shadetree_career500,[7]=shadetree_decor500})[app]
+ if early then return early,app end
+ local m=({[35]=1,[36]=2,[37]=6,[57]=4,[58]=5})[app]
+ if m then return shadetree_motor700,m end
+ local v=({
+  [17]={shadetree_ownership600,1},[18]={shadetree_ownership600,2},[19]={shadetree_service600,1},[20]={shadetree_service600,2},
+  [21]={shadetree_running600,1},[22]={shadetree_running600,2},[23]={shadetree_coach600,1},[24]={shadetree_coach600,2},[25]={shadetree_coach600,3},
+  [26]={shadetree_clock600,1},[27]={shadetree_coach600,4},[28]={shadetree_coach600,5},
+  [29]={shadetree_machine700,1},[44]={shadetree_machine700,2},[45]={shadetree_machine700,3},[30]={shadetree_salvage700,1},[43]={shadetree_salvage700,2},
+  [31]={shadetree_career700,1},[32]={shadetree_career700,2},[33]={shadetree_career700,3},[34]={shadetree_career700,4},[38]={shadetree_handling700,1},
+  [39]={shadetree_world700,1},[40]={shadetree_world700,2},[42]={shadetree_world700,3},[41]={shadetree_tow700,1},
+  [47]={shadetree_sheets900,1},[48]={shadetree_club900,1},[49]={shadetree_circuit900,1},[50]={shadetree_trackheat900,1},
+  [52]={shadetree_bay1000,1},[53]={shadetree_tools1000,1},[54]={shadetree_heads1000,1},[55]={shadetree_pistons1000,1},[56]={shadetree_stand1000,1}})[app]
+ if v then return v[1],v[2] end
+end
+-- The counter at Bore & Stroke. The car and the shop can be miles away, so it
+-- works on the saved project, one booking at a time.
+function M.mill184(action,n)
+ local laptop=shadetree_desk500.laptop184
+ if action=="open" then
+  if panel or not record or S and not S.road170 or not gameplay_walk.isWalking() then return false end
+  panel={mill184={page184="parts",sheet184=29},d=record,tab=0,i=1};drawn=panel
+  link1000.mill184=true
+  M.stop()
+ end
+ local a=panel and panel.mill184
+ if not a then return false end
+ if action=="close" then panel=nil;repaint();return true end
+ local d=record
+ if action=="row184" then
+  local list=type(n)=="table" and n[1]==a.version184 and a.sections184 and a.sections184[n[2]]
+  local row=list and list[n[3]]
+  local shop,page=link1000.provider184(row and n[2] or 29)
+  local now=row and shop.rows(d,page)[n[3]]
+  if not now or now.name~=row.name or now.action~=row.action or now.price~=row.price then a.message="That changed. Check it again."
+  else
+   local before=link1000.copy(d)
+   local ran,ok,msg=pcall(shop.buy,d,n[3],page)
+   if ran and ok and not M.save800() then ok,msg=false,"Could not save. Nothing was booked." end
+   if not ran or not ok then
+    if not ran then log("E","Shadetree","Machine shop: "..tostring(ok));msg="The counter is closed" end
+    for k in pairs(d) do d[k]=nil end
+    for k,v in pairs(before) do d[k]=v end
+   end
+   a.message=msg or "Booked"
+  end
+ end
+ serial500=serial500+1;a.version184=serial500
+ local lap=laptop.payload({data=d},a,function(app) local shop,page=link1000.provider184(app);return shop.rows(d,page) end)
+ guihooks.trigger("ShadetreeComputer",{app=29,i=1,rows={},lap=lap,version184=a.version184,message=a.message,
+  cash=d.business and d.business.economy and d.business.cash or nil,time=shadetree_clock600 and shadetree_clock600.label(d)})
+ return true
+end
 function M.computer(action,n)
+ if panel and panel.mill184 then return M.mill184(action,n) end
+ if S and S.road170 then note("Laptop at home   /   Phone for roadside help");return false end
  if not S or not S.centre or not gameplay_walk.isWalking() or S.hand or S.carry or S.spray then return false end
  if S.grip10 then note("Set down the part first");return false end
  local receipt512
@@ -2734,53 +3223,61 @@ function M.computer(action,n)
   M.returnProbe()
   if panel then panel=nil;repaint() end
   closeTools();M.stop()
-  S.computer={app=0,i=1};S.tools={rows={},selection=1}
+  S.computer={app=60,i=1,page184="parts"};S.tools={rows={},selection=1}
+  action,n="page184",receipt512 and "work" or S.truck700 and "cars" or "parts"
  elseif not S.computer then return false end
  local a=S.computer
- a.workView512=receipt512 and true or nil
- if receipt512 then a.message=receipt512 end
+ local laptop=shadetree_desk500.laptop184
+ if action=="market184" then a.sent186=nil;action="refresh" end
  if shadetree_world700 then shadetree_world700.bind(S) end
  if action=="close" then closeTools();return true end
- -- MotorMart and Visits are two views of the same seeded listings.
- local linked080
- if action=="app" and a.app==17 and n==40 and a.i>=2 then linked080=math.floor(a.i/2)
- elseif action=="app" and a.app==40 and n==17 then linked080=a.i*2 end
- local chosen511
- if action=="offer511" then
-  if a.app~=0 or S.primary1000 or S.truck700 or type(n)~="number" or n%1~=0 or not a.work511 then return false end
-  chosen511=a.work511.offers[n]
-  if not chosen511 or (chosen511.app~=4 and chosen511.app~=19) then return false end
-  action,n="app",chosen511.app
- end
- if action=="app" then
-  if S.primary1000 and (n==4 or n==5 or n==6 or n==19) then
+ -- Five pages, and the old page numbers that physical shortcuts still use.
+ if action=="page184" or action=="app" then
+  local page,at,sheet=n,nil,nil
+  if action=="app" then
+   if n==64 then closeTools();return M.manual(true) end
+   page,at=laptop.home(n)
+   if not page then
+    if not at then return false end
+    page,at,sheet=a.page184,nil,at
+   end
+  else n=laptop.tabs[n] end
+  if not n then return false end
+  if S.primary1000 and (n==4 and action=="app" or n==5 or n==19) then
    a.message="Return to the car before changing customer jobs. Your stand work is saved."
    guihooks.trigger("ShadetreeComputer",a);return false
   end
-  if S.truck700 and type(n)=="number" and not ({[0]=true,[64]=true,[17]=true,[26]=true,[27]=true,[31]=true,[32]=true,[33]=true,[34]=true,[39]=true,[40]=true,[41]=true,[42]=true})[n] then
-   a.message="Choose your first project on MotorMart to unlock parts and workshop jobs."
+  if S.truck700 and not (page=="cars" and not sheet or sheet==26 or sheet==31 or sheet==33 or sheet==34) then
+   a.message="Buy your first car to open the rest."
    guihooks.trigger("ShadetreeComputer",a)
    return false
   end
-  if type(n)~="number" or n%1~=0 or n<0 or (n>58 and n~=60 and n~=61 and n~=62 and n~=63 and n~=64 and n~=170) then return false end
-  a.app=n;a.i=1;a.message=nil;a.filter500=nil;a.page500=nil
-  if n==64 then closeTools();return M.manual(true) end
-  if n==10 then closeTools();return M.supplies("open") end
-  if n==16 then return M.computer("app",60) end
-  if n>=11 and n<=15 then
-   closeTools()
-   local tab=({1,3,11,15,9})[n-10]
-   panel={d=S.data,tab=tab,i=1,walkIn=false}
-   repaint();return true
+  a.app,a.page184,a.at184,a.sheet184=n,page,at,sheet
+  a.i=1;a.message=receipt512;a.filter500=nil;a.page500=nil
+  action="app"
+ end
+ -- One click on a row the page showed. The numbers name a row of that page,
+ -- and the row is read again before anything happens.
+ local step184
+ if action=="row184" then
+  local list=type(n)=="table" and n[1]==a.version184 and a.sections184 and a.sections184[n[2]]
+  local row=list and list[n[3]]
+  if not row then a.message="That changed. Check it again.";action="refresh"
+  else
+   a.app,a.rows,a.i,a.message=n[2],list,n[3],nil
+   step184=n[4]
+   if step184=="hold514" or step184=="resume514" or step184=="skip514" then action,n=step184,row.id
+   elseif step184=="route069" or step184=="pinSlip" then action,n=step184,a.i
+   elseif step184=="rename" then action,n="rename",n[5]
+   else action="use" end
   end
  end
  local d=S.data
- local provider=({shadetree_undercar,shadetree_diagnosis,shadetree_racing,shadetree_career500,shadetree_career500,shadetree_career500,shadetree_decor500})[a.app]
+ local provider
  local page=a.app
  if page==17 or page==18 or page==24 then shadetree_coach600.capture(d,S.id) end
  a.lab130=nil
- local lessons=shadetree_learning210
- if action=="order340" and page==0 and shadetree_speedshop340 then
+ if action=="order340" and a.page184=="work" and shadetree_speedshop340 then
   if S.primary1000 or S.truck700 then a.message="Return to your project car first."
   else
    local ok,msg,confirm=shadetree_speedshop340.act(d,n,save,S.confirm340)
@@ -2788,48 +3285,13 @@ function M.computer(action,n)
    if ok then S.bayScan=0 end
   end
  else S.confirm340=nil end
- if page==0 and (action=="equipment290" or action=="route290") then
-  if S.primary1000 and not (action=="equipment290" and n==14) or S.truck700 then a.message="Return to your project car first."
-  elseif action=="equipment290" and n==99 and (S.fluids1000 and S.fluids1000.held or S.diagnosis or S.maintenance) then
-   a.message="Set down the bottle or instrument first."
-  elseif action=="equipment290" and shadetree_garage290 then
-   local ok,msg=shadetree_garage290.buy(d,n,save)
-   a.message=msg
-   if ok then
-    S.bayScan=0;S.visualChange=true
-    shadetree_bay.place(S,S.centre,spawnProp,move,lamp)
-    M.fitout095.place(S,spawnProp,move,lamp)
-    position(vehicle());shadetree_systems.sound("switch")
-   end
-  elseif action=="route290" and shadetree_world700 and ({[0]=true,[1]=true,[2]=true,[3]=true,[9]=true})[n] then
-   local ok,msg=shadetree_world700.gps(n)
-   a.message=msg
-  end
- end
- if lessons and (action=="help210" or action=="read210") and page==0 then
-  local ok,msg=lessons.saveChoice(d,S,action,n,M.save800)
-  if ok and action=="help210" then guihooks.trigger("ShadetreeLevel210",lessons.level(d)) end
-  a.message=not ok and msg or nil
- end
- if page==63 then
-   provider=nil
-   if S.truck700 or not shadetree_fuel210 then return false end
-   if action=="fuel210" and type(n)=="number" and n%1==0 and n>=1 and n<=5 then
-    local ok,msg,changed=shadetree_fuel210.act(d,S,n,M.save800)
-    a.message=msg
-    if ok and changed then
-     S.bayScan=0;S.visualChange=true;position(vehicle())
-    end
-   end
- elseif page==62 then
-   provider=nil
-   if S.truck700 or not shadetree_lab130 then return false end
-   a.lab130=shadetree_lab130.view(d)
- elseif page==61 then
+ if page==61 then
    provider=nil
    if S.truck700 or not shadetree_efi120 then return false end
    if type(action)=="string" and action:sub(1,3)=="fi_" then
-    local ok,msg=shadetree_efi120.adjust(d,action:sub(4),n)
+    local ok,msg
+    if action=="fi_set" then ok,msg=shadetree_efi120.set184(d,type(n)=="table" and n[1],type(n)=="table" and n[2])
+    else ok,msg=shadetree_efi120.adjust(d,action:sub(4),n) end
     a.message=msg
     if ok then
       if not save() then finish();return false end
@@ -2837,37 +3299,23 @@ function M.computer(action,n)
     end
    end
    a.efi120=shadetree_efi120.view(d)
- elseif page==60 then
-   provider=nil
- elseif page==170 then
-   provider=shadetree_delivery170
-   page=1
- elseif page==57 or page==58 then
-   provider=shadetree_motor700
-   page=page-53
- elseif page==37 then
-   provider=shadetree_motor700
-   page=6
- elseif page>=52 then
-   provider=({shadetree_bay1000,shadetree_tools1000,shadetree_heads1000,shadetree_pistons1000,shadetree_stand1000})[page-51]
-   page=1
- elseif page>=47 then
-   provider=({shadetree_sheets900,shadetree_club900,shadetree_circuit900,shadetree_trackheat900})[page-46]
-   if page==51 and shadetree_running600 then provider={rows=shadetree_running600.trackRows,buy=function(x,i) return shadetree_running600.trackBuy(x,i,(n==1 or n==-1) and n or nil) end} end
-   page=1
- elseif page>=29 then
-   provider=({shadetree_machine700,shadetree_salvage700,shadetree_career700,shadetree_career700,shadetree_career700,shadetree_career700,shadetree_motor700,shadetree_motor700,shadetree_motor700,shadetree_handling700,shadetree_world700,shadetree_world700,shadetree_tow700,shadetree_world700,shadetree_salvage700,shadetree_machine700,shadetree_machine700})[page-28]
-   page=({1,1,1,2,3,4,1,2,3,1,1,2,1,3,2,2,3})[page-28]
-  elseif page>=17 then
-  provider=({shadetree_ownership600,shadetree_ownership600,shadetree_service600,shadetree_service600,shadetree_running600,shadetree_running600,shadetree_coach600,shadetree_coach600,shadetree_coach600,shadetree_clock600,shadetree_coach600,shadetree_coach600})[page-16]
-  page=({1,2,1,2,1,2,1,2,3,1,4,5})[page-16]
+ else provider,page=link1000.provider184(a.app,step184 or n) end
+ local rows
+ local source184=function(app)
+  local own,ownPage,ownApp=provider,page,a.app
+  if app==ownApp then return rows() end
+  provider,page=link1000.provider184(app,step184)
+  a.app=app
+  local ok,list=pcall(rows)
+  provider,page,a.app=own,ownPage,ownApp
+  if not ok then error(list,0) end
+  return list
  end
- local function rows()
+ rows=function()
   if a.app==22 and shadetree_undercar.wheelPage500 then
    local f=a.filter500 or {side="Front"}
    f.grouped=true
    a.filter500=f
-   if f.mode=="Setup" then a.page500={};return shadetree_running600.rows(d,3) end
    local result=shadetree_undercar.wheelPage500(d,f)
    local visible=result.rows
    result.rows=nil
@@ -2877,7 +3325,6 @@ function M.computer(action,n)
   if provider then return provider.rows(d,page) end
   if a.app==46 and shadetree_history806 then return shadetree_history806.rows(d) end
   if a.app==8 and shadetree_racing then return shadetree_racing.history(d) or {} end
-  if a.app==9 then return shadetree_desk500.plan(d) end
   return {}
  end
  if action=="app" or action=="open" then
@@ -2885,23 +3332,9 @@ function M.computer(action,n)
   a.body119=d.vehicle600 and d.vehicle600.orders and #d.vehicle600.orders>0 or nil
   if a.app==52 then for i,r in ipairs(a.rows) do if r.id or r.none119 then a.i=i;break end end end
   if a.app==19 and a.rows[2] and a.rows[2].action=="Hand back" then a.i=2 end
-  if linked080 and a.rows[linked080] then a.i=linked080
-  elseif a.app==17 then
+  if a.app==17 then
    for i=2,#a.rows,2 do if a.rows[i].action~="Sold" then a.i=i;break end end
   end
-  -- Work links open the matching record for review. Never accept by index.
-  local sel=chosen511 or (a.work511 and (a.app==4 and a.work511.engine or a.app==19 and a.work511.service))
-  if sel then
-   local row=a.rows[sel.row]
-   local meta=row and row.work511
-   if meta and meta.name==sel.name and meta.pay==sel.pay and meta.range==sel.range and (not chosen511 or row.tip==sel.detail) then
-    a.i=sel.row
-   elseif chosen511 then
-    a.i=1
-    a.message="That offer changed. Review the current jobs."
-   end
-  end
-  if provider and (a.app>=17 or provider==shadetree_career500) and not save() then finish();return false end
  end
  if action=="filter500" and a.app==22 then
   a.rows=rows();a.i=1;a.message=nil
@@ -2924,56 +3357,21 @@ function M.computer(action,n)
   trade500=action=="used500" and "used" or action=="sell500" and "sell" or nil
   action="use"
  end
- -- A quote is good for one click in this session. Never charge through a
- -- filtered list position or let a delayed browser event hit another item.
- local pickup510=action=="pickup510"
- if action=="order" or pickup510 then
-  if a.app~=60 or S.truck700 or not a.market or type(n)~="number" or n%1~=0 then return false end
-  local index=n-a.marketVersion*1000
-  if not a.market[index] or pickup510 and not a.market[index].alder510 then return false end
-  action="order"
-  local q=a.market[index]
-  if S.primary1000 and not (q.repair510 or q.spare090 or q.tray090 or q.element090) or S.under and S.under.hand then
-   a.message="Put down what you hold and leave the stand project first"
-  else
-   local item=a.market[index]
-   local prior=d.delivery170 and d.delivery170.seq or 0
-   local ok,msg=shadetree_desk500.order(d,item)
-   local reserved
-   if ok and pickup510 and d.delivery170 and d.delivery170.seq>prior then
-    reserved,msg=shadetree_delivery170.hold514(d,d.delivery170.seq)
+ -- The order form is one order for every shop. A quote is good for one click.
+ a.cartPaid140=nil
+ if action=="order184" or action=="pick184" then
+  if a.page184~="parts" or S.truck700 or not a.market then return false end
+  local ok,msg,place=laptop[action=="order184" and "checkout" or "pick"](S,a,n,save)
+  a.message=msg
+  if ok then
+   if action=="order184" then a.cartPaid140=a.marketVersion end
+   S.bare10=nil
+   S.bayScan=0;S.visualChange=true
+   if place then
+    shadetree_bay.place(S,S.centre,spawnProp,move,lamp)
+    M.fitout095.place(S,spawnProp,move,lamp)
    end
-   if ok and shadetree_parts120 then
-    shadetree_parts120.reconcile(d,S)
-    if item.part120 and item.price then
-     local place=shadetree_parts120.location(d,item.part120)
-     if place~="In stock" then msg=item.name.."   /   "..place end
-    end
-   end
-   if ok and item.mounted and not item.part120 then
-    msg=item.name.." selected. "..(item.mounted=="Empty" and "Fit it at the empty mount." or item.mounted==item.name and "Already installed." or "Remove "..item.mounted.." before fitting.")
-   end
-   if ok and not reserved and d.delivery170 and d.delivery170.seq>prior and shadetree_delivery170 then
-    msg=shadetree_delivery170.title(d.delivery170.orders[#d.delivery170.orders]).."   /   Deliveries   /   ETA or Alder pickup"
-   end
-   a.message=msg or (ok and "Saved" or "Unavailable")
-   if ok then
-    if not save() then finish();return false end
-    S.bayScan=0;S.visualChange=true;position(vehicle());shadetree_systems.sound("switch")
-   end
-  end
- end
- if action=="app" or action=="open" or action=="order" then
-  a.market=nil;a.marketVersion=nil
-  if (a.app==0 or a.app==60) and not S.truck700 and shadetree_desk500 and shadetree_desk500.market then
-   marketVersion=marketVersion+1
-   local indexed,stock=pcall(shadetree_desk500.market,d)
-   if indexed then a.market=stock else
-    log("E","Shadetree","Parts index unavailable: "..tostring(stock))
-    a.app=0;a.message="Performance catalog unavailable. Use the individual shops."
-   end
-   a.useKey=shadetree_controls800 and shadetree_controls800.label("use") or "E"
-   a.marketVersion=marketVersion
+   position(vehicle());shadetree_systems.sound("switch")
   end
  end
  local yard320=S.primary1000 and (d.yardPrice or shadetree_career500.bench290(d)) and d.delivery==0 and
@@ -2990,7 +3388,7 @@ function M.computer(action,n)
  end
  local unsafe1000=action=="use" and (S.primary1000 and not yard320 and (a.app<52 or a.app>=56 and a.app~=170) or
   (a.app>=52 or yard320) and (S.hand or S.carry or S.under and S.under.hand or S.fluids1000 and S.fluids1000.held))
- if unsafe1000 then a.message="Put down what you hold and leave the stand project first" end
+ if unsafe1000 then a.message="Set down what you hold and leave the stand project first" end
  if action=="use" and provider and a.rows[a.i] and not unsafe1000 then
   if a.app==170 then
    local fresh=rows();local r=fresh[a.i]
@@ -3000,10 +3398,11 @@ function M.computer(action,n)
     a.rows=fresh;a.i=1;a.message="Delivery changed   /   Check the order again";M.computer("refresh");return true
    end
   end
-  if a.app==17 and a.i%2==0 then
+  if a.app~=170 and a.app~=22 then
     local fresh=rows()
-    if not fresh[a.i] or fresh[a.i].price~=a.rows[a.i].price then
-     a.rows=fresh;a.message="Transport changed   /   check total again";M.computer("refresh");return true
+    local now,was=fresh[a.i],a.rows[a.i]
+    if not now or now.price~=was.price or now.name~=was.name or now.action~=was.action then
+     a.rows=fresh;a.message=a.app==17 and "Transport changed   /   check total again" or "That changed. Check it again.";M.computer("refresh");return true
     end
   end
   local row=a.rows[a.i]
@@ -3015,8 +3414,6 @@ function M.computer(action,n)
    ok,msg=link1000.deliver512(row.work511.serial)
   elseif a.app==22 and row.key500 then
    ok,msg=shadetree_undercar.wheelBuy500(d,row.key500,trade500)
-  elseif a.app==22 and a.page500 and a.filter500 and a.filter500.mode=="Setup" then
-   ok,msg=shadetree_running600.buy(d,a.i,3)
   elseif trade500 and row.offer500 and row.running500 and (a.app==1 or a.app==21) then
    ok,msg=shadetree_running600.trade500(d,row.offer500,trade500=="used")
   elseif trade500 and row.offer500 and a.app==23 then
@@ -3028,7 +3425,7 @@ function M.computer(action,n)
    shadetree_parts120.reconcile(d,S)
    local manifest=d.delivery170
    if manifest and manifest.seq>old then
-    msg=shadetree_delivery170.title(manifest.orders[#manifest.orders]).."   /   Deliveries   /   ETA or Alder pickup"
+    msg=shadetree_delivery170.title(manifest.orders[#manifest.orders]).."   /   On its way"
    end
   end
   if ok and a.app==53 then S.bare10=nil end
@@ -3045,7 +3442,7 @@ function M.computer(action,n)
     return true
   end
   if ok and a.app==26 and a.i==3 and managed800() and S.centre then
-    if not gameplay_walk.isWalking() or S.hand or S.grip10 or S.carry or S.under or S.fluids1000 and S.fluids1000.held then
+    if not gameplay_walk.isWalking() or S.hand or S.grip10 or S.carry or S.under and shadetree_direct1000.tied192(S) or S.fluids1000 and S.fluids1000.held then
      msg="Morning   /   Stayed here. Walk with empty hands to wake at the workbench."
     else
     local c,q=S.centre,S.rot
@@ -3107,32 +3504,45 @@ function M.computer(action,n)
    position(vehicle())
   end
  end
- serial500=serial500+1;a.quote500=serial500
- a.pinned130=a.app==8 and shadetree_racing.pinned130 and shadetree_racing.pinned130(d) or nil
- a.awards130=a.app==8 and shadetree_racing.awards130 and shadetree_racing.awards130(d) or nil
- a.goals900=a.app==48 and shadetree_club900.summary(d) or nil
- a.count900=d.sheets900 and #d.sheets900.sheets or 0
- a.chart900=a.app==47 and shadetree_sheets900.chart(d) or nil
+ serial500=serial500+1;a.quote500=serial500;a.version184=serial500
  a.rep=d.business and d.business.rep500 or 0
  local body=d.vehicle600
- a.finish600=a.app==24 and body and {paint=body.paint,tint=body.tint,accent=body.accent,stripes=body.stripes} or nil
+ a.finish600=body and {paint=body.paint,tint=body.tint,accent=body.accent,stripes=body.stripes} or nil
  a.time=shadetree_clock600 and shadetree_clock600.label(d)
  a.truck700=shadetree_career700 and shadetree_career700.truckOnly(d)
-   a.project=d.projectName
- a.learn210=lessons and (a.app==0 or a.app==63) and lessons.payload(d,S) or nil
- a.work511=a.app==0 and not S.truck700 and shadetree_desk500.work511 and shadetree_desk500.work511(S.primary1000 or d,S.primary1000 and d) or nil
- if a.work511 and a.work511.service then
-  a.work511.service.where=S.bayCar and S.bayCar~=S.id and "In Bay 2" or nil
- end
- a.fuel210=nil
- if not S.truck700 and shadetree_fuel210 and (a.app==0 or a.app==63) then
-  a.fuel210=shadetree_fuel210.view(d,S)
- end
- a.plan210=a.app==0 and shadetree_desk500.project210 and shadetree_desk500.project210(d,a.market) or nil
+ a.project=d.projectName
+ a.stand140=S.primary1000 and true or nil
+ a.work511=a.page184=="work" and not S.truck700 and shadetree_desk500.work511(S.primary1000 or d,S.primary1000 and d) or nil
+ a.efi120=not S.truck700 and shadetree_efi120 and shadetree_efi120.view(d) or nil
  a.car=d.business and d.business.car500
- a.reading=reading
- a.shop=shadetree_career700 and shadetree_career700.status(d) or shadetree_career500 and shadetree_career500.status(d)
- guihooks.trigger("ShadetreeComputer",a)
+ -- Browsing wheels never resends the parts list.
+ local light=action=="filter500" or action=="row" or action=="tire500"
+ if not light then
+  a.lap=laptop.payload(S,a,source184)
+  a.market=nil;a.engine140=nil;a.same184=nil
+  if a.page184=="parts" and not a.sheet184 and not S.truck700 then
+   marketVersion=marketVersion+1
+   local indexed,stock=pcall(shadetree_desk500.market,d)
+   if indexed then a.market=stock;a.engine140=shadetree_desk500.store140.engine(d)
+   else
+    log("E","Shadetree","Parts index unavailable: "..tostring(stock))
+    a.message="The parts store is closed. Check the log."
+   end
+   a.marketVersion=marketVersion
+   local sheet=indexed and sheet186(stock,a.engine140)
+   a.same184=sheet and sheet==a.sent186 or nil
+   a.sent186=sheet or nil
+  end
+  -- Turning pages changes nothing worth a second save.
+  if action=="app" and a.app~=61 and not a.saved186 then
+   if not save() then finish();return false end
+   a.saved186=true
+  end
+ end
+ local out={}
+ for k,v in pairs(a) do if k~="sections184" and k~="sent186" and k~="saved186" and not (k=="market" and a.same184) and not (light and (k=="market" or k=="lap" or k=="engine140")) then out[k]=v end end
+ out.light184=light or nil
+ guihooks.trigger("ShadetreeComputer",out)
  return true
 end
 function M.toolbox(radial)
@@ -3210,6 +3620,7 @@ function M.wheel800()
  if S and not S.tools then return M.toolbox(true) end
 end
 function M.cancel800()
+ if S and S.jump170 and not (panel or S.tools) then S.jump170=nil;note("Jump pack stowed");return true end
  if panel then
   if panel.cell then fixture(false) end
   panel=nil;repaint();return true
@@ -3217,7 +3628,6 @@ function M.cancel800()
  if S and S.roll070 then shadetree_stand.roll070.cancel(S,shadetree_stand.pose070);note("Stand returned");return true end
  if S and S.tripod070 and shadetree_tripod070 then shadetree_tripod070.cancel(S,move);note("Work light put back");return true end
  if S and S.chest095 then M.fitout095.cancel(S,move);note("Tool chest put back");return true end
- if S and S.computer and (S.computer.app or 0)>=60 then return M.computer("app",0) end
  if S and (S.tools or S.computer or S.supplies) then closeTools();return true end
  if S and S.bench900 then S.bench900=nil;M.stop();return true end
  if S and S.measure then shadetree_measure.stop(S);return true end
@@ -3304,6 +3714,7 @@ local function control(id)
    if o then o:setField("brightness",0,tostring(b.dark900 and 0 or level*(shadetree_decor500 and shadetree_decor500.dimmer(S.data) or 1))) end
   end
   if shadetree_decor500 then shadetree_decor500.position(S,spawnProp,move,lamp) end
+  M.fitout095.levers184(S)
   shadetree_systems.sound("switch")
   return true
  end
@@ -3320,6 +3731,12 @@ local function control(id)
  if id==806 or id==807 then return M.run806(id) end
  if S.truck700 and id~=29 and id~=21 and id~=15 and id~=16 and id~=17 and id~=20 then return blocked("Buy your first Barstow on MotorMart") end
  if (id==20 or id==21) and S.rear1000 then return M.manual(true) end
+ if id==9 and S.liftBase then return M.lift() end
+ -- Turning the engine on its stand has nothing to do with the car in the air.
+ if (id==10 or id==24) and S.under and S.transfer and not shadetree_direct1000.tied192(S) then
+  if id==24 then return M.flip() end
+  return M.rotate()
+ end
  if id>3 and id~=29 and id~=21 then
   if S.under and id~=27 then
    if S.under.hand then return blocked("Return the part to its shelf first") end
@@ -3404,9 +3821,11 @@ local function grille901(v)
  if raised then
   local edge=v:getPosition()+v:getNodePosition(M.hoodNodes130[platform.hood.edge])-eye
   local reach=edge:dot(f)
-  if reach>.05 and reach<platform.hood.reach and (edge-f*reach):length()<.235 then return true end
+  -- Follow the lifted leading edge. Looking past the grille at the air
+  -- cleaner must not close the hood or steal a turn of the wing nut.
+  return reach>.05 and reach<platform.hood.reach and (edge-f*reach):length()<.235
  end
- return offset:dot(front)<.35 and depth>.02 and depth<2.45 and (offset-f*depth):length()<(raised and .31 or .65)
+ return offset:dot(front)<.35 and depth>.02 and depth<2.45 and (offset-f*depth):length()<.65
 end
 function M.releaseHood901(v)
  if not grille901(v) then return false end
@@ -3422,8 +3841,6 @@ function M.releaseHood901(v)
    if c and c.detachGroup then c.detachGroup() end
  end
  if stgCarb and stgCarb.popHood1000 then stgCarb.popHood1000() end]])
- if S then note("Hood released")
- elseif ui_message then ui_message("Hood released. Lift at the front edge.",3,"stgHood") end
  return true
 end
 function M.blockedHood180()
@@ -3438,7 +3855,7 @@ local function station800()
    if group=="office" then return false end
    if group then local off=shadetree_loft130.offset(S.centre,group);x,y=x+off.x,y+off.y end
    if not group and y>=3.48 and y<=3.60 then x,y,h=shadetree_loft130.computer230(x,y,h)
-   elseif x==2.34 and y==2.68 then x,y=-4.78,3.77 end
+   elseif x==2.34 and y==2.68 then x,y=-4.78,3.65 end
   end
   local v=S.centre+S.rot*vec3(x,y,h)-eye
   local depth=v:dot(f)
@@ -3562,6 +3979,14 @@ function M.focus240()
  if S.under then return "chassis" end
  if S.diagnosis then return "probe" end
 end
+-- Is a part, bolt or control under the crosshair? "bay" is also the answer for
+-- empty floor, so ask what it would take there.
+function M.aimed183()
+ local route=M.focus240()
+ if route~="bay" then return route~=nil end
+ local eye,f=core_camera.getPosition(),core_camera.getForward()
+ return shadetree_direct1000.pick(S,eye,f)~=nil or shadetree_bay1000~=nil and shadetree_bay1000.looseAt240(S,eye,f)~=nil
+end
 -- 0.70 work light in hand: K sets it down, the wheel turns it.
 local function tripod070(delta)
  local ok,msg=shadetree_tripod070.act(S,delta,save)
@@ -3597,7 +4022,14 @@ function M.station240(id)
   return ok
  end
  if id==1001 then return M.openTools112() end
- if id==805 then return M.manual(S.data.business and S.data.business.careerSlot==8 and "vic" or true) end
+ if id==805 then
+  if S.data.business and S.data.business.careerSlot==8 then return M.manual("vic") end
+  if shadetree_story800 and shadetree_story800.notes142 then
+   shadetree_story800.notes142(S)
+   return true
+  end
+  return M.manual(true)
+ end
  if id==801 then return M.releaseHood901(vehicle()) end
  return control(id)
 end
@@ -3636,7 +4068,9 @@ function M.runInput062(cmd,delta)
  return true
 end
 function M.sandbox1000(cmd,delta)
+ if S then S.turn194=type(delta)=="number" and delta~=0 and S.contact111~=nil end
  if S and S.roll070 then return true end
+ if S and S.inspect105 and not panel and (cmd=="scroll" or cmd=="wheelFallback") and shadetree_bay1000 and shadetree_bay1000.inspect140 and shadetree_bay1000.inspect140.wheel(S,delta) then return true end
  if S and S.chest095 then
   if not panel and (cmd=="scroll" or cmd=="wheelFallback") then
    local _,msg=M.fitout095.turn(S,delta)
@@ -3721,6 +4155,7 @@ function M.sandbox1000(cmd,delta)
  if equip then M.stop() end
  local jug=S.fluids1000
  local turn=jug and jug.turn350
+ local before=cmd=="use" and delta==0 and link1000.before140()
  local ok,msg
  if S.adjust180 and shadetree_bench900 then ok,msg=shadetree_bench900.wheel180(S,cmd,delta) end
  if ok==nil then
@@ -3738,14 +4173,29 @@ function M.sandbox1000(cmd,delta)
  if ok=="shop" then return M.openTools112() end
  if ok=="pickup" then ok,msg=act(core_camera.getPosition(),core_camera.getForward(),0)
  elseif ok then
-  if not save() then finish();note("Garage save failed");return true end
+  if not save() then
+   if before then link1000.undo140(before) else finish();note("Garage save failed") end
+   return true
+  end
   position(vehicle())
  end
  if msg and not ok and not equip and M.refuse099 then M.refuse099(msg) end
- if msg and not (ok and equip and S and S.contact111) then note(msg) end
+ if msg and not (ok and equip) then note(msg) end
  return true
 end
 function M.action(delta)
+  if S then S.turn194=type(delta)=="number" and delta~=0 and S.contact111~=nil end
+  if delta==0 and S and S.trunk170 and not (panel or S.tools or S.supplies or S.computer or S.measure) and gameplay_walk.isWalking() then
+   local ok,msg=shadetree_roadside170.use(S,vehicle(),M.worklight155)
+   if ok~=nil then
+    if ok then
+     if not save() then finish();note("Could not save trunk");return false end
+     position(vehicle())
+    end
+    if msg then note(msg) end
+    return true
+   end
+  end
   if delta==0 and S and shadetree_crew100 and shadetree_crew100.on() and not panel and gameplay_walk.isWalking() then
    local done=shadetree_crew100.act(core_camera.getPosition(),core_camera.getForward())
    if done~=nil then return done end
@@ -3766,8 +4216,8 @@ function M.action(delta)
    note("Stop the V8 in Tools first");return false
   end
   if S then S.notice=nil end
-  if S and S.computer and S.computer.app==51 and S.computer.i>4 and math.abs(delta)==1 then return M.computer("use",delta) end
-  if S and S.computer then return M.computer(delta==0 and "use" or "row",S.computer.i+delta) end
+  -- The laptop is worked with the mouse. E and the wheel never buy anything.
+  if S and S.computer or panel and panel.mill184 then return false end
   if S and S.supplies then return M.supplies(delta==0 and "use" or "row",S.supplies.i+delta) end
   if S and S.tools and shadetree_scenarios and shadetree_scenarios.opened() then return false end
   if S and S.computer then return false end
@@ -3792,15 +4242,28 @@ function M.action(delta)
  if S and S.tripod070 and shadetree_tripod070 then return tripod070(delta) end
  if delta==0 and S and shadetree_stand1000 and shadetree_stand1000.target090 and gameplay_walk.isWalking() then
   local i=shadetree_stand1000.target090(S,core_camera.getPosition(),core_camera.getForward())
-  if i==0 then
-   local back=S.primary1000~=nil
-   if not M.secondary1000() then return false end
-   if back and S and not S.primary1000 then
-    link1000.unghost();shadetree_stand1000.stop(S.data);S.visualChange=true
-    if not save() then finish();return false end
-    note("Engine back on the rack")
+  if i==0 then return M.secondary1000() end
+  if i==-2 then
+   local rack=shadetree_stand1000
+   local serial=rack.selected(S.primary1000 or S.data)
+   if not serial or not M.onStand120(serial) or link1000.busy118() then return false end
+   if S.primary1000 and not M.secondary1000() then return false end
+   if not S or S.primary1000 or not rack.park140(S.data,serial) then return false end
+   if not save() then
+    (S.data.business and S.data.business.stand1000 or S.data.stand1000).parked140=nil
+    note("Rack save failed. Engine remains on the stand.")
+    return false
    end
+   link1000.unghost();S.visualChange=true
+   note("Engine back on the rack   /   E at this handle to remount")
    return true
+  end
+  if i==-3 then
+   local slot,last=shadetree_stand1000.parked140(S.data)
+   if not slot or link1000.busy118() or not shadetree_stand1000.buy(S.data,slot) then return false end
+   if M.secondary1000() then return true end
+   if S and not S.primary1000 then shadetree_stand1000.park140(S.data,last.serial) end
+   return false
   end
   if i==-1 then return control(1003) end
   if i then
@@ -3811,7 +4274,7 @@ function M.action(delta)
   end
  end
  if delta==0 and S and shadetree_stand and shadetree_stand.roll070 and gameplay_walk.isWalking() and
-  shadetree_stand.roll070.begin(S,core_camera.getPosition(),core_camera.getForward()) then return true end
+  shadetree_stand.roll070.begin(S,core_camera.getPosition(),core_camera.getForward(),M.aimed183) then return true end
   if managed800() and gameplay_walk.isWalking() and not (shadetree_world700 and shadetree_world700.carry400 and shadetree_world700.carry400(S)) and shadetree_tow700 and shadetree_tow700.input390 and shadetree_tow700.input390(S,record,delta,S and S.primary1000 and save or M.save800,note) then return true end
   local route,key=M.focus240()
   if route=="station" then
@@ -3832,11 +4295,12 @@ function M.action(delta)
     if delta==0 then return M.releaseHood901(vehicle()) end
     return false
   end
-  if not S and managed800() and shadetree_world700 and shadetree_world700.useRoad then
+  if delta==0 and (not S or S.road170) and managed800() and shadetree_world700 and shadetree_world700.booking184 and shadetree_world700.booking184(record) then return M.mill184("open") end
+  if (not S or S.road170) and managed800() and shadetree_world700 and shadetree_world700.useRoad then
     local ok,msg=shadetree_world700.useRoad(record,delta,M.save800)
     if ok~=nil then if msg then note(msg) end;return ok end
   end
-  if S and shadetree_world700 then
+  if S and not S.road170 and shadetree_world700 then
     local ok,msg,app,i=shadetree_world700.action(S,delta)
     if ok~=nil then
       if app then
@@ -3848,7 +4312,7 @@ function M.action(delta)
         local v=vehicle();closeTools();finish();release();clearMeter()
         local ready,why=begin(v,true);note(ready and msg or why);return ready
        end
-       S.notice=msg;S.noticeTime=3;note(msg)
+       note(msg)
       end
       return ok
     end
@@ -3859,7 +4323,7 @@ function M.action(delta)
    if id then return M.station240(id) end
   end
   if S and S.truck700 and gameplay_walk.isWalking() and delta==0 then
-    M.computer("open");return M.computer("app",17)
+    return M.computer("open")
   end
   if shop and not S and delta==0 and nearCounter() then return M.catalog() end
   if S and S.centre and not S.coach and not S.under and not S.diagnosis and not S.spray and not S.maintenance and delta==0 and not S.hand and not S.carry and gameplay_walk.isWalking() then
@@ -3889,7 +4353,7 @@ function M.action(delta)
         return ok
       end
     end
-    local scope=S.centre+S.rot*(S.loft130 and vec3(-4.78,3.77,.91) or vec3(3.82,1.63,1.10))-eye
+    local scope=S.centre+S.rot*(S.loft130 and vec3(-4.78,3.65,.91) or vec3(3.82,1.63,1.10))-eye
     if not S.rear1000 and scope:length()<2.15 and scope:normalized():dot(core_camera.getForward())>.962 then return M.instruments() end
     if pointing(.72) then return M.manual() end
     if pointing(1.41) then return M.computer("open") end
@@ -3919,7 +4383,7 @@ function M.stop(delta)
 end
 function M.fastener901()
  if M.blockedHood180() then return false end
- if not S or S.hand and S.hand~="ratchet" or S.carry or S.hold or S.measure or S.orbit or S.test806 or S.transfer or S.bench900 or S.tools or S.coach or S.under or S.diagnosis or S.maintenance or S.service or S.surgery or S.shortblock or S.ignition or S.spray then return false end
+ if not S or S.hand and S.hand~="ratchet" or S.carry or S.hold or S.measure or S.orbit or S.test806 or S.transfer or S.bench900 or S.tools or S.coach or S.under and M.focus240()=="chassis" or S.diagnosis or S.maintenance or S.service or S.surgery or S.shortblock or S.ignition or S.spray then return false end
  if S.rear1000 and shadetree_bay1000 and shadetree_bay1000.driver105 and shadetree_bay1000.driver105(S,aim,-1) then return true end
  local a,k=aim(core_camera.getPosition(),core_camera.getForward())
  return (a=="lift" and k=="nut" and S.data.wing>0) or (S.hand=="ratchet" and (a=="rail" or a=="bolt"))
@@ -3992,14 +4456,20 @@ prompt800=function(text)
  end
  return out
 end
-local refused099,pointed099
+local refused099,pointed099,action130
 -- A refused E or scroll answers in the label the player is already reading.
-local function refuse099(msg) refused099={name=pointed099,text=msg,t=os.clock()+3} end
+local function refuse099(msg)
+ local tools=shadetree_tools1000
+ if S and S.contact111 and tools and tools.quiet194 and not tools.quiet194(msg,S.data,S.turn194) then return end
+ refused099={name=pointed099,action=action130,text=msg,t=os.clock()+3}
+end
 M.refuse099=refuse099
 function M.hint(name,text,tuning180,toolOverride210)
- pointed099=name
+ -- Carrying one assembly can yield several actions with the same title.
+ -- Retire a refusal immediately when the aim moves to a different action.
+ pointed099,action130=name,text
  if refused099 then
-  if not name or refused099.name~=name or os.clock()>refused099.t then refused099=nil
+  if not name or refused099.name~=name or refused099.action~=text or os.clock()>refused099.t then refused099=nil
   else text=refused099.text end
  end
  if S and S.notice and not panel and not S.tools and name then name,text="WORKSHOP",S.notice end
@@ -4026,7 +4496,7 @@ function M.hint(name,text,tuning180,toolOverride210)
  if S and S.inspect105 and name and name:find("Green tight",1,true) then tool="" end
  if name=="WORKSHOP" or name=="AIR CLEANER" or name=="IN HAND" then tool="" end
  if name=="REDLINE" then tool="Garage computer" end
- if name=="Catch basin" or name=="Spill" or name=="Spill pad" or name=="Absorbent pads" or name=="Coolant drain" or name=="THROTTLE" or name=="RUN STAND" then tool="Hands" end
+ if name=="Catch basin" or name=="Spill" or name=="Spill pad" or name=="Absorbent pads" or name=="Coolant drain" or name=="THROTTLE" or name=="RUN STAND" or name=="Two-post lift" or name=="TWO-POST LIFT" then tool="Hands" end
  if toolOverride210 then tool=toolOverride210 end
  text=prompt800(text)
  local contact=S and S.rear1000 and not S.notice and (not S.inspect105 or S.contact111=="card") and S.contact111 or nil
@@ -4035,6 +4505,58 @@ function M.hint(name,text,tuning180,toolOverride210)
   hint=key
   guihooks.trigger("ShadetreeHint",key and {name=name,text=text,tool=tool,fit=contact,keys=contact=="card" and shadetree_controls800.labels() or nil} or false)
  end
+end
+-- What the prompt said last, for the picture tours.
+function M.prompt186() return pointed099,action130 end
+function M.inBay184(v)
+ local x,y,h=relative(v,M.spot100(v:getID()),home.rot)
+ return not (math.abs(h)>1.1 or math.abs(x)>1.1 or math.abs(y)>1.45 or v:getDirectionVector():dot(home.rot*vec3(0,1,0))<.93)
+end
+-- Bind whichever of the two cars the player is driving. Its own record then
+-- takes the wear, and the car itself is set up from that record.
+local function bind184(car)
+ if not shadetree_installed.ready(car) then return false end
+ flushMeter()
+ local data,why=loadRecord(car:getID())
+ if not data then note(why or "Cannot load this workshop");return false end
+ hold184(car:getID())
+ restoreShell()
+ shadetree_installed.apply(car,data,false)
+ S={id=car:getID(),data=data,transfer=data.service.stage~="vehicle" and {} or nil}
+ local ok,e=pcall(sync)
+ S=nil
+ if not ok then log("E","Shadetree","Customer car sync failed "..tostring(e));return false end
+ if shadetree_visit184.is(car:getID()) then shadetree_visit184.stands("yard") end
+ if shadetree_coach600 then shadetree_coach600.park(car,data) end
+ return true
+end
+-- Whichever car was driven in is the car in the bay. Nothing moves by itself.
+local function turn184(a,walk)
+ local visit=shadetree_visit184
+ a.own=a.own or a.id
+ if not visit or not visit.ready() then a.id=a.own;return end
+ local driven=not walk and be:getPlayerVehicleID(0)
+ if driven and (driven==a.own or visit.is(driven)) then
+  if S and S.id~=driven then
+   if S.lifting or S.liftBase or S.settling or S.hoist140 then return true end
+   local ok,why=M.close800()
+   if not ok then if a.told184~=why then note(why);a.told184=why end;a.delay=1 end
+   return true
+  end
+  a.told184=nil
+  if not S and activeId~=driven then
+   if not bind184(scenetree.findObjectById(driven)) then a.delay=1 end
+   a.id=driven
+   return true
+  end
+  a.id=driven
+ elseif not S and home then
+  a.id=activeId==visit.id and visit.id or a.own
+  for _,id in ipairs({a.own,visit.id}) do
+   local v=scenetree.findObjectById(id)
+   if v and M.inBay184(v) then a.id=id;break end
+  end
+ elseif S then a.id=S.id end
 end
 -- The controlled project is identified by the vehicle received at launch.
 -- A donor, another Barstow or the D-series must never inherit its saved engine.
@@ -4047,8 +4569,20 @@ local function autoBay800(dt)
  if refresh then return end
  a.delay=math.max(0,a.delay-dt)
  local walk=gameplay_walk.isWalking()
- if walk then a.walked=true end
+ if walk then
+  a.walked=true
+  -- A quick re-entry must bind the wheels before the moving-car cleanup.
+  if S then a.delay=0 end
+ end
+ if S and S.road170 and walk and a.delay<=0 then
+  local distance=(core_camera.getPosition()-S.road170.floor):length()
+  if distance>30 or distance>11 and not (S.grip10 or S.hand or S.carry or S.under and (S.under.lift or S.under.hand) or S.fluids1000 and S.fluids1000.held) then
+   if not M.close800() then a.delay=1 end
+   return
+  end
+ end
  if a.delay>0 or S and walk then return end
+ if (shadetree_visit184 and shadetree_visit184.id or a.own and a.id~=a.own) and turn184(a,walk) then return end
  local v=scenetree.findObjectById(a.id)
  if not v or v:getJBeamFilename()~=platform.id then return end
  if S then
@@ -4056,25 +4590,33 @@ local function autoBay800(dt)
   if S.lifting or S.liftBase or S.transfer or S.settling then return end
   if S.diagnosis and v:getVelocity():length()<.25 then return end
   local why=shadetree_undercar and shadetree_undercar.blocked(S.data)
+  local rolling=why and shadetree_chassis and shadetree_chassis.wheelsOnly142(v,S.data)
   if why then
-   if a.unready090~=why then note("Workshop open   /   "..why);a.unready090=why end
-   a.delay=1
-   return
+   if a.unready090~=why then note((rolling and "No drive   /   " or "Workshop open   /   ")..why);a.unready090=why end
+   if not rolling then a.delay=1;return end
   end
   a.unready090=nil
-  local ok,msg=M.close800()
+  local ok,msg=M.close800(rolling)
   if not ok then a.delay=2;note(msg) end
   return
  end
  if not home or not walk or v:getVelocity():length()>.2 then return end
  local spot=M.spot100(a.id)
- local x,y,h=relative(v,spot,home.rot)
- if math.abs(h)>1.1 or math.abs(x)>1.1 or math.abs(y)>1.45 or v:getDirectionVector():dot(home.rot*vec3(0,1,0))<.93 then return end
+ if not M.inBay184(v) then
+  if not shadetree_roadside170 or not record or activeId~=a.id or record.service.stage~="vehicle" or
+   (core_camera.getPosition()-v:getPosition()):length()>4.6 or
+   (shadetree_crew100 and shadetree_crew100.on()) or
+   (shadetree_mode800 and shadetree_mode800.busy()) or
+   (shadetree_world700 and shadetree_world700.carry400 and shadetree_world700.carry400() and not shadetree_world700.parcel184(record)) then return end
+  local ok,msg=begin(v,false,true)
+  if not ok then if msg then note(msg) end;a.delay=3 end
+  return
+ end
  if (core_camera.getPosition()-spot):length()>13 then return end
  local ok,msg=begin(v,true)
- if not ok then note(msg);a.delay=3 else a.delay=.65 end
+ if not ok then note(msg);a.delay=3 end
 end
-local lastSwitch120,hold120,wait120=nil,nil,0
+local lastSwitch120,hold120,wait120,seen193=nil,nil,0
 function M.launch120(id,button)
  if button==0 and hold120 and id==hold120 then
   local v=scenetree.findObjectById(id)
@@ -4111,23 +4653,23 @@ local function hud120(dt)
   local cap=shadetree_race120.capability(record)
   local available=cap.lineLock==true or cap.transbrake==true or cap.twoStep==true
   local p=record.performance
-  local warning
-  if p and (p.n120 or p.roots and p.roots.size>0) then
-   local w=require("power120").warnings(record)[1]
-   if w and w[1]>=2 then warning=w[2] end
-  end
+  local X=require("power120")
+  local list=p and (p.n120 or p.roots and p.roots.size>0) and X.warnings(record) or {}
   local n2o=p and p.kit and p.switch and shadetree_performance.indicator(record) or nil
   local running=record.vehicle600 and record.vehicle600.running
   local kit=running and running.track and running.track.own
   if kit and kit.lineLock and cap.lineLock~=true then
-   warning=warning or "Line lock off · "..cap.lineLock
+   list[#list+1]={2,"The line lock does not hold","lock"}
   end
-  if available or warning or n2o then
-   ui={id=activeId,switches=available,transbrake=cap.transbrake==true,brake=h.brake,limit=h.limit,lock=h.lock,mode=h.mode or "off",held=h.held or false,warning=warning,event=h.event,n2o=n2o,armed=p and p.armed or false,auto=p and p.auto or false}
+  if not seen193 or seen193.id~=activeId then seen193={id=activeId} end
+  local text=reading and (reading.rpm or 0)>400 and X.notice193(list,seen193,os.clock(),reading.rpm)
+  if text then require("stgSay193").say(text,5,"stgPower") end
+  if available or n2o then
+   ui={id=activeId,switches=available,transbrake=cap.transbrake==true,brake=h.brake,limit=h.limit,lock=h.lock,mode=h.mode or "off",held=h.held or false,event=h.event,n2o=n2o,purge=p and p.n120 and p.n120.purge or false,heat=p and p.n120 and p.n120.heater and (p.n120.on and "on" or "off") or false,armed=p and p.armed or false,auto=p and p.auto or false}
   end
  end
  if not ui and hold120 then M.launch120(hold120,0) end
- local key=ui and table.concat({ui.id,ui.mode,tostring(ui.held),tostring(ui.transbrake),tostring(ui.brake),tostring(ui.limit),tostring(ui.lock),tostring(ui.switches),ui.warning or "",ui.event or "",ui.n2o or ""},"/") or nil
+ local key=ui and table.concat({ui.id,ui.mode,tostring(ui.held),tostring(ui.transbrake),tostring(ui.brake),tostring(ui.limit),tostring(ui.lock),tostring(ui.switches),ui.event or "",ui.n2o or "",tostring(ui.purge),tostring(ui.heat)},"/") or nil
  if key~=lastSwitch120 then
   lastSwitch120=key
   guihooks.trigger("ShadetreeLaunch120",ui)
@@ -4142,28 +4684,57 @@ function M.place410(s,v,dt,sim)
  local u=s.under
  local drip=s.fluids1000 and s.fluids1000.drip057
  local idle=s.centre and s.rear1000 and not (s.transfer or s.truck700 or s.coach or s.coachChanged or s.spray or
-  s.grip10 or s.carry or s.hand or s.held1000 or s.hold or s.orbit or s.measure or s.diagnosis or s.test806 or
-  s.lifting or s.settling or s.test370 or s.surgery or s.shortblock or s.visualChange or s.bench900 or
+  s.carry or s.hand or s.held1000 or s.hold or s.orbit or s.measure or s.diagnosis or s.test806 or
+  s.lifting or s.settling or s.test370 or s.surgery or s.shortblock or s.visualChange or s.bench900 or s.roll070 or
   s.maintenance or s.posture155 and s.posture155.roll or s.fluids1000 and s.fluids1000.held or
   u and (u.hand or u.machine or u.descending or u.rig350 and shadetree_chassis.jack350.carrying(u)) or
   reading and (reading.rpm or 0)>0 or s.run806 and (s.run806.rpm or 0)>0 or s.wake10 or
   s.bayCar and (u or drip and drip.left>0))
+ -- A loose part in the hands moves by itself. Only the floor and bench items
+ -- have to follow the view, the engine and the shop keep their slow pace.
+ local grip=s.grip10
+ if grip and (s.road170 or s.bayCar or not shadetree_bay1000) then idle=false end
  local last=idle and s.rest410
- if last and last.mode==u and last.car==s.bayCar and last.time+dt<.105 and (v:getPosition()-last.pos):length()<.00025 then
+ if last and last.mode==u and last.car==s.bayCar and last.grip==grip and last.time+dt<.105 and (v:getPosition()-last.pos):length()<.00025 then
   last.time=last.time+dt
   last.sim=last.sim+sim
   -- A swinging door can keep moving its hinge bolts long after unloading.
   -- Track the panel at full rate without waking the rest of the shop.
   if last.panels or s.bayCar then shadetree_coach600.position(s,v,spawnProp,move) end
+  if grip then
+   shadetree_bay1000.position(s,spawnProp,move)
+   if shadetree_surface280 then shadetree_surface280.position(s,spawnProp,move) end
+  end
   return
  end
  local before=s.stats805 and s.stats805.moved
  s.panelMoves502=0
+ s.net180=idle and {} or nil
  position(v,sim+(last and last.sim or 0))
- s.rest410=idle and before and before+s.panelMoves502==s.stats805.moved
-   and {mode=u,car=s.bayCar,pos=v:getPosition(),time=0,sim=0,panels=s.panelMoves502>0} or nil
+ local parts,panels=before and s.stats805.moved-before-s.panelMoves502 or 0,s.panelMoves502
+ if idle and parts~=0 then parts,panels=M.net180(s,grip) end
+ s.net180=nil
+ s.rest410=idle and before and parts==0
+   and {mode=u,car=s.bayCar,grip=grip,pos=v:getPosition(),time=0,sim=0,panels=panels>0} or nil
+end
+-- Did anything end the pass somewhere else, and was it only a body panel?
+function M.net180(s,grip)
+ local parts,panels=0,0
+ if not next(s.net180) then return 1,0 end
+ for k,a in pairs(s.net180) do
+  local b=s.pose805 and s.pose805[k]
+  -- A parked car creeps on its springs. A quarter of a millimetre is no motion:
+  -- the next pass, a tenth of a second on, takes it up.
+  if not b or a[1]~=b.id or a[10]~=b.buried or not b.buried and (a[2]~=b.scale or math.abs(a[3]-b.x)>=.00025 or math.abs(a[4]-b.y)>=.00025 or math.abs(a[5]-b.z)>=.00025
+   or math.abs(a[6]-b.a)>=.00015 or math.abs(a[7]-b.b)>=.00015 or math.abs(a[8]-b.c)>=.00015 or math.abs(a[9]-b.w)>=.00015) then
+   if a[11]=="loose" then if not grip then parts=parts+1 end elseif a[11] then panels=panels+1 else parts=parts+1 end
+  end
+ end
+ return parts,panels
 end
 local function tick(dt,dtSim)
+ if package.loaded.stgTrail170 then package.loaded.stgTrail170.age(dtSim or dt) end
+ meter140.update()
  if S and (S.live062 or S.warm062) then shadetree_stand.run062.tick(S,dtSim or dt) end
  if S and S.crankSave060 then
   S.crankSave060=S.crankSave060-dt
@@ -4177,10 +4748,15 @@ local function tick(dt,dtSim)
   end
   hud120(dt)
   local build=S and S.data or record
-  if build and build.performance and build.performance.n120 and activeId then
+  if build and build.performance and build.performance.kit and activeId then
     local power=require("power120")
+    local car=scenetree.findObjectById(activeId)
+    local wet186=shadetree_performance.wet186
+    if car and wet186 then
+     wet186.rattle(build,reading and reading.rpm or 0,dtSim or dt)
+     wet186.knock(build,car:getVelocity():length(),dtSim or dt)
+    end
     if power.update(build,dtSim or dt) then
-     local car=scenetree.findObjectById(activeId)
      if car and M.plain111(power.packet(build)) then car:queueLuaCommand("if stgCarb and stgCarb.power120 then stgCarb.power120("..power.packet(build)..") end") end
      dirty=true
     end
@@ -4243,7 +4819,7 @@ local function tick(dt,dtSim)
       if not wanted then car=be:getPlayerVehicle(0) end
       M.rebind=nil
       if car and shadetree_installed.ready(car) then
-        local data=loadRecord()
+        local data=loadRecord(car:getID())
         if data then
           local setup=data.business and data.business.car500
           if not rebinding and setup and setup.managed and shadetree_chassis and car:getVelocity():length()<.2 and data.service.stage=="vehicle" and shadetree_chassis.fit(car,data) then
@@ -4260,6 +4836,12 @@ local function tick(dt,dtSim)
     end
   end
   autoBay800(dt)
+  if shadetree_visit184 and managed800() and home and not pending and not refresh and not M.moving700 and shadetree_mode800.status()=="play"
+   and not (shadetree_crew100 and shadetree_crew100.on()) then
+   local ours=shadetree_visit184.main() or S and (S.primary1000 or S.data) or record
+   local why=ours and shadetree_visit184.tick(dt,ours,home.centre,home.rot)
+   if why then note(why) end
+  end
   local fuelTitle,fuelText
   if shadetree_fuel210 and managed800() then
     fuelTitle,fuelText=shadetree_fuel210.tick(record,activeId and scenetree.findObjectById(activeId),S,dt,panel or shadetree_mode800.busy())
@@ -4276,7 +4858,7 @@ local function tick(dt,dtSim)
     if S.noticeTime<=0 or panel or S.tools then S.notice=nil;M.hint() end
   end
   local townTitle,townText
-  if not S and managed800() and shadetree_world700 and shadetree_world700.road then
+  if (not S or S.road170) and managed800() and shadetree_world700 and shadetree_world700.road then
     townTitle,townText=shadetree_world700.road(record,dt,panel or shadetree_mode800.busy())
   end
   local rt390,ri390
@@ -4294,10 +4876,13 @@ local function tick(dt,dtSim)
   if elapsed>2 then elapsed=0;flushMeter() end
   if S and S.orbit then shadetree_orbit.tick(S,dt) end
   garageTick(dt)
-  if shadetree_radio900 then shadetree_radio900.am(S,dt) end
+  if shadetree_radio900 then shadetree_radio900.am(S,dt);if S then shadetree_radio900.draw(S,spawnProp,move) end end
   if shadetree_strip then
     local player=be:getPlayerVehicle(0)
     local build=activeId and player and player:getID()==activeId and activeBuild or nil
+    if record and player and player:getID()==activeId and not S and shadetree_crash410 and shadetree_crash410.live170 and shadetree_crash410.live170({id=activeId,data=record},player,dtSim or dt) then
+     dirty=true;pending310=pending310 or {project=record,id=activeId}
+    end
     local gone119=shadetree_distance806 and record and shadetree_distance806.meters(record)
     if shadetree_distance806 and shadetree_distance806.tick(activeId and player and player:getID()==activeId and not S and reading and reading.rpm>400 and record or nil,player,dtSim or dt) then dirty=true end
     local shook=gone119 and not S and shadetree_front1100 and shadetree_front1100.shake119 and shadetree_front1100.shake119(record,shadetree_distance806.meters(record)-gone119)
@@ -4340,7 +4925,7 @@ local function tick(dt,dtSim)
     if state then repaint() end
   end
   if panel~=drawn then repaint() end
-  if shop and (S and S.centre or home) and not panel then
+  if shop and (S and S.centre or home) and not (panel or S and S.road170) then
     local c,q=(S and S.centre or home.centre),(S and S.centre and S.rot or home.rot)
     local eye=core_camera.getPosition()
     local p=shop.store(c,q)
@@ -4382,6 +4967,8 @@ local function tick(dt,dtSim)
   if S.rear1000 and jack and jack.descending and not (jack.lift or jack.hand or jack.machine or S.liftBase or S.lifting or S.settling or S.grip10 or S.hand or S.carry or S.posture155 and S.posture155.roll) then
    jack.descending=nil
    if shadetree_undercar.toggle(S) then shadetree_chassis.mask(S,true);S.parkHubs240=nil end
+  elseif jack and jack.board183 and shadetree_undercar.standUp183(S) then
+   shadetree_chassis.mask(S,true);S.parkHubs240=nil
   end
   if not v or not held120.liftBase and not S.settling and v:getVelocity():length()>.8 and not (S.shared100 or shadetree_crew100 and shadetree_crew100.watching(S.id) and shadetree_crew100.lifting100(S)) then finish();return end
   if shadetree_bay1000 and S.centre and not S.truck700 and shadetree_bay1000.step(S,dt) and not save() then finish();return end
@@ -4425,7 +5012,7 @@ local function tick(dt,dtSim)
   quiet119=hint and 0 or quiet119+dt
   if quiet119>1 then quiet119=0;M.quietLift119() end
   if panel or S.tools then return end
-  if shadetree_world700 and shadetree_world700.tick(S,dt,spawnProp,move) then return end
+  if not S.road170 and shadetree_world700 and shadetree_world700.tick(S,dt,spawnProp,move) then return end
   if not gameplay_walk.isWalking() then
     if managed800() then M.hint() else M.hint("WORKSHOP",S.centre and "Step out to work   /   Alt T tools   /   Ctrl Shift G close" or "Step out to work   /   Ctrl Shift H close") end
     if S.measure then shadetree_measure.stop(S) end
@@ -4441,7 +5028,12 @@ local function tick(dt,dtSim)
     M.stop();return
   end
   S.contact111=nil;S.marked111=nil
-  if link1000.auto(dt) then return end
+  if S.trunk170 then
+   local title,help=shadetree_roadside170.hint(S)
+   if title then M.hint(title,help,nil,"Hands");return end
+   if townTitle and shadetree_world700.parcel184 and shadetree_world700.parcel184(S.data) then M.hint(townTitle,townText,nil,"Hands");return end
+  end
+  if not S.road170 and link1000.auto(dt) then return end
   if shadetree_crew100 and shadetree_crew100.on() then
    local title,text=shadetree_crew100.hint(core_camera.getPosition(),core_camera.getForward())
    if title then M.hint(title,text);return end
@@ -4451,7 +5043,7 @@ local function tick(dt,dtSim)
    local i,text=shadetree_stand1000.target090(S,core_camera.getPosition(),core_camera.getForward())
    if i then M.hint("ENGINE STAND",text);return end
   end
-  if shadetree_stand and shadetree_stand.roll070 and shadetree_stand.roll070.handle(S,core_camera.getPosition(),core_camera.getForward()) then
+  if shadetree_stand and shadetree_stand.roll070 and shadetree_stand.roll070.handle(S,core_camera.getPosition(),core_camera.getForward(),M.aimed183) then
    M.hint("ENGINE STAND","K   Roll stand");return
   end
   if S.crank060 and shadetree_phase260 then
@@ -4531,6 +5123,10 @@ local function tick(dt,dtSim)
   end
   if S.coach then shadetree_coach600.draw(S,dt);return end
   if shadetree_handling700 and shadetree_handling700.draw(S) then return end
+  if S.under and S.rear1000 and not shadetree_direct1000.tied192(S) and shadetree_stand and shadetree_stand.handle130 then
+   local id,name=shadetree_stand.handle130(S,core_camera.getPosition(),core_camera.getForward())
+   if id then M.hint(id==24 and "Engine stand" or "Chain hoist","K   "..name);return end
+  end
   if S.under and not S.hand and not S.grip10 and not S.carry then shadetree_undercar.draw(S,dt);return end
   if S.measure then shadetree_measure.tick(S);return end
   if S.maintenance then
@@ -4638,7 +5234,7 @@ local function tick(dt,dtSim)
     local title=carb and A.describe(d,carb) or "Carburetor off"
     debugDrawer:drawTextAdvanced(eye+f*.62+z*.136,title,ColorF(1,1,1,1),true,false,ColorI(16,21,25,230))
   elseif a=="link" then
-    if not d.links.pump and k=="fuel" then txt=d.bay1000 and "Fit the fuel pump first" or "K   Refit line to supply"
+    if not d.links.pump and k=="fuel" then txt=d.bay1000 and "Fit the fuel pump first" or "K   Fit line to supply"
     elseif k=="pump" and not d.links.pump then txt="Line stored on wood tray"
     elseif k=="pump" and not d.links.fuel then txt="K   Store line on wood tray"
     else txt="K   "..(d.links[k] and "Release " or "Connect ")..names[k] end
@@ -4650,7 +5246,7 @@ local function tick(dt,dtSim)
   elseif (a=="take" or a=="lift") and A.defs[k] then txt=A.describe(d,k).."    K take   I jet"
   elseif a=="take" or a=="lift" then txt="K   Take "..label[k]
   elseif a=="bench" then txt="K   Bench "..k.."   /   "..label[h]
-  elseif a=="floor" then txt="K   Place "..label[h]
+  elseif a=="floor" then txt="K   Set down "..label[h]
   elseif a=="fit" then txt=h==k and "K   Fit "..label[h] or "Next   "..(label[k] or "complete")
   end
   if not h and (a=="rail" or a=="bolt") then
@@ -4663,9 +5259,7 @@ local function tick(dt,dtSim)
     debugDrawer:drawSphere(S.panel,.022,ColorF(.4,1,.68,.9))
   end
   if A.top(d)==0 and not A.manifold(d) and not h then
-    for id in pairs(A.seals) do
-      if d.loc[id]==0 then debugDrawer:drawSphere(S.pos[id]+z*.014,.012,ColorF(1,.74,.22,.95)) end
-    end
+    if a=="lift" and A.seals[k] then debugDrawer:drawSphere(p,.005,ColorF(1,.74,.22,.95)) end
   elseif A.top(d)==0 and A.manifold(d) and h=="ratchet" then
     for i,n in ipairs(d.rail) do
       local c=n==3 and ColorF(.22,.95,.45,.85) or n==0 and ColorF(.3,.69,1,.85) or ColorF(1,.55,.12,.9)
@@ -4756,7 +5350,8 @@ local mapOff119,cleanFoot119=false,false
 function M.cleanMap119(on) cleanFoot119=on==true end
 function M.map119()
  local r=shadetree_racing
- local off=S~=nil and S.computer~=nil or cleanFoot119 or r~=nil and r.card119~=nil and r.card119()
+ local dev=shadetree_dev151
+ local off=S~=nil and S.computer~=nil or cleanFoot119 or dev and dev.opened and dev.opened() or r~=nil and r.card119~=nil and r.card119()
  if off then
   local map=ui_apps_minimap_minimap
   if map and map.onUpdate and map.hide then map.hide() end
@@ -4768,15 +5363,14 @@ M.onUpdate=function(...) M.map119();return tick(...) end
 -- pose once per rendered frame so the held tool never trails the previous view.
 function M.onPreRender(dtReal)
   if shadetree_world700 then shadetree_world700.shopLights502(S) end
-  if studio500 then studio500.tick(S,dtReal) end
   if S and S.rear1000 and shadetree_wrench105 then
     if shadetree_fuel210 then shadetree_fuel210.render(S,spawnProp,move) end
     shadetree_wrench105.held106(S,panel or (shadetree_fuel210 and shadetree_fuel210.held()),spawnProp,dtReal)
   end
 end
 local function clearMarker() if shadetree_bay and shadetree_bay.marker then shadetree_bay.marker(nil) end end
-function M.onExtensionUnloaded() if studio500 then studio500.close() end; if shadetree_foley805 then shadetree_foley805.stop() end; clearMarker();removeTrial();release();finish();clearParked() end
-function M.onClientEndMission() if studio500 then studio500.close() end; if shadetree_foley805 then shadetree_foley805.stop() end; auto800=nil;M.dispatch700=nil;M.moving700=nil;pending=nil;refresh=nil;clearMarker();restoreShell();trial=nil;travel,target=2.96,2.96;activeId=nil;finish();clearMeter();clearParked();link1000.unghost();link1000.resume,link1000.want=nil,nil;home=nil;homePath=nil;loaded=false;record,reading,activeBuild,dirty,M.liveChassis=nil,nil,nil,false,nil end
+function M.onExtensionUnloaded() if shadetree_foley805 then shadetree_foley805.stop() end; clearMarker();removeTrial();release();finish();clearParked() end
+function M.onClientEndMission() (extensions and require("stgPaint180") or dofile("mod/lua/common/stgPaint180.lua")).forget(); if package.loaded.stgTrail170 then package.loaded.stgTrail170.clear() end; if shadetree_foley805 then shadetree_foley805.stop() end; auto800=nil;M.dispatch700=nil;M.moving700=nil;pending=nil;refresh=nil;clearMarker();restoreShell();trial=nil;travel,target=2.96,2.96;activeId=nil;link1000.pool130=nil;link1000.swap=nil;finish();clearMeter();clearParked();link1000.unghost();link1000.resume,link1000.want=nil,nil;home=nil;homePath=nil;loaded=false;record,reading,activeBuild,dirty,M.liveChassis=nil,nil,nil,false,nil end
 function M.onVehicleSpawned(id) if shadetree_coach600 then shadetree_coach600.reset(id) end;if not S and (not activeId or id==activeId or id==be:getPlayerVehicleID(0)) then refresh=.55 end;if shell and shell.id==id then shell=nil end;if activeId==id then if shadetree_fuel210 then shadetree_fuel210.release() end;activeId=nil end;if S and S.id==id then finish() end end
 function M.onVehicleResetted(id)
  if activeId==id then flushMeter() end

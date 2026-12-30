@@ -35,7 +35,7 @@ local smellWords={sweet="sweet smell",burnt="smell of burnt oil",hot="hot smell 
 -- One line when a smell first turns up and one more when it gets strong. A
 -- strong one comes back every four minutes, a faint one never nags.
 function M.smells(id,d,s,now)
- if not (ui_message and core_camera and scenetree) or s.run<12 or s.run<(s.nose or 0) then return end
+ if not (core_camera and scenetree) or s.run<12 or s.run<(s.nose or 0) then return end
  local car
  for _,k in ipairs({"hot","sweet","burnt"}) do
   local n=now[k] or 0
@@ -45,7 +45,7 @@ function M.smells(id,d,s,now)
   if level>was.level or level==2 and s.run-was.at>240 then
    car=car or scenetree.findObjectById(id)
    if not car or not nose(id,car) then return end
-   ui_message((level==2 and "Strong " or "Faint ")..smellWords[k],4,"shadetreeSmell")
+   require("stgSay193").say((level==2 and "Strong " or "Faint ")..smellWords[k],4,"shadetreeSmell")
    s.smelt[k]={level=level,at=s.run};s.nose=s.run+8
    M.road(d,k)
    return
@@ -111,10 +111,10 @@ function M.step(id,d,rpm,psi,oilF,coolF,dt,throttle)
   local wet=max(weep.water or 0,(d.bottom and d.bottom.coolant or 0)>0 and (y.white or 0) or 0)
   M.smells(id,d,s,{sweet=coolC>75 and wet or 0,burnt=oilC>75 and weep.oilAt~="pan" and weep.oil or 0,hot=clip(((coolF or 190)-222)/16)})
   -- Smell reaches the driver as well as someone leaning over the engine.
-  if s.cues.raw>.2 and s.run>=(s.smell or 4) and ui_message and core_camera and scenetree then
+  if s.cues.raw>.2 and s.run>=(s.smell or 4) and core_camera and scenetree then
    local car=scenetree.findObjectById(id)
    if car and nose(id,car) then
-    ui_message("Strong smell of raw gas",4,"shadetreeSmell")
+    require("stgSay193").say("Strong smell of raw gas",4,"shadetreeSmell")
     s.smell=s.run+240
    end
   end
@@ -257,6 +257,16 @@ function M.refused096(d,why)
  if why:find("seized") then return "The starter clunks. The engine will not turn." end
  return "Not together enough to crank. Look for what is loose or missing."
 end
+-- With the key in the seat there is no test panel. A smell comes up once a try.
+local smelled
+function M.smell194(c)
+ local f=c and c.fire
+ if not f or not f.cranking then smelled=nil;return end
+ local blower=shadetree_performance and shadetree_performance.blower186
+ if smelled or not f.noFuel or f.dry or not blower or not blower.spill(c.d) then return end
+ smelled=true
+ return "Smells like fuel"
+end
 function M.note(c)
  if not c then return nil end
  local f=c.fire
@@ -264,6 +274,8 @@ function M.note(c)
   if f.weak>.96 then return M.key096(c.d) end
   if f.weak>.25 then return "The engine turns over slowly." end
   if f.dry then return "Turns over, no fire. No smell of gas." end
+  local blower=shadetree_performance and shadetree_performance.blower186
+  if f.noFuel and blower and blower.spill(c.d) then return "Turns over, no fire. Smells like fuel." end
   if f.noFuel then return "Turns over, no fire. No smell of gas." end
   if not f.efi and f.priming then return "Turns over, no fire yet. Keep trying in short bursts." end
   if f.uneven>.22 then return "Uneven crank. The starter speeds up and slows down." end

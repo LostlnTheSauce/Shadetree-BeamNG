@@ -24,6 +24,7 @@ local function hud(v)
 end
 local task,delay,elapsed,bookmark,prevPause,capture,timer,thumb
 local function setup()S=shadetree_saves800;W=shadetree_workshop end
+require("stgSay193").ready=true
 local function tell(t)guihooks.trigger("ShadetreeNote800",t)end
 local function step(view,caption,n)
  log("I","Shadetree800",view.." / "..tostring(caption))
@@ -40,8 +41,14 @@ local function pauseSim(on)
   simTimeAuthority.pause(true)
  elseif prevPause~=nil then simTimeAuthority.pause(prevPause);prevPause=nil end
 end
+-- A customer's whole car stands in for ours while it is the one bound.
+local function bound()
+ local visit=shadetree_visit184
+ return carId and visit and visit.id and visit.current(carId) or carId
+end
 function M.project901()
- return carId and scenetree.findObjectById(carId)
+ local id=bound()
+ return id and scenetree.findObjectById(id)
 end
 local function pos()
  local v=carId and scenetree.findObjectById(carId)
@@ -50,6 +57,8 @@ local function pos()
  local p={x=a.x,y=a.y,z=a.z,dx=f.x,dy=f.y,walking=gameplay_walk.isWalking()}
  shadetree_tow700.snapshot800(p)
  local me=be:getPlayerVehicle(0)
+ -- Our own car keeps its own place. Sitting in a customer's car counts as being on foot.
+ if me and shadetree_visit184 and shadetree_visit184.is(me:getID()) then p.walking=true end
  if p.walking and me then a=me:getPosition();p.px,p.py,p.pz=a.x,a.y,a.z end
  return p
 end
@@ -77,7 +86,7 @@ local function saveProject(auto,finish)
   elseif ok~=nil then tell(ok and (a and "Autosaved" or "Garage saved") or msg) end
  end
  if not shadetree_crash410 or (s and not s.scan420) then commit(auto,finish);return end
- if not v or not d or (not s and id~=carId) or W.rebind then
+ if not v or not d or (not s and id~=bound()) or W.rebind then
   if auto then retry=3 else tell("Wait for the project to finish loading before saving.") end
   return
  end
@@ -97,7 +106,7 @@ local function pollSave(dt)
  if not p.ready and p.ttl>0 then return end
  saving=nil
  local s,d,id=W.state800()
- if s~=p.s or d~=p.d or not p.ready or (not s and (not p.blocks or id~=carId or W.rebind)) then
+ if s~=p.s or d~=p.d or not p.ready or (not s and (not p.blocks or id~=bound() or W.rebind)) then
   if p.token then shadetree_crash410.cancel420(p.token) end
   if p.auto then retry=3 else tell("Damage capture interrupted. Please save again.") end
   return
@@ -284,7 +293,10 @@ local function begin()
   end
   local ctl=shadetree_controls800
   local keys=ctl and ctl.labels and ctl.labels()
-  if ctl and ctl.help130 then card.tip=ctl.help130(card.tip,keys) end
+  if ctl and ctl.help130 then
+   card.objective=ctl.help130(card.objective,keys)
+   card.tip=ctl.help130(card.tip,keys)
+  end
   emit({view="intro",save=save,card=card,keys=keys})
  else emit(nil);tell("Welcome back, "..save.player) end
 end
@@ -318,6 +330,7 @@ function M.pause()
  emit({view="pause",save=save,guide=guide130(d),saves=S.list(),stories=shadetree_scenarios.payload().rows})
  return true
 end
+local bin100=extensions and require("stgBin100") or dofile("mod/lua/common/stgBin100.lua")
 function M.phone(section)
  if phase~="play" or ui then return end
  local _,d=W.state800()
@@ -333,12 +346,13 @@ function M.phone(section)
   local yard=d and d.business and d.business.tow700
   data.road.deck=yard and yard.owned.tiltdeck or false
  end
+ local loft=shadetree_loft130 and c and shadetree_loft130.inside(c)
+ if d and loft then data.scrap=bin100.quote(d) end
  if shadetree_crash410 then data.damage=shadetree_crash410.status(W.input800(),d) end
  emit({view="phone",section=section,phone=data,guide=guide130(d),save=save})
  return true
 end
 -- The clipboard: what is off, what you measured, what you wrote.
-local bin100=extensions and require("stgBin100") or dofile("mod/lua/common/stgBin100.lua")
 function M.board()
  if phase~="play" or ui then return end
  local ws,d=W.state800()
@@ -466,6 +480,18 @@ function M.action(a,t)
     tell(msg or "Seller unavailable")
    end
    emit(nil)
+  elseif a=="scrap184" and ui and ui.phone and ui.phone.scrap then
+   local _,msg=W.haul184()
+   emit(nil);pauseSim(false);tell(msg)
+  elseif a=="letter184" and ui and ui.phone then
+   local ws,d=W.state800()
+   d=ws and ws.data or d
+   local ok,msg=false,"Letter not found"
+   if d and shadetree_career500 then ok,msg=shadetree_career500.buy(d,t.i,6) end
+   if ok and not W.save800() then ok,msg=false,"Could not save the letter" end
+   emit(nil);pauseSim(false)
+   M.phone("messages")
+   if msg then tell(msg) end
   elseif a=="photo" then
    emit(nil)
    capture=.35;M.camera=true
@@ -498,10 +524,16 @@ function M.action(a,t)
    elseif a=="wreck410" and ticket.gps then
     local car=M.project901()
     if car then core_groundMarkers.setPath(car:getPosition());tell("Route to the project set") end
-   elseif a=="frame410" and damage and damage.price then
+   elseif a=="frame410" and damage and (damage.survey or damage.rows) then
     local ws,d=W.state800()
-    local _,msg=shadetree_crash410.hire(ws,d,damage.price,W.save800)
-    tell(msg)
+    local quote,picks,want=0,{},{}
+    for _,id in ipairs(type(t.list)=="table" and t.list or {}) do want[id]=true end
+    for _,row in ipairs(damage.rows or {}) do
+     if want[row.id] and row.price then picks[#picks+1]=row.id;quote=quote+row.price end
+    end
+    local ok,msg,measured=shadetree_crash410.hire(ws,d,quote,W.save800,picks)
+    -- The measurement ends on the price list, not on a closed phone.
+    if ok and measured then M.phone("tow") else tell(msg) end
    end
   elseif a=="save" then
    emit(nil);pauseSim(false);capture=.25
@@ -573,9 +605,9 @@ function M.onUpdate(dt,sim)
    end
   end
   if not ui then
-   if sim and sim>0 and shadetree_coach600 and shadetree_coach600.road350 and carId and be:getPlayerVehicleID(0)==carId then
+   if sim and sim>0 and shadetree_coach600 and shadetree_coach600.road350 and carId and be:getPlayerVehicleID(0)==bound() then
     local _,d,id=W.state800()
-    local v=id==carId and M.project901()
+    local v=id==bound() and M.project901()
     local speed=v and v:getVelocity():length() or 0
     if speed>3 then
      local msg,turned=shadetree_coach600.road350(d,math.min(sim,.25)*speed)

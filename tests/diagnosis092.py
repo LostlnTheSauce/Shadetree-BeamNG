@@ -295,7 +295,8 @@ for _,explicit in ipairs({false,true}) do
  for i=1,3 do
   assert(P.turn(d,"fixauxfan1",-1))
   assert(A.testFault(d))
-  if i==1 then spin(d);assert(lo==1420) else assert(A.fault(d)==-1) end
+  -- Since 1.9.0 a loose bolt rattles, it does not stop the engine.
+  assert(A.fault(d)==0 and P.slack(d).auxfan==i/12);if i==1 then spin(d);assert(lo==1420) end
  end
  for i=1,3 do assert(P.turn(d,"fixauxfan1",1)) end
  assert(not A.testFault(d))

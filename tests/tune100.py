@@ -45,7 +45,8 @@ near(s.ci,352.86368685);near(s.effective,3.0058001154);near(s.ivc,52)
 near(s.pistonSpeed,2925);near(s.cfm,418.61722109);near(s.dcr,1+(s.cr-1)*3.0058001154/3.51)
 print("353",s.cr,s.dcr,s.lambda,stock.peakHP)
 assert(#T.rows(d)==13)
-for i=1,13 do
+assert(not T.change(d,1,1) and not T.change(d,1,0))
+for i=2,13 do
  assert(T.change(d,i,1));assert(T.valid(d.tune));run()
  assert(T.change(d,i,-1));assert(T.change(d,i,0));assert(T.valid(d.tune))
 end
@@ -53,18 +54,22 @@ assert(not T.change(d,0,1) and not T.change(d,1,99))
 d.tune.mix=1.51;assert(not T.valid(d.tune))
 d.tune.mix=0/0;assert(not T.valid(d.tune))
 assert(T.change(d,6,0))
-assert(T.change(d,1,-1))
-local lean=run().calibration
-assert(lean.lambda>1.2 and lean.idleLambda>1.2)
-d.tune.primary=88;d.tune.mix=3
-local alcohol=run().calibration
-assert(alcohol.lambda<.9 and alcohol.idleLambda<1 and alcohol.afr<9)
+-- An E85 carb from before 1.9.4 comes back on gas with a mixture that runs.
+d.tune.fuel=4;d.tune.primary=88;d.tune.secondary=96;d.tune.mix=3
+assert(T.valid(d.tune) and T.report(d).lambda<.7)
+T.gas194(d.tune)
+assert(T.valid(d.tune) and d.tune.fuel==1 and d.tune.primary==68 and d.tune.secondary==74 and d.tune.mix==1.5)
+near(T.report(d).lambda,s.lambda)
+d.tune.primary=60;T.gas194(d.tune);assert(d.tune.primary==60,"converted twice")
+d.tune.primary=68
 assert(T.baseline(d))
 assert(d.tune.fuel==1 and d.tune.limit==5500)
 d.tune.secondary=90;near(T.report(d).lambda,s.lambda)
 d.tune.limit=3500;assert(run().points[11].nm==0)
 d.spark.timing=16;local knock=run().calibration.knock
-assert(knock>0);d.tune.fuel=2;assert(run().calibration.knock<knock)
+assert(knock==0,"the stock engine is happy with six degrees more")
+d.spark.timing=30;knock=run().calibration.knock
+assert(knock>0);d.spark.timing=22;assert(run().calibration.knock<knock)
 d.top.offset=1;assert(T.report(d).dcr>s.dcr)
 d.top.offset=-1;assert(T.report(d).dcr<s.dcr)
 d.top.offset=0

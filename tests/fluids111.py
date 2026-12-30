@@ -8,7 +8,7 @@ l.execute("""
 vec3=function() return {} end;shadetree_assembly={holds118=function() return 100,0,0 end}
 local fluids=dofile('mod/lua/ge/extensions/shadetree/maintenance.lua')
 local M,activeId,S,record,reading,dirty,showVitals={},7
-"""+src[src.index("function M.vitals("):src.index("local shell\n")]+"""
+"""+src[src.index("local meter140="):src.index("local function clearMeter")]+src[src.index("function M.vitals("):src.index("local shell\n")]+"""
 for _,key in ipairs({"oil","coolant"}) do
  local b={oil=0,coolant=0,wear=0}
  local m={held=key,pouring=0}

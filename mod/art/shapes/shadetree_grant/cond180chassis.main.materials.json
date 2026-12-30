@@ -1,0 +1,698 @@
+{
+ "stg_c180rustA": {
+  "name": "stg_c180rustA",
+  "mapTo": "stg_c180rustA",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180rustA.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180A.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180A.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180ironA": {
+  "name": "stg_c180ironA",
+  "mapTo": "stg_c180ironA",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.25,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180ironA.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180A.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180A.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180blackA": {
+  "name": "stg_c180blackA",
+  "mapTo": "stg_c180blackA",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.32,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180blackA.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180A.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180A.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180blueA": {
+  "name": "stg_c180blueA",
+  "mapTo": "stg_c180blueA",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.32,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180blueA.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180A.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180A.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180denimA": {
+  "name": "stg_c180denimA",
+  "mapTo": "stg_c180denimA",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.06,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180denimA.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180A.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180A.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180emberA": {
+  "name": "stg_c180emberA",
+  "mapTo": "stg_c180emberA",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.3,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180emberA.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180A.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180A.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180rustB": {
+  "name": "stg_c180rustB",
+  "mapTo": "stg_c180rustB",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180rustB.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180B.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180B.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180ironB": {
+  "name": "stg_c180ironB",
+  "mapTo": "stg_c180ironB",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.25,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180ironB.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180B.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180B.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180blackB": {
+  "name": "stg_c180blackB",
+  "mapTo": "stg_c180blackB",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.32,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180blackB.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180B.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180B.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180blueB": {
+  "name": "stg_c180blueB",
+  "mapTo": "stg_c180blueB",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.32,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180blueB.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180B.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180B.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180denimB": {
+  "name": "stg_c180denimB",
+  "mapTo": "stg_c180denimB",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.06,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180denimB.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180B.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180B.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180emberB": {
+  "name": "stg_c180emberB",
+  "mapTo": "stg_c180emberB",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.3,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180emberB.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180B.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180B.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180rustO": {
+  "name": "stg_c180rustO",
+  "mapTo": "stg_c180rustO",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.38,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180rustO.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180O.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180O.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180ironO": {
+  "name": "stg_c180ironO",
+  "mapTo": "stg_c180ironO",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.25,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180ironO.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180O.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180O.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180blackO": {
+  "name": "stg_c180blackO",
+  "mapTo": "stg_c180blackO",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.32,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180blackO.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180O.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180O.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180blueO": {
+  "name": "stg_c180blueO",
+  "mapTo": "stg_c180blueO",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.32,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180blueO.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180O.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180O.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180denimO": {
+  "name": "stg_c180denimO",
+  "mapTo": "stg_c180denimO",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.06,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180denimO.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180O.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180O.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180emberO": {
+  "name": "stg_c180emberO",
+  "mapTo": "stg_c180emberO",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.3,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180emberO.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180O.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180O.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180plate": {
+  "name": "stg_c180plate",
+  "mapTo": "stg_c180plate",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.55,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180plate.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180plate.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180plate.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180gear": {
+  "name": "stg_c180gear",
+  "mapTo": "stg_c180gear",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.75,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180gear.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180gear.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180gear.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180burnt": {
+  "name": "stg_c180burnt",
+  "mapTo": "stg_c180burnt",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.3,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180burnt.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180burnt.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180burnt.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180score": {
+  "name": "stg_c180score",
+  "mapTo": "stg_c180score",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180score.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180score.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180score.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180greased": {
+  "name": "stg_c180greased",
+  "mapTo": "stg_c180greased",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.2,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180greased.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180greased.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180greased.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180crack": {
+  "name": "stg_c180crack",
+  "mapTo": "stg_c180crack",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180crack.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180crack.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180crack.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180cord": {
+  "name": "stg_c180cord",
+  "mapTo": "stg_c180cord",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180cord.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180cord.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180cord.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180straw": {
+  "name": "stg_c180straw",
+  "mapTo": "stg_c180straw",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.0,
+     0.945,
+     0.85,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180score.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180score.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180score.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180heat": {
+  "name": "stg_c180heat",
+  "mapTo": "stg_c180heat",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.76,
+     0.82,
+     0.92,
+     1
+    ],
+    "metallicFactor": 0.72,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180score.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180score.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180score.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180chrome": {
+  "name": "stg_c180chrome",
+  "mapTo": "stg_c180chrome",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     1.45,
+     1.5,
+     1.55,
+     1
+    ],
+    "metallicFactor": 0.75,
+    "roughnessFactor": 0.62,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180alloy.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180alloy.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180alloy.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_c180ply": {
+  "name": "stg_c180ply",
+  "mapTo": "stg_c180ply",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.5,
+     0.52,
+     0.56,
+     1
+    ],
+    "metallicFactor": 0.0,
+    "roughnessFactor": 1.0,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_c180cord.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_c180cord.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_c180cord.normal.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

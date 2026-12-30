@@ -69,6 +69,36 @@ local function use(id)
  point(id)
  return B.act(S,"use",0,aim)
 end
+local function turn(id,delta)
+ point(id)
+ return B.act(S,"scroll",delta,aim)
+end
+local function clamp(id,delta)
+ assert(T.select(d,"combo","1/2"))
+ for i=1,3 do
+  assert(turn(id,delta)) -- first stroke of the spanner
+  local ok,msg=turn(id,delta)
+  assert(ok,tostring(msg))
+  assert(C.level142(d.systems,id)==(delta<0 and 3-i or i))
+  if i<3 then
+   assert(not d.systems.links[id] and not use("battery"))
+   assert(not Y.renew120(d,id,0))
+   round()
+  end
+ end
+ return true
+end
+-- 1.8.6: the crossbar over the case, two 1/2 in nuts.
+local function nuts(delta)
+ assert(T.select(d,"combo","1/2"))
+ for i=1,2 do
+  local id="fixbayhold"..i
+  assert(delta>0 or not use("battery"))
+  for n=1,3 do turn(id,delta);assert(turn(id,delta)) end
+  assert(P.level(d,id)==(delta<0 and 0 or 3))
+ end
+ round()
+end
 local function lookAt(x,y,z)
  position()
  eye=vec3(C.station.x,C.station.y-1.0,C.station.z+1.37)
@@ -83,13 +113,19 @@ assert(not C.guide(d))
 starter(false)
 mask(true,0,0);mask(false,1,1)
 shadetree_workshop.lastVitals=function() return {rpm=820,id=d.serial} end
-assert(not use("ground"))
+assert(T.select(d,"combo","1/2"))
+assert(not turn("ground",-1))
 shadetree_workshop.lastVitals=function() return nil end
-assert(not use("positive"))
+assert(not use("ground"))
+assert(T.select(d,"combo","9/16"))
+assert(not turn("ground",-1))
 assert(not use("battery"))
-assert(use("ground"));assert(A.fault(d)==-1)
+assert(clamp("ground",-1));assert(A.fault(d)==-1)
+Y.cable120.set(d.systems,"ground",30)
+assert(turn("clipGround130",1) and Y.cable120.amount(d.systems,"ground")<30)
+Y.cable120.set(d.systems,"ground",0)
 assert(not use("battery"))
-assert(use("positive"));assert(not use("ground"))
+assert(clamp("positive",-1));nuts(-1)
 assert(not S.serviceTargets.fixbattery1)
 assert(use("battery"))
 assert(S.grip10=="unit_m4battery1" and d.systems.fitted.battery==0)
@@ -140,23 +176,27 @@ assert(S.grip10=="unit_m4battery1")
 assert(use("battery"))
 assert(not S.grip10 and d.systems.charge==100)
 
-assert(not use("ground"))
-assert(use("clipPositive130"));assert(A.fault(d)==-1)
+assert(P.level(d,"fixbayhold1")==0 and P.level(d,"fixbayhold2")==0 and not P.fault(d))
+nuts(1)
+assert(not use("clipPositive130"))
+assert(clamp("positive",1));assert(A.fault(d)==-1)
 starter(false)
 mask(false,1,0)
-assert(use("ground"));assert(A.fault(d)==0)
+assert(clamp("ground",1));assert(A.fault(d)==0)
 assert(not C.guide(d))
 starter(true)
 mask(false,1,1)
 round()
 assert(Y.packet(d):match('^"%d+,10000,1,'))
-assert(use("ground"));assert(use("positive"))
+assert(not shadetree_parts120.bay186.flash)
+local full=d.systems.charge
+assert(clamp("positive",-1));assert(shadetree_parts120.bay186.flash and d.systems.charge<full);assert(clamp("ground",-1));nuts(-1)
 S.inspect105=true
 
 assert(use("battery"))
 position()
 assert(seen["battery130_m4battery1"].z< -20)
 assert(seen["battery130_free130positive"].z>.5 and seen["battery130_free130ground"].z>.5)
-print("PASS battery inspection-off centers and offsets, missed clamp, wrong tool, quick clips, early lift (37%), save/load, skip 125 min, refit and starter, repeat with inspection")
+print("PASS battery centers and offsets, wrong tool, three stops with partial saves, charger skip, refit and starter")
 """)
 

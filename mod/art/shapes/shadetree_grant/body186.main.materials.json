@@ -1,0 +1,144 @@
+{
+ "stg_plate186": {
+  "name": "stg_plate186",
+  "mapTo": "stg_plate186",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorMap": "/art/shapes/shadetree_grant/plate186us.color.png",
+    "roughnessFactor": 0.42,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_plateEU186": {
+  "name": "stg_plateEU186",
+  "mapTo": "stg_plateEU186",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorMap": "/art/shapes/shadetree_grant/plate186eu.color.png",
+    "roughnessFactor": 0.42,
+    "metallicFactor": 0.1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_board186": {
+  "name": "stg_board186",
+  "mapTo": "stg_board186",
+  "class": "Material",
+  "version": 1.5,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.3,
+     0.19,
+     0.105,
+     1
+    ],
+    "roughnessFactor": 0.93,
+    "metallicFactor": 0
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_mirror186": {
+  "name": "stg_mirror186",
+  "mapTo": "stg_mirror186",
+  "class": "Material",
+  "version": 1.5,
+  "dynamicCubemap": true,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.72,
+     0.75,
+     0.78,
+     1
+    ],
+    "roughnessFactor": 0.06,
+    "metallicFactor": 1
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_dash186": {
+  "name": "stg_dash186",
+  "mapTo": "stg_dash186",
+  "class": "Material",
+  "version": 1.5,
+  "doubleSided": true,
+  "dynamicCubemap": true,
+  "Stages": [
+   {
+    "baseColorMap": "/vehicles/barstow/barstow_interior_b.color.png",
+    "ambientOcclusionMap": "/vehicles/barstow/barstow_interior_ao.data.png",
+    "metallicFactor": 1,
+    "metallicMap": "/vehicles/barstow/barstow_interior_m.data.png",
+    "normalMap": "/vehicles/barstow/barstow_interior_nm.normal.png",
+    "roughnessMap": "/vehicles/barstow/barstow_interior_r.data.png"
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_badge186": {
+  "name": "stg_badge186",
+  "mapTo": "stg_badge186",
+  "class": "Material",
+  "version": 1.5,
+  "doubleSided": true,
+  "alphaTest": true,
+  "alphaRef": 88,
+  "dynamicCubemap": true,
+  "Stages": [
+   {
+    "baseColorMap": "/vehicles/barstow/barstow_lettering_b.color.png",
+    "metallicFactor": 1,
+    "metallicMap": "/vehicles/barstow/barstow_lettering_m.data.png",
+    "normalMap": "/vehicles/barstow/barstow_lettering_n.normal.png",
+    "opacityMap": "/vehicles/barstow/barstow_lettering_o.data.png",
+    "roughnessFactor": 0.062
+   },
+   {},
+   {},
+   {}
+  ]
+ },
+ "stg_tube186": {
+  "name": "stg_tube186",
+  "mapTo": "stg_tube186",
+  "class": "Material",
+  "version": 1.5,
+  "doubleSided": true,
+  "dynamicCubemap": true,
+  "Stages": [
+   {
+    "baseColorFactor": [
+     0.86,
+     0.87,
+     0.88,
+     1
+    ],
+    "roughnessFactor": 0.3,
+    "metallicFactor": 1
+   },
+   {},
+   {},
+   {}
+  ]
+ }
+}

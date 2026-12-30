@@ -10,7 +10,7 @@ lua.execute("""
 local A,P,R,X=shadetree_assembly,shadetree_performance,require("stgRoots600"),require("power120")
 local hood=3
 shadetree_coach600={hood=function(d)return hood end}
--- 0.11 solver, verbatim, for sizes 1 and 2.
+-- 0.11 solver, verbatim, for sizes 1 and 2. Since 1.9.5 it holds for a mild 353 only (power195.py).
 local min,max=math.min,math.max
 local function sat(x) return min(1,max(0,x)) end
 local function old(a,rpm,throttle,feed,lambda,wear,soak)
@@ -40,12 +40,12 @@ local function old(a,rpm,throttle,feed,lambda,wear,soak)
  if wear>=100 then ratio=1-.45*load end
  return {ratio=max(.52,min(1.91,ratio)),psi=boost,iat=iat,beltRate=.00028+strain*(.035+.36*math.abs(3-a[22])^2+slip*2)+max(0,drive-5650)*.0015}
 end
-for size=1,2 do for _,ratio in ipairs({.727,1.053,1.4}) do for _,rpm in ipairs({900,3000,4500,6400}) do for _,wear in ipairs({0,70,100}) do
- local a={[14]=size,[15]=ratio,[16]=353,[17]=.85,[18]=1300,[19]=93,[20]=7.6,[21]=34,[22]=3,[23]=wear,[24]=2,[25]=0}
+for size=1,2 do for _,ratio in ipairs({.727,1.053,1.4}) do for _,rpm in ipairs({900,3000,4500,6000}) do for _,wear in ipairs({0,70,100}) do
+ local a={[14]=size,[15]=ratio,[16]=353,[17]=.82,[18]=1300,[19]=93,[20]=7.6,[21]=34,[22]=3,[23]=wear,[24]=2,[25]=0}
  local x,y=R.solve(a,rpm,1,5.5,.875,wear,5),old(a,rpm,1,5.5,.875,wear,5)
  for _,k in ipairs({"ratio","psi","iat","beltRate"}) do assert(x[k]==y[k],k.." changed for size "..size) end
 end end end end
-print("PASS 6-71 and 8-71 solver unchanged")
+print("PASS 6-71 and 8-71 solver unchanged on a mild 353")
 
 -- 177 build on the stand.
 local d=A.new()
@@ -54,7 +54,7 @@ d.links.vacuum,d.links.throttle,d.links.fuel=false,false,false
 d.wing=0;d.bolts={0,0,0,0}
 d.tune=shadetree_tune.new();d.tune.fuel=3
 shadetree_health.new(d)
-assert(#P.rows(d)==34 and #X.rows(d)==9)
+assert(#P.rows(d)==34 and #X.rows(d)==10)
 assert(not X.buy(d,3) and not X.buy(d,4))
 assert(X.buy(d,1) and A.valid(d) and P.valid(d))
 local b=d.performance.roots
@@ -68,7 +68,7 @@ use("base")
 d.service.stage="stand";d.service.mounts={0,0}
 for k in pairs(d.service.links) do d.service.links[k]=false end
 use("size");assert(b.size==3)
-for _,k in ipairs({"crank","upper","idler","belt","adapter"}) do use(k) end
+for _,k in ipairs({"crank","idler","upper","belt","adapter"}) do use(k) end
 assert(b.upper==3)
 assert(not P.use(d,"r6second",0) and not P.use(d,"r6rail",0))
 assert(not P.use(d,"r6scoop",0))
@@ -104,7 +104,7 @@ local hot=P.rootEstimate(d,5800)
 assert(hot.overspeed>0 and hot.beltRate>top.beltRate,"overdriven 177 wears belts")
 local w=X.warnings(d)
 local found=false
-for _,x in ipairs(w) do if x[2]:match("rotor rating") then found=true end end
+for _,x in ipairs(w) do if x[3]=="rotor" and x[4]<6000 then found=true end end
 assert(found)
 -- Saves: invalid snout ownership and legacy tables.
 b.owned.small=nil;assert(not P.valid(d));b.owned.small=true

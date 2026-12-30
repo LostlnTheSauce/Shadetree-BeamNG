@@ -150,7 +150,7 @@ local old
 for _,obj in pairs(d.bay1000.items) do
  if obj.repair510 and obj.repair510.tag==tag then old=obj.repair510.w end
 end
-assert(old==nil,"customer pushrod stayed in the shop")
+assert(old==retained.repair510.w,"worn pushrod missing or repaired on hand-back")
 print("PASS rocker loss, physical takeoff and roll, refit, paid delivery, compression",oldpsi.psi,newpsi.psi)
 d,x,jr=make("lidseal",0)
 bank=jr.fix[1]-112
@@ -158,6 +158,58 @@ S.data,S.primary1000,S.grip10=x,d,nil
 B.prepare(x)
 loose={}
 cover(true)
+local function lookCover()
+ local lid=x.bay1000.items[loose["cover"..bank]]
+ eye=S.rot*vec3(lid.x,lid.y,lid.z+1.2)
+ f=vec3(0,0,-1)
+end
+local function checkSeal(model)
+ local found=false
+ local function add(id,k)
+  if k==model then found=true end
+  spawn(id)
+ end
+ local function pos(id,p,q)
+  move(id,p,q)
+  if id:find("^cool550_cool550Cover") then
+   assert((q*vec3(0,0,1)).z<-.97,"lip against the floor")
+  end
+ end
+ B.position(S,add,pos)
+ assert(found,"no visible gasket "..model)
+end
+lookCover()
+checkSeal("cool550CoverTorn")
+local _,cue=B.hint(S,function()end)
+assert(cue and cue:find("Peel"),tostring(cue))
+assert(not use(1) and not S.grip10)
+assert(use(-1))
+local peeled=assert(S.grip10)
+checkSeal("cool550CoverTorn")
+local old=x.bay1000.items[peeled].repair510
+assert(old.sku==20 and old.w==jr.base[jr.fix[1]] and R.owner090(x,{repair510=old})==x.serial)
+assert(not shadetree_systems.cool550.peel141(S,x.bay1000.items[loose["cover"..bank]],true))
+-- Anything in the hand can be set down and picked back up.
+eye=S.rot*vec3(.5,1.7,1.25)
+assert(use() and not S.grip10)
+checkpoint("Peeled lid, old gasket")
+cover(false)
+checkpoint("Bare lid on engine")
+assert(not shadetree_systems.cool550.seated141(x,"cover"..bank))
+assert(not deliver(d),"approved a bare cover")
+assert(x.bay1000.items[peeled].repair510.tag==old.tag)
+cover(true)
+checkpoint("Bare lid removed")
+local takeoff=x.bay1000.items[peeled]
+assert(takeoff and takeoff.repair510.tag==old.tag)
+eye=S.rot*vec3(takeoff.x,takeoff.y,takeoff.z+1)
+assert(use() and S.grip10==peeled)
+lookCover()
+assert(use() and not S.grip10 and J.read(x,jr.fix[1])==old.w)
+assert(use(-1))
+assert(x.bay1000.items[S.grip10].repair510.tag==old.tag)
+eye=S.rot*vec3(.5,1.7,1.25)
+assert(use() and not S.grip10)
 receive(20)
 local lid=x.bay1000.items[loose["cover"..bank]]
 eye=S.rot*vec3(lid.x,lid.y,lid.z+1.2)
@@ -167,6 +219,15 @@ assert(not S.grip10 and J.read(x,jr.fix[1])==0)
 cover(false)
 checkpoint("New lid seal")
 assert(deliver(d))
+assert(not deliver(d))
+local kept=0
+for _,obj in pairs(d.bay1000.items) do
+ if obj.repair510 and obj.repair510.tag==old.tag then
+  assert(obj.repair510.w==old.w and not R.owner090(d,obj))
+  kept=kept+1
+ end
+end
+assert(kept==1,"worn gasket lost or copied")
 print("PASS customer cover gasket on removed cover and single payout")
 for _,k in ipairs{"pushrod","lidseal","waterpump","frontseal","timingseal","panseal","conrod"} do
  local d=A.new()

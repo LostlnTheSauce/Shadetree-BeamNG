@@ -33,7 +33,7 @@ local function wait(t) for _=1,math.ceil(t/.25) do X.update057(S,.25) end end
 local function reset(spills,stains)
  shop.basin070={spills=spills,stains=stains}
  m.held,m.pouring,m.drip057,m.scrub095,m.turn350,m.loose095=nil,nil,nil,nil,nil,nil
- S.hand095,S.notice,S.noticeTime=nil,nil,nil
+ S.hand095,S.notice170=nil,nil
  draw()
 end
 -- Pour a known amount straight from a drain with the basin at its home spot.
@@ -78,25 +78,34 @@ miss("oil",5)
 b=shop.basin070
 assert(#b.spills==8 and b.spills[1].pad==0,"covered puddle kept")
 assert(#b.stains==1 and near(b.stains[1].x,2.8) and b.stains[1].s>=.4)
-assert(S.notice and S.noticeTime>0,"notice needs its timer")
+assert(S.notice170,"the dried spill is told")
 
--- 4. A double spill takes two pads. Prompt work leaves bare concrete.
+-- 4. Even a double spill takes one pad. Prompt work leaves bare concrete.
 reset({{x=-3,y=2.2,q095=2,wide095=1.4,sample=clone(clean)}})
 b=shop.basin070
 assert(not K.clean(S,"spill0701",m),"no pad, no cleanup")
 assert(K.clean(S,"pads080",m) and m.held=="pad080")
 look(-2,2.2)
 assert(not act("use") and m.held=="pad080" and not b.spills[1].pad,"aimed away")
-for i=1,2 do
- if i==2 then assert(K.clean(S,"pads080",m)) end
- look(-3,2.2)
- assert(act("use") and not m.held and b.spills[1].pad==0)
- wait(2)
- assert(b.spills[1].pad==1)
- local ok,msg=K.clean(S,"spill0701",m)
- assert(ok and (i==2 or msg:find("another") and near(b.spills[1].q095,1)),msg)
-end
+look(-3,2.2)
+assert(act("use") and not m.held and b.spills[1].pad==0)
+wait(2)
+assert(b.spills[1].pad==1 and K.clean(S,"spill0701",m))
 assert(#b.spills==0 and #(b.stains or {})==0)
+
+-- 4b. Stacked puddles from an old save become one. A puddle further off stays.
+reset({{x=-3,y=2.2,q095=.5,sample={k=.1}},{x=-3.15,y=2.3,q095=.6,sample={k=.1}},{x=-3.05,y=2.25,q095=.4,sample={k=.1}},{x=-1,y=2.2,q095=.5,sample={k=.1}}})
+b=shop.basin070
+wait(.25)
+assert(#b.spills==2,#b.spills)
+draw()
+-- Oil and coolant side by side stay apart, but one pad covers both.
+reset({{x=-3,y=2.2,q095=1,sample=clone(clean)},{x=-3.1,y=2.3,q095=1,sample={k=.1}}})
+b=shop.basin070
+wait(.25);assert(#b.spills==2)
+assert(K.clean(S,"pads080",m));look(-3,2.2);assert(act("use"))
+assert(#b.spills==1 and b.spills[1].pad==0 and near(b.spills[1].q095,2))
+wait(2);assert(K.clean(S,"spill0701",m) and #b.spills==0)
 
 -- 5. An early lift keeps the pad in hand and leaves a smaller puddle.
 reset({{x=-3,y=2.2,q095=1,wide095=1,sample=clone(clean),pad=.4}})
@@ -168,7 +177,7 @@ shop.spots350=nil
 assert(hand("coolantJug") and m.held=="coolant")
 draw();look(-3.12,2.22)
 assert(act("drop") and not m.held and not (shop.spots350 and shop.spots350.coolantJug))
-draw();assert(not S.notice,"a normal return is not a lost jug")
+draw();assert(not S.notice170,"a normal return is not a lost jug")
 
 -- 10. After a pour it stays with the player.
 d.bottom.oil=4
@@ -181,7 +190,7 @@ f=vec3(0,0,1)
 assert(not act("use") and m.held=="oil" and not (shop.spots350 and shop.spots350.oilJug),"refused spot changes nothing")
 look(-3.12,2.22)
 assert(act("drop") and not m.held and at("oilJug",-3.12,2.22),"set down where aimed")
-draw();assert(not S.notice)
+draw();assert(not S.notice170)
 -- Looking at the ceiling, it lands within a step instead.
 assert(hand("oilJug"));m.loose095=true
 eye,f=floor(-2.6,1.2)+vec3(0,0,1.1),vec3(0,0,1)
@@ -195,7 +204,7 @@ eye,f=floor(-3.1,2.6)+vec3(0,0,1.1),S.rot*vec3(0,1,0)
 draw()
 other()
 s=shop.spots350.oilJug
-assert(not m.held and (s[1]+3.1)^2+(s[2]-2.6)^2<.9^2 and S.notice and near(S.noticeTime,2.4))
+assert(not m.held and (s[1]+3.1)^2+(s[2]-2.6)^2<.9^2 and S.notice170)
 
 -- 12. Trading jugs trades their places too.
 shop.spots350={oilJug={-3.5,2.2,0,0}}
@@ -220,6 +229,8 @@ local function radiator(pose)
  d.bottom.coolant=80
  d.systems.links.upperHose,d.systems.links.lowerHose=true,true
  draw()
+ d.bay1000=d.bay1000 or {};d.bay1000.stops120=d.bay1000.stops120 or {}
+ d.bay1000.stops120.fixradiator1,d.bay1000.stops120.fixradiator2=0,0
  assert(not hand("radiator") and d.bottom.coolant==80,"hoses still on")
  d.systems.links.upperHose,d.systems.links.lowerHose=false,false
  draw()
@@ -237,7 +248,7 @@ end
 radiator()
 b=shop.basin070
 assert(#b.spills==1 and near(b.spills[1].q095,.8) and b.spills[1].sample.k)
-assert(d.bottom.coolant==0 and S.noticeTime==3 and m.drip057.miss and shown("fluid057DripCoolant"))
+assert(d.bottom.coolant==0 and S.notice170 and m.drip057.miss and shown("fluid057DripCoolant"))
 draw();assert(#b.spills==1 and near(b.spills[1].q095,.8),"spills once")
 refit()
 radiator({x=.306,y=1.97,a=0})

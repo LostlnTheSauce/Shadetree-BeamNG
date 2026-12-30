@@ -93,6 +93,10 @@ function O.plugPrompt(d,below)
  local n=O.plug(d)
  return "Scroll   Sump plug   /   "..n.."/3"..(d.bottom.oil>0 and below or "")
 end
+-- For the shared bolt panel: where the oil goes when the plug comes out.
+function O.below194(S)
+ return S.data.bottom.oil>0 and (basin.catches(S,"drain") and "Basin below" or "Will spill on floor") or nil
+end
 -- True once the plug is out. The caller owns the pour.
 function O.turnPlug(S,delta)
  local d=S.data

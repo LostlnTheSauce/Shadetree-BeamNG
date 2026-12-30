@@ -20,7 +20,7 @@ local function act(k,delta)
  reload()
  return msg
 end
-local rates={{0,45},{25,52},{75,60},{160,68},{300,78},{500,90}}
+local rates={{0,60},{25,70},{75,80},{160,90},{300,105},{500,120}}
 local function round5(x) return math.floor(x/5+.5)*5 end
 for run=1,16 do
  local i=19+(run-1)%8
@@ -31,7 +31,7 @@ for run=1,16 do
  local o=c.offers[1]
  o.tpl=i
  local initial=board()[2]
- assert((table.concat(initial.lines):find("Set aside")~=nil)==b.economy)
+ assert((table.concat(initial.lines):find("Estimated payout at hand-back",1,true)~=nil)==b.economy)
  for j=0,3 do
   o.tpl=(i<23 and 19 or 23)+j
   local other=board()[2]

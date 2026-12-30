@@ -1,5 +1,10 @@
 local M={}
+local store=extensions and require("stgStore140") or dofile("mod/lua/common/stgStore140.lua")
+M.store140=store
+local laptop=extensions and require("stgLaptop184") or dofile("mod/lua/common/stgLaptop184.lua")
+M.laptop184=laptop
 local spares=extensions and require("stgFreight090") or dofile("mod/lua/common/stgFreight090.lua")
+M.spares186=spares
 -- The boards refresh expiring offers and reconcile missing engines when
 -- opened. Preview them on private tickets so opening Home does neither.
 local function copy511(v)
@@ -13,7 +18,7 @@ local function preview511(d,stand)
  local x={serial=d.serial,meters806=d.meters806,service=d.service,rack={}}
  if not b then return x end
  x.business={seed=b.seed,rep500=b.rep500,economy=b.economy,careerSlot=b.careerSlot,
-  cash=b.cash,mode=b.mode,journal={},runs=b.runs,time600=copy511(b.time600),career500=copy511(b.career500),service600=copy511(b.service600)}
+  cash=b.cash,mode=b.mode,journal={},runs=b.runs,time600=copy511(b.time600),career500=copy511(b.career500),service600=copy511(b.service600),visit184=b.visit184}
  -- Only customer engines need an assembly check. Do not copy the rest
  -- of the vehicle, its saved damage, the parts inventory or other builds.
  local wanted={}
@@ -65,12 +70,17 @@ function M.work511(d,stand)
  return out
 end
 -- Newest valid quarter-mile trap speed and the axle it ran with.
-local function lastTrap(d)
+local function lastTrap(d,box)
  local r=d.business and d.business.racing500
  local runs=type(r)=="table" and type(r.runs)=="table" and r.runs or {}
  for _,x in ipairs(runs) do
   local mph=type(x)=="table" and x.kind=="drag" and x.valid and (tonumber(x.quarterSpeed) or tonumber(x.mph))
-  if mph and mph>0 then return mph,type(x.setup)=="table" and tonumber(x.setup.ratio) or nil end
+  if mph and mph>0 and mph<=600 then
+   local setup=type(x.setup)=="table" and x.setup or {}
+   local line=tonumber(x.lineMph)
+   local gear=setup.gearbox==box and tonumber(x.finishGear)
+   return mph,tonumber(setup.ratio),line and line>0 and line<=600 and line or nil,gear or nil
+  end
  end
 end
 -- One row per ring and pinion in the chassis catalog. Live fields come from
@@ -79,14 +89,15 @@ function M.plan(d)
  local u=shadetree_undercar
  local c=d.business and d.business.car500 or u.new()
  local tire=shadetree_running600 and shadetree_running600.diameter130 and shadetree_running600.diameter130(d,c.wheels[3]) or ({25.4,26.0,25,26,27,25})[c.wheels[3]]
- local live=shadetree_chassis and shadetree_chassis.driveline and shadetree_chassis.driveline()
+ local live=shadetree_chassis and shadetree_chassis.driveline and shadetree_chassis.driveline(d)
  local gears=live and live.gears and #live.gears>0 and live.gears or nil
  local top=gears and gears[#gears]
- local mph,ran=lastTrap(d)
+ local mph,ran,line,gear=lastTrap(d,c.gearbox)
+ local finish=gears and gear and gears[gear]
  local sets={}
  for _,p in ipairs(u.items) do if p.k=="ratio" then sets[#sets+1]=p end end
  table.sort(sets,function(a,b) return a.id<b.id end)
- local function rpm(speed,x) return tire and top and math.floor(speed*336.135*x*top/tire+.5) end
+ local function rpm(speed,x,g) return tire and g and math.floor(speed*336.135*x*g/tire+.5) end
  local out={}
  for i,p in ipairs(sets) do
   local x=p.id*.01
@@ -94,12 +105,13 @@ function M.plan(d)
   local row={name=string.format("%.2f : 1",x),spec=c.ratio==p.id and "Installed" or owned and "Ring & pinion   /   Owned" or "Ring & pinion   /   $"..p.price,
    ratio=x,diameter=tire,active=c.ratio*.01,sku=p.sku,price=p.price,owned=owned,installed=c.ratio==p.id,staged=c.staged.ratio==p.id,
    native=u.native and u.native[p.id]==true or false}
-  if gears then row.gears,row.top,row.cruiseRpm=gears,top,rpm(65,x) end
+  if gears then row.gears,row.top,row.cruiseRpm=gears,top,rpm(65,x,top) end
   if live and live.final then row.liveFinal=live.final end
   if live and live.limit then row.limit=live.limit end
   if mph then
    row.trapMph,row.trapRatio=mph,ran and ran*.01
-   row.trapRpm=rpm(mph,x)
+   row.lineMph,row.finishGear,row.finishRatio=line,finish and gear,finish
+   row.trapRpm=rpm(line or mph,x,finish or top)
    if row.trapRpm and row.limit then row.overLimit=row.trapRpm>row.limit end
   end
   out[i]=row
@@ -115,7 +127,7 @@ local function sources()
  local function rebuild(d,i)
   return shadetree_business.order510(d,i)
  end
- return {
+ local list={
   {"carb",m.rows,m.buy,4},{"intake",m.rows,m.buy,5},
   {"cams",m.rows,m.buy,1},{"heads",m.rows,m.buy,2},{"bottom",m.rows,m.buy,6},
   {{pump="fuel",exhaust="exhaust",starter="electric",alt="electric",pulley="cooling",fan="cooling"},shadetree_accessories.rows,shadetree_accessories.action},
@@ -130,7 +142,8 @@ local function sources()
    end,u.rows,u.buy},
   {"launch",r.trackRows,r.trackBuy,nil,4},
   {"chassis",r.rows,r.buy,1},
-  {function(v) if v.mesh=="r6tire" then return "tires" end end,r.rows,r.buy,2},
+  -- Loose tires are not sold. Wheels come as mounted sets from the wheel pages.
+  {"tires",function() return {} end},
   {function(v)
     return ({plug="electric",valve="heads",spring="cams",lifter="cams",chain="cams",headSeal="heads",
      pushLoose530="cams",timingSeal="cams",cool550CoverSeal="heads",seal="intake",waterPump="cooling",
@@ -157,39 +170,54 @@ local function sources()
     return out
    end,function(x,i) return shadetree_bay1000.buy(x,i) end}
  }
+ for i,v in ipairs(laptop.sources) do list[22+i]={"shop",v.rows,v.buy} end
+ return list
+end
+local function devPrice(row)
+ local dev=shadetree_dev151
+ local scale=dev and (dev.setting("cash") and 0 or dev.setting("price")) or 1
+ if scale~=1 and row.price and row.price>0 then
+  row.original151=row.price
+  row.price=math.floor(row.price*scale+.5)
+ end
 end
 function M.market(d)
  local stock={}
  for src,shop in ipairs(sources()) do
   local category=shop[1]
+  local plain=src>22
   for i,row in ipairs(shop[2](d,shop[4])) do
    if shop[5] and i>shop[5] then break end
    local group=category
-   if type(category)=="function" then group=category(row,i)
+   if plain then group=row.department
+   elseif type(category)=="function" then group=category(row,i)
    elseif type(category)=="table" then group=category[row.family] end
    if group then
     -- Prefer the installed model over the legacy shared menu icons.
-    if row.mesh=="dual" and i>1 then row.mesh="inlet900"..i end
-    if row.mesh=="quad" and row.spec:find("vacuum") then row.mesh="vac900" end
-    local models={rocker="rocker",spring="spring",gasket="headSeal",carb="quad"}
-    row.mesh=models[row.family] or row.mesh
-    if row.family=="collector" or row.family=="runner" or group=="launch" then row.mesh=nil end
+    if src==2 and row.mesh=="dual" and i>1 then row.mesh="inlet900"..i end
+    if not plain and row.mesh=="quad" and row.spec:find("vacuum") then row.mesh="vac900" end
+    local models=shadetree_performance.packageMesh140 or {}
+    if not plain then row.mesh=models[row.family] or row.mesh end
+    if row.element090 then row.mesh="m4fuelFilter1" end
     if row.name=="Baffled oil pan" then row.mesh="sump" end
-    if shadetree_parts120 and row.mesh and (group=="boost" or group=="nitrous" or group=="turbo") and row.name~="Bottle exchange" then
+    if shadetree_parts120 and row.mesh and (group=="boost" or group=="nitrous" or group=="turbo") and row.name~="Bottle exchange" and not row.kit186 and not row.spare186 then
      row.part120=row.mesh
      row.location=shadetree_parts120.location(d,row.mesh)
     end
     row.department=group
     row.source=src
     row.slot=i
-    stock[#stock+1]=row
+    if not plain then spares.again(d,row) end
+    local show
+    if plain then show=not row.hide180 else show=store.list(d,row) end
+    if show then laptop.shelve(row);devPrice(row);stock[#stock+1]=row end
    end
   end
  end
  -- A conversion needs all seven physical parts. Quote only what is still missing.
  local due,needed=0,0
  for _,row in ipairs(stock) do
-  if row.department=="efi" and row.price and not row.alternative and not row.covered then due=due+row.price;needed=needed+1 end
+  if row.department=="efi" and row.price and not row.again186 and not row.alternative and not row.covered then due=due+row.price;needed=needed+1 end
  end
  for _,row in ipairs(stock) do
   if row.department=="efi" then row.efiDue=due;row.efiMissing=needed;row.efiOwned=7-needed end
@@ -239,10 +267,25 @@ function M.order(d,row)
  if not row then return false,"Select an item first" end
  local shop=sources()[row.source]
  local live=shop and shop[2](d,shop[4])[row.slot]
- if not live or live.name~=row.name or live.price~=row.price or live.action~=row.action or live.spec~=row.spec then
+ if live and row.source<=22 then live.again186=nil;spares.again(d,live) end
+ if live then devPrice(live) end
+ -- Two of a part in one order: the first is on its way when the second is asked for.
+ local sent186=live and live.spec:find("In transit",1,true)
+ if not live or live.name~=row.name or live.price~=row.price or live.action~=row.action or live.spec~=row.spec and not sent186 then
   return false,"Listing changed. Check the current item and price."
  end
  if live.action=="Locked" then return false,live.spec end
+ if live.again186 then return spares.orderAgain(d,live) end
+ if live.original151 and d.business.economy then
+  local b=d.business
+  local old=b.cash
+  if old<live.price then return false,"Not enough cash" end
+  b.cash=math.max(old,live.original151)
+  local ok,done,msg=pcall(shop[3],d,row.slot,shop[4])
+  b.cash=old-(ok and done and live.price or 0)
+  if not ok then return false,"Store unavailable" end
+  return done,msg
+ end
  return shop[3](d,row.slot,shop[4])
 end
 return M

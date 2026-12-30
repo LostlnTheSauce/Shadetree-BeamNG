@@ -49,7 +49,7 @@ def plain(t):
         return [plain(t[i+1]) for i in range(len(data))]
     return {k:plain(v) for k,v in data.items()}
 vm.globals().reload_save=lambda t:vm.table_from(json.loads(json.dumps(plain(t),allow_nan=False)),recursive=True)
-game=Path(os.environ.get("BEAMNG_HOME","beamng"))
+game=Path(os.environ.get("BEAMNG_HOME","C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive"))
 vm.globals().mathlib=(game/"lua/common/mathlib.lua").as_posix()
 vm.execute("""
 package.preload.ffi=function() return false end

@@ -2,7 +2,7 @@
 from pathlib import Path
 from lupa.lua51 import LuaRuntime
 
-vm = LuaRuntime()
+vm = LuaRuntime();vm.execute('package.path="mod/lua/common/?.lua;"..package.path;extensions={}')
 vm.execute("""
 local V = {}
 V.__index = V
@@ -38,6 +38,7 @@ local near=light(1,2,false,"1")
 local nextLight=light(2,10,false,"1")
 local hidden=light(3,10,true,"1")
 local distant=light(4,150,false,"1")
+local beyond=light(8,900,false,"1")
 local deleted=light(5,70,false,"1")
 local off=light(6,60,false,"0")
 local low=light(7,10,false,"1",1)
@@ -49,15 +50,16 @@ scenetree={findObject=find,findObjectById=find,findClassObjects=function(kind)
  return out
 end}
 local function unchanged()
- assert(near.shadow=="1" and hidden.shadow=="1" and distant.shadow=="1")
- assert(off.shadow=="0" and low.shadow=="1")
+ assert(beyond.shadow=="1")
+ assert(near.shadow=="1")
+ assert(off.shadow=="0")
 end
 local function open()
  W.shopLights502(s)
  unchanged();assert(nextLight.shadow=="0")
 end
-local function restored() unchanged();assert(nextLight.shadow=="1") end
-open()
+local function restored() assert(hidden.shadow=="1" and distant.shadow=="1" and low.shadow=="1");unchanged();assert(nextLight.shadow=="1") end
+open();assert(low.shadow=="0" and distant.shadow=="0")
 for i=1,200 do open() end
 assert(scans==1 and deleted.shadow=="0")
 all[5]=nil
@@ -67,7 +69,9 @@ pos=home;open();walking=false;W.shopLights502(s);restored()
 walking=true;open();editor={active=true};W.shopLights502(s);restored()
 editor.active=false;open();W.shopLights502(nil);restored()
 open();W.onExtensionUnloaded();restored()
-open();W.onClientEndMission();restored()
+open();W.onClientEndMission() -- the map unloads with its lamps
+for _,o in pairs(all) do o.shadow=o==off and "0" or "1" end
+W.shopLights502(nil);restored()
 level="other";W.shopLights502(s);restored()
 print("PASS closest shadow, overlap, hidden and distant lights, no repeated scans, camera, driving, editor, unloading and other maps")
 """)

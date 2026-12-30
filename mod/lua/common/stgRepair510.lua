@@ -1,5 +1,6 @@
 -- Service replacements live in the same bay and parcel system as the other
 -- loose parts. The empty seat is an engine property. The tag belongs to the part.
+local aim130=extensions and require("stgAim130") or dofile("mod/lua/common/stgAim130.lua")
 local R={}
 local function kit()
  return extensions and require("stgKit510") or dofile("mod/lua/common/stgKit510.lua")
@@ -11,10 +12,10 @@ local spec={
  [14]={"shortblock","rearSeal","crankSeal",1,134,"Rear main seal"},
  [15]={"shortblock","panSeal","sumpSeal",1,135,"Oil pan gasket"},
  [16]={"surgery","seal","timingSeal",1,136,"Timing cover gasket"},
- [17]={"surgery","pump","waterPump",1,137,"Water pump"},
+ [17]={"surgery","pump","waterPump",1,137,"Water pump assembly"},
  [18]={"maintenance","upperRubber","m4upperHoseFree150",1,138,"Upper radiator hose"},
  [19]={"maintenance","lowerRubber","m4lowerHoseFree150",1,139,"Lower radiator hose"},
- [20]={"bench","cover","cool550CoverSeal",1,140,"Valve cover gasket"},
+ [20]={"bench","cover","cool550CoverSeal",2,140,"Valve cover gasket"},
  [21]={"bench","intake","seal",1,141,"Intake gasket"},
  [22]={"bench","radiator","cool550Core",1,142,"Radiator repair core"},
  [23]={"bench","thermostat","cool550Wax",1,143,"Thermostat insert"},
@@ -61,6 +62,26 @@ local function wear(v) return type(v)=="number" and v>=0 and v<=100 end
 local function tag(v) return type(v)=="string" and #v>0 and #v<=40 end
 function R.validState(p)
  if p.empty510~=nil and type(p.empty510)~="table" or p.lift510~=nil and type(p.lift510)~="table" then return false end
+ if p.tray142~=nil then
+  if type(p.tray142)~="table" then return false end
+  local seen={}
+  for id,r in pairs(p.tray142) do
+   if type(id)~="string" or type(r)~="table" then return false end
+   local sku,i,n=match("service",id)
+   if not sku or id~=spec[sku][2]..i or r.sku~=sku or r.index~=i or r.slot~=n
+      or not tag(r.tag) or seen[r.tag] or not wear(r.w) or r.used or r.refund090 then return false end
+   seen[r.tag]=true
+  end
+ end
+ if p.arms142~=nil then
+  if type(p.arms142)~="table" or #p.arms142~=16 then return false end
+  local seen={}
+  for i=1,16 do if not p.arms142[i] then return false end end
+  for i,v in pairs(p.arms142) do
+   if not slot(7,i) or not slot(7,v) or seen[v] then return false end
+   seen[v]=true
+  end
+ end
  for id,v in pairs(p.empty510 or {}) do
   if type(id)~="string" or v~=true then return false end
   local kind=id:match("^(%a+):")
@@ -116,9 +137,9 @@ end
 local function history(d,sku,i,n)
  local p=state(d)
  local s=spec[sku]
- if sku>=13 and sku<=19 then
+ if sku>=13 and sku<=20 then
   local cool=shadetree_systems and shadetree_systems.cool550
-  return {sku=sku,slot=n,index=i,w=cool and cool.wear(d,s[2]) or 0,tag=p.tags["p"..n] or string.format("%d-O%02d",d.serial or 0,n)}
+  return {sku=sku,slot=n,index=i,w=cool and cool.wear(d,sku==20 and "cover"..i or s[2]) or 0,tag=p.tags["p"..n] or string.format("%d-O%02d",d.serial or 0,n)}
  end
  if sku==12 then
   local rod=pushRecord(d,i)
@@ -137,14 +158,18 @@ end
 function R.detach(d,o,kind,id,new117)
  local sku,i,n=match(kind,id)
  if not sku or not physical(d) then return end
- o.repair510=history(d,sku,i,n)
+ -- A first-build pocket can still contain its original part while a
+ -- different part runs on that valve. Only tray pickup consumes the pocket.
+ local tray=new117 and kind=="service" and d.parts and d.parts.tray142
+ local saved=tray and tray[id]
+ o.repair510=saved or history(d,sku,i,n)
  if sku==12 then
   -- Earlier loose rods stood on end and were only 112 mm long.
   o.model="pushLoose530"
   o.w,o.l,o.h=.049,.225,.016
  end
  if sku==6 then o.repair510.oil512=select(4,shadetree_health.plug512(d,i)) end
- state(d).empty510[kind..":"..id]=true
+ if saved then tray[id]=nil else state(d).empty510[kind..":"..id]=true end
  local cyl=spec[sku][4]==16 and math.ceil(i/2) or spec[sku][4]==8 and i
  o.label=spec[sku][6]..(cyl and (new117 and "" or "  /  From cyl "..cyl) or spec[sku][4]>1 and " "..i or "")
  o.minor=nil
@@ -153,12 +178,49 @@ end
 function R.missing(d,kind,id)
  return d.parts and d.parts.empty510 and d.parts.empty510[kind..":"..id]
 end
+-- Rockers have no individual wear SKU. The minor id follows a vacant seat
+-- for save compatibility, while the permutation follows the arm itself.
+-- Swapping two assignments leaves a tray arm or a loose takeoff in place.
+function R.swapArms142(d,from,to)
+ local p=state(d)
+ if not p.arms142 then
+  p.arms142={}
+  for i=1,16 do p.arms142[i]=i end
+ end
+ local a=p.arms142
+ a[from],a[to]=a[to],a[from]
+end
+-- Early builds could put a starter plug into a previously vacated hole
+-- without clearing its empty flag or transferring its stamp. The loose
+-- takeoff and the seated plug then pointed at the very same original.
+-- Keep the live seat and its accumulated wear. A different stamp, a paid
+-- spare or an actually vacant seat is never evidence of a duplicate.
+local function reconcileSeats(d)
+ local p=d.parts
+ if not (p and p.empty510) then return end
+ for key in pairs(p.empty510) do
+  local kind,id=key:match("^(%a+):(.+)$")
+  local sku,i,n=match(kind,id)
+  local seat=shadetree_minors1000.part(d,kind,id)
+  if sku and seat and seat.on then
+   local stamp=history(d,sku,i,n).tag
+   for uid,o in pairs(d.bay1000.items) do
+    local r=o.repair510
+    if r and r.sku==sku and r.tag==stamp and r.index and not r.used and not r.refund090 then
+     d.bay1000.items[uid]=nil
+    end
+   end
+   p.empty510[key]=nil
+  end
+ end
+end
 function R.migrate(d,project)
  if not physical(d) then return end
+ reconcileSeats(d)
  for key,o in pairs(d.bay1000.items) do
   local new=tostring(key):find("^crate_")~=nil
   local m=o.minor
-  if m and (m.kind~="spark" or d.parts and d.parts.tags["p"..(56+(tonumber(m.id:match("%d+$")) or 0))]) then R.detach(d,o,m.kind,m.id,new) end
+  if m then R.detach(d,o,m.kind,m.id,new) end
   local r=o.repair510
   if r and type(o.label)=="string" then o.label=o.label:gsub("  /  Cyl (%d+)$",new and "" or "  /  From cyl %1") end
   if r and r.sku==6 and r.index and r.oil512==nil then
@@ -185,8 +247,10 @@ function R.migrate(d,project)
  convert(d.parts)
  if not project then convert(d.bins) end
 end
+function R.catalog151() return spec end
 function R.order(d,sku,used,pack)
  local s,p=spec[sku],state(d)
+ if sku==22 and not used then return false,"Radiators are sold complete" end
  local n=sku==6 and not used and pack==8 and 8 or paired(sku) and 2 or 1
  if p.next+n>=2147483647 or d.delivery170 and #d.delivery170.orders>=100 then return false,"Collect existing orders first" end
  local box
@@ -227,11 +291,19 @@ function R.target(S,o,eye,f)
   local point=targets and targets[id]
   if point and slot(sku,i) and (sku~=6 or S.data.top.head[i<=4 and 1 or 2]~=0) then
    local part=shadetree_minors1000.part(S.data,s[1],id)
-   if part and not part.on then
+   if part and not part.on and aim130.mountClear(S,s[1],id,eye,f,point) then
     local v=point-eye
     local depth=v:dot(f)
     local error=(v-f*depth):length()
-    if depth>.02 and depth<2.25 and error<score then
+    local box=s[1]=="surgery" and S.bankSeats130 and S.bankSeats130[id]
+    if id=="panSeal" and S.sumpSeat130 then
+     local a=S.sumpSeat130
+     box={origin=a.origin+a[3]*.0705,a[1],a[2],a[3],half={.19,.33,.002}}
+    end
+    if box then
+     local t=aim130.ray(box,eye,f,.048)
+     if t and (not best or t<score) then best,score={kind=s[1],id=id,pos=point,box130=box},t end
+    elseif depth>.02 and depth<2.25 and error<score then
      best,score={kind=s[1],id=id,pos=point},error
     end
    end
@@ -272,9 +344,21 @@ function R.fit(S,o,h,eye,f)
  local p=state(d)
  local mate=paired(sku) and (i%2==1 and i+1 or i-1)
  local other=mate and history(d,sku,mate,n)
+ -- The unissued starter stock used to be derived from vacant seats. Save
+ -- it *before* a different tag/condition overwrites this seat. An explicit
+ -- empty claim covers picked, removed, scrapped and missing donor parts.
+ local pocket
+ if (sku==7 or sku==12) and not R.missing(d,h.kind,h.id) and not (p.tray142 and p.tray142[h.id]) then
+  pocket=history(d,sku,i,n)
+  if pocket.tag==r.tag then pocket=nil end
+ end
  local ok,msg=shadetree_direct1000.act(S,h,eye,f,0)
  if not ok then return ok,msg end
  if not shadetree_minors1000.part(d,h.kind,h.id).on then return false,"Seat is still empty" end
+ if pocket then
+  p.tray142=p.tray142 or {}
+  p.tray142[h.id]=pocket
+ end
  -- A new plug can replace a starter plug that is still in its organizer.
  for _,v in pairs(d.bay1000.items) do
   if v.minor and v.minor.kind==h.kind and v.minor.id==h.id then R.detach(d,v,h.kind,h.id) end
@@ -329,10 +413,12 @@ local function part(o)
  -- The floor and parcels are shared across stand views. Keep ticket
  -- ownership intact so the stand cannot consume a Bay 2 original.
  if not o then return end
+ if o.model=="partsTray140" then return {tag="partsTray140"} end
  local t=o.trim090
  if t and t.owner then return {tag="trim090:"..t.owner..":"..t.kind..":"..t.corner} end
  return o.repair510 or o.cb065 or o.part090 and not o.sku120 and not o.source and o.part090
 end
+R.shared140=part
 local function repairOrder(o)
  local p=o.pieces[1]
  return p and part(p.item)
@@ -343,6 +429,12 @@ local function any(src)
 end
 -- Keep orders created on the primary car while a stand view is open.
 local snapshots=setmetatable({},{__mode="k"})
+-- Preserve the exact ownership boundary across a failed checkout. Rebuilding
+-- this set from the floor would forget parts already consumed during the job.
+function R.restoreSnapshot140(project)
+ local prior=snapshots[project]
+ return function() snapshots[project]=prior end
+end
 function R.snapshot(project)
  local tags={}
  for _,v in pairs(project.bay1000 and project.bay1000.items or {}) do

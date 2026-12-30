@@ -63,6 +63,8 @@ assert(not shadetree_metering900.open(d))
 assert(not T.change(d,2,1))
 for i=1,4 do for _=1,3 do assert(A.turn(d,i,1,"1/2")) end end
 assert(not E.adjust(d,"setup"))
+function bay(id,delta) for _=1,3 do assert(P.turn(d,"fixbay"..id,delta)) end end
+assert(not Y.act(d,"feed",0));bay("feed1",-1)
 assert(Y.act(d,"feed",0))
 function unbolt(id,delta)
  for i=1,2 do for _=1,3 do assert(P.turn(d,"fix"..id..i,delta)) end end
@@ -71,6 +73,8 @@ unbolt("auxpump",-1)
 assert(P.act(S,"service","auxpump",0))
 S.grip10=nil
 for _,k in ipairs({"fuelFilter","regulator"}) do
+ if k=="fuelFilter" then d.systems.links.feed=false;for i=1,3 do assert(shadetree_systems.act(d,k,-1)) end end
+ if k=="regulator" then assert(not P.act(S,"maintenance",k,0));bay("reg1",-1);bay("reg2",-1) end
  assert(P.act(S,"maintenance",k,0))
  S.grip10=nil
 end
@@ -111,6 +115,10 @@ end
 assert(rays==10, rays)
 print("Direct service ray selection passed for all six EFI parts and four mounting bolts")
 assert(Y.act(d,"feed",0))
+-- Hand tight everywhere: runs rich and low on pressure until the wrench has been round.
+do local a=E.config(d,1).a
+ for _,k in ipairs({"feed1","filter1","oxygen1"}) do assert(P.level(d,"fixbay"..k)==0);bay(k,1) end
+ local b=E.config(d,1).a;assert(a[2]<b[2] and a[12]<b[12] and not d.bay1000.stops120) end
 for _,k in ipairs({"fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
 assert(E.fault(d)=="Run setup")
 assert(E.adjust(d,"setup"))
@@ -265,7 +273,10 @@ look(S.mount)
 assert(B.act(S,"use",0))
 assert(C.spec(d).carbId==1 and E.rows(d)[1].location=="Back shelves")
 for i=1,4 do for _=1,3 do assert(A.turn(d,i,1,"1/2")) end end
+bay("feed1",-1)
 assert(Y.act(d,"feed",0))
+assert(not P.act(S,"service","efiO2",0) and not P.act(S,"service","efiFilter",0))
+bay("filter1",-1);bay("oxygen1",-1)
 unbolt("efiPump",-1)
 unbolt("efiReg",-1)
 for _,id in ipairs({"efiPump","efiReg","efiFilter","efiO2"}) do
@@ -281,6 +292,7 @@ for _,t in ipairs({{"auxPump","auxpump"},{"m4fuelFilter1","fuelFilter"},{"m4regu
  assert(B.act(S,"use",0))
 end
 unbolt("auxpump",1)
+for i=1,3 do assert(Y.act(d,"fuelFilter",1)) end
 assert(Y.act(d,"feed",0))
 for _,k in ipairs({"fuel","throttle","vacuum"}) do assert(A.connect(d,k)) end
 assert(A.fault(d)==0,select(3,A.fault(d)))

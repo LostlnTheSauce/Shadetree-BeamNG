@@ -76,7 +76,7 @@ box('wood',-4.78,-.69,.84,1.20,.96,.05)
 box('slate',-4.78,.05,.108,.68,.49,.039)
 box('wood',-4.78,1.14,.84,.80,1.63,.081)
 box('rubber',-4.78,1.14,.921,.80,1.63,.008)
-box('rubber',-4.78,3.77,.84,.74,.64,.005)
+box('rubber',-4.78,3.65,.84,.74,.64,.005)
 top171(4.46,-3.65,3.09,1,.90)
 # Flush ribbed inlays separate intake and carb work from the landing area.
 # Keep every part at the existing 900 mm datum and the aisle completely free.
@@ -108,12 +108,7 @@ for i in range(2):
  x=-.106
  b("dark",x,6.54+.32*i,.972,.12,.03,.072)
  sign("B"+str(i+1),x,6.52+.32*i,.97,.037,'ivory')
-# Main and rod caps sit in the same row, so number each and group by color.
-for n,x0,dx,tint in [(5,2.52,.21,'blue'),(8,3.61,.148,'oxblood')]:
- for i in range(1,n+1):
-  x=x0+dx*i
-  b(tint,x,6.605,1.014,.104,.012,.05)
-  sign(("M" if n==5 else "R")+str(i),x,6.595,1.014,.03,'ivory')
+# Keep the general-purpose shelving clear of labels.
 save("warehouse130")
 # Only used if the built-in long steel bench cannot be loaded. Inset the
 # trestles to stay within the existing collision shell and support the planks.

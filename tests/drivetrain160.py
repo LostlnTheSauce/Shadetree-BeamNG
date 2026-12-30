@@ -6,7 +6,7 @@ def fixture(name, stop, case):
     assert stop in source
     exec(source.split(stop)[0]+case+'\n""")',{})
 
-fixture('undercar500',"remove('shaft');hit('diff');hit('ratio')", """
+fixture('undercar500',"remove('shaft');rearOut()", """
 assert(not S.inspect105)
 local T=shadetree_tools1000
 local function face(id,part,n,size,unlock,install)
@@ -14,8 +14,8 @@ local function face(id,part,n,size,unlock,install)
  local function aim(key)
   refresh()
   local p=assert(S.underTargets[key],key)
-  -- Below the U joint, or under the tunnel looking toward the crank flange.
-  local eye=id=="strap" and vec3(.09,-1.18,1.4) or vec3(.05,.29,1.64)
+  -- In front of the U joint, where the strap bolt heads are, or under the tunnel looking toward the crank flange.
+  local eye=id=="strap" and vec3(.16,-.72,1.36) or vec3(.05,.29,1.64)
   for _,x in ipairs({0,.006,-.006}) do
    local k=M.target(S,eye,(p-eye+vec3(x,0,0)):normalized())
    assert(k==key,key.." masked by "..tostring(k).." at "..x)
@@ -28,7 +28,8 @@ local function face(id,part,n,size,unlock,install)
  assert(T.current(d).size==wrong and c[id.."160"]==nil)
  assert(T.select(d,"combo",size))
  local eye,p=aim(first)
- assert(M.act(S,eye,(p-eye):normalized(),-1))
+ local ok,why=M.act(S,eye,(p-eye):normalized(),-1)
+ assert(ok,why)
  local _,loose=aim(first)
  assert(math.abs((loose-p):length()-.016)<.0001)
  for i=2,n-1 do
@@ -37,7 +38,7 @@ local function face(id,part,n,size,unlock,install)
   assert(M.act(S,eye,(p-eye):normalized(),-1))
  end
  local ok,msg=M.use(S,part)
- assert(not ok and msg:find("1 bolt"),msg)
+ assert(not ok and (msg:find("1 bolt") or msg:find("1 nut")),msg)
  S.inspect105=true
  hit(part,0,false)
  assert(T.inspect("under",first):find(size))
@@ -62,7 +63,7 @@ local function turnPipes(n)
   local eye=vec3(p.x+.105,p.y-.11,p.z-.55)
   for _,x in ipairs({-.006,.006,0}) do
    local f=(p-eye+vec3(x,0,0)):normalized()
-   assert(M.target(S,eye,f)==key)
+   assert(M.target(S,eye,f)==key,key..' masked by '..tostring(M.target(S,eye,f)))
   end
   if i==6 and n<0 then
    assert(M.fault(d):find("exhaust"))
@@ -94,9 +95,9 @@ remove("pressure");hit("clutch")
 face("crank","flywheel",6,"9/16","clutch",true)
 remove("flywheel")
 d.business.economy=false
-buy("gearbox4");buy("converter1")
-fit("converter")
-face("flex","converter",3,"9/16","bell",true)
+buy("gearbox4");buy("converter1");buy("plate1")
+fit("plate");fit("converter")
+face("flex","converter",4,"9/16","bell",true)
 fit("bell");fit("gearbox")
 buy("shaft3");fit("shaft")
 assert(c.shaft==3 and not M.fault(d))
@@ -107,7 +108,7 @@ buy("shaft3")
 assert(c.shaftWear160==72 and c.spare.shaft3)
 remove("shaft");fit("shaft");assert(not c.spare.shaft3 and not c.shaftWear160)
 c.autoWear160=100
-assert(M.fault(d):find("burned"))
+assert(M.fault(d):find("will not take a gear"))
 buy("gearbox4")
 remove("shaft");drop()
 fit("bell");fit("gearbox");fit("shaft")
@@ -163,11 +164,19 @@ S.set(config({shaft=1,driveRev160=5}));run(5)
 assert(report.broken and shaft.mode=="disconnected")
 S.set(config({shaft=1,driveRev160=5}));assert(shaft.mode=="disconnected")
 S.set(config({shaft=1,driveRev160=6}));assert(shaft.mode=="connected")
+S.set(config({shaft=0,driveRev160=7}));run(2)
+assert(shaft.mode=="disconnected" and not report.broken and report.shaftWear160==0)
+S.onReset();run(2)
+assert(shaft.mode=="disconnected" and not report.broken)
+S.set(config({shaft=1,driveRev160=8}));assert(shaft.mode=="connected")
+shaft.mode="disconnected"
+S.set(config({shaft=0}));S.set(config());S.set(nil)
+assert(shaft.mode=="disconnected","do not reconnect someone else's cut")
 print("PASS converter slip power, ATF cooling, street vs drag, early warnings, worn-out automatic, HD shaft, stale report protection")
 """)
 # Local game math validates actual quaternion handedness and world-space camera transforms.
 from lupa.lua51 import LuaRuntime
-native=Path("beamng/lua/common/mathlib.lua")
+native=Path("C:/Program Files (x86)/Steam/steamapps/common/BeamNG.drive/lua/common/mathlib.lua")
 if native.is_file():
     l=LuaRuntime()
     l.execute("package.preload.ffi=function()return false end")
@@ -206,21 +215,21 @@ for _,pose in ipairs({"lift","stands","lift with creeper"}) do
  refresh()
  local shaft=poses.und_shaft_u5tube1601
  local straps=poses.und_straps_u5straps160
- assert((shaft[1]+shaft[2]*up*1.215-straps[1]):length()<.001)
- for j=1,4 do sight("strapBolt"..j,.07,-1.16) end
+ assert((shaft[1]+shaft[2]*up*1.2167-straps[1]):length()<.001)
+ for j=1,4 do sight("strapBolt"..j,.07,-.80) end
  for j=1,6 do sight("pipeBolt"..j,.02,j<5 and .54 or -.79) end
  c.shaft=0;refresh()
- for j=1,2 do sight("crossBolt"..j,0,0) end
+ for j=1,2 do sight("crossBolt"..j,0,0);sight("mountBolt"..j,j==1 and -.06 or .06,0) end
  c.crossOff=true;refresh()
- for j=1,2 do sight("caseBolt"..j,j==1 and -.275 or .275,.4) end
+ for j=1,4 do sight("caseBolt"..j,j%2==1 and -.275 or .275,.4) end
  c.gearbox=0;refresh()
- for j=1,2 do sight("housingBolt"..j,0,.43) end
+ for j=1,6 do sight("housingBolt"..j,0,.43) end
  c.bell,c.bearing=0,0;refresh()
  for j=1,6 do sight("clampBolt"..j,0,.35) end
  c.pressure,c.clutch=0,0;refresh()
  for j=1,6 do sight("crankBolt"..j,0,.35) end
- c.flywheel,c.converter=0,1;refresh()
- for j=1,3 do sight("flexBolt"..j,0,.35) end
+ c.flywheel,c.converter,c.plate=0,1,1;refresh()
+ for j=1,4 do sight("flexBolt"..j,0,1.30) end
  c.crossOff=nil
  print("PASS native BeamNG math, rotated car, shaft alignment and correct facing",pose,count)
 end

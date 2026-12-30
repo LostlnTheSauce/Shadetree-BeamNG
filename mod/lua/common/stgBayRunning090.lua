@@ -7,6 +7,7 @@ local function load(name)
  return dofile("mod/lua/common/"..name..".lua")
 end
 local friction=load("stgFriction090")
+local diag=load("shadetreeChassis370")
 local profile=load("shadetreeBarstow240")
 local wear=load("stgServiceWear513")
 local showroom=extensions and require("shadetreeShowroom440")
@@ -73,7 +74,7 @@ function M.road120(j,faulty)
   local c=at(j,s)
   local n=1
   local list=i<=2 and {"disc","pad","caliper","hose"} or {"drum","shoe"}
-  local gone=c and (c.hang or c.lineOff or digits(c,"union")~="3")
+  local gone=c and (c.hang or c.lineOff or c.open or digits(c,"union")~="3")
   for _,k in ipairs(list) do if c and not fitted(c,k) then gone=true end end
   local function worn(id)
    local a,b=M.values(j,id..s)
@@ -82,11 +83,11 @@ function M.road120(j,faulty)
   end
   if gone then
    n=0
-   if c.lineOff or i<=2 and (not fitted(c,"hose") or not fitted(c,"caliper")) or digits(c,"union")~="3" then leak=true end
+   if c.open or c.lineOff or i<=2 and (not fitted(c,"hose") or not fitted(c,"caliper")) or digits(c,"union")~="3" then leak=true end
   elseif i<=2 and worn("roll") then n=.38
   elseif worn("brake") then n=.55 end
   if c and c.bleed then n=n*.4 end
-  if c and c.wheelOff then n=-1 end
+  if c and (c.wheelOff or digits(c,"lug")==empty.lug) then n=-1 end
   out[i]=n
  end
  -- An open line drops the pedal for every corner.
@@ -203,7 +204,7 @@ local function trim(S,i,kind,ticket)
   v.x,v.y,v.z=p.x+(i%2==1 and -1.42 or 1.42),p.y+(i<=2 and 1.45 or -1.45)+(kind=="cap" and .63 or 0),0
   v.rx,v.ry,v.rz=v.x,v.y,0
  end
- return true,v.label.."   /   E   Place"
+ return true,v.label.."   /   E   Set down"
 end
 local function supported(S,i)
  local jack=shadetree_chassis and shadetree_chassis.jack350
@@ -225,6 +226,14 @@ local function turn(S,j,c,h,delta,tool)
  S.stroke106={age=0,delta=delta>0 and 1 or -1,kind="under",id=id}
  return true,msg
 end
+local function remaining(c,k)
+ local turns=digits(c,k)
+ if not turns then return end
+ local _,count=turns:gsub("[123]","")
+ if count==0 then return end
+ local noun=k=="caliper" and "guide" or k=="hub" and "spindle nut" or k=="tie" and "nut" or "bolt"
+ return count.." "..noun..(count>1 and "s" or "").." still threaded"
+end
 local function hint(c,h,inspect)
  if h.bolt then
   local n=tonumber(digits(c,h.bolt):sub(h.n,h.n))
@@ -244,23 +253,45 @@ local function hint(c,h,inspect)
   if c.open then return c.bleed and "K   Pump pedal   /   Scroll up to close" or "Clear fluid   /   Scroll up to close" end
   return "Bleeder   /   Scroll down to open"
  end
+ if bolts[k] and fitted(c,k) then
+  local left=remaining(c,k)
+  if left then return names[k].."   /   "..left.."   /   Scroll on hardware" end
+ end
  if k=="caliper" and fitted(c,k) then
   if not c.hang then return "K   Hang caliper on hook" end
-  return c.lineOff and "K   Lift off hook" or "K   Seat caliper   /   Hose attached"
+  if not c.lineOff and (not fitted(c,"pad") or c.friction) then return "Seat both pads before refitting" end
+  return c.lineOff and "K   Lift off hook" or "K   Fit caliper   /   Hose attached"
  end
  if names[k] then return fitted(c,k) and "K   Take "..names[k] or "Bring "..names[k] end
 end
 function M.bolt119(job,k,S)
  local h=S and S.hitRunning090
- if not h or h.key~=k or not h.bolt then return end
+ if not h or h.key~=k then return end
+ if h.kind=="bleed" then
+  local c=at(job,sideOf(k))
+  if c.open then return "under","bleed"..h.i,0,nil,c.bleed and "K   Pump pedal   /   Scroll up to close" end
+  return "under","bleed"..h.i,3,nil,"Scroll down to open"
+ end
+ if not h.bolt then return end
  local id=threaded(h)
  local n=tonumber(digits(at(job,sideOf(k)),h.bolt):sub(h.n,h.n))
  return "under",id,n,"bay090_"..tostring(job.ticket).."_"..id.."_"..h.n
 end
+local labels142={bleed="Bleeder",union="Hose union",springs="Return springs",cup="Hold-down cup",adjust="Adjuster"}
+function M.caption142(h)
+ if not h then return end
+ return profile.suspension142(h.kind,h.i,h.n)
+end
 function M.prompt(job,k,S)
  local h=S and S.hitRunning090
  if not h or h.key~=k then return end
- return hint(at(job,sideOf(k)),h,S.inspect105)
+ local c=at(job,sideOf(k))
+ local label=M.caption142(h)
+ if not label and c and c.wheelOff then
+  local part=names[h.kind] or labels142[h.kind]
+  if part then label=sides[h.i].."   /   "..part end
+ end
+ return hint(c,h,S.inspect105),label
 end
 local function replace(S,c,i,k,v)
  if v then
@@ -271,11 +302,11 @@ local function replace(S,c,i,k,v)
   return true,names[k].." seated"
  end
  if not fitted(c,k) then return false,"Bring "..names[k] end
- if bolts[k] and digits(c,k)~=empty[k] then return false,"Release "..names[k].." hardware first" end
+ if bolts[k] and digits(c,k)~=empty[k] then return false,names[k].."   /   "..remaining(c,k) end
  local ok,item=freight().take(S,k,i,current(c,k),c.parts[k])
  if not ok then return false,item end
  c.parts[k]=false
- return true,names[k].."   /   E   Place"
+ return true,names[k].."   /   E   Set down"
 end
 local function work(S,j,c,h,delta,tool)
  local i,k=h.i,h.kind
@@ -365,12 +396,12 @@ local function work(S,j,c,h,delta,tool)
    return ok,msg
   end
   if not fitted(c,k) then return false,"Bring caliper" end
-  if digits(c,k)~=empty[k] then return false,"Back out both guides" end
+  if digits(c,k)~=empty[k] then return false,"Caliper   /   "..remaining(c,k) end
   if c.hang and c.lineOff then return replace(S,c,i,k) end
   if c.hang and not fitted(c,"disc") then return false,"Rotor off" end
   if c.hang and (not fitted(c,"pad") or c.friction) then return false,"Seat pads first" end
   c.hang=not c.hang
-  return true,c.hang and "Hose supported on hook" or "Caliper seated"
+  return true,c.hang and "Caliper on hook   /   Hose attached" or "Caliper seated"
  end
  if k=="hose" and not c.lineOff then return false,"Release hose union" end
  if k=="pad" or k=="disc" then
@@ -394,6 +425,35 @@ local function work(S,j,c,h,delta,tool)
   if v then return true,"One seated   /   Fit the other" end
  end
  return ok,msg
+end
+-- A tire check never reveals dimensions. With the wheel off, follow
+-- the friction edge and feel for a step on the swept face instead.
+-- What a brake check says when the linings are out of sight or not there.
+local blind={["Drum covers the linings"]=true,["Empty pad seats"]=true,["Empty shoe seats"]=true,["Wheel loose on the studs"]=true}
+function M.blind152(text) return blind[text]==true end
+function M.check141(j,id,w,m)
+ local i=corner[sideOf(id)]
+ local c=at(j,sideOf(id))
+ if c and c.wheelOff then
+  local front=i<=2
+  local friction=front and "pad" or "shoe"
+  if not front and fitted(c,"drum") then return "Drum covers the linings" end
+  if not fitted(c,friction) then return front and "Empty pad seats" or "Empty shoe seats" end
+  local edge=w>=65 and "Only a sliver left" or w>=35 and "Worn partway down" or "Plenty of lining"
+  if not front or not fitted(c,"disc") then return edge end
+  return edge.."   /   "..(m>=65 and "A nail catches the rotor lip" or m>=35 and "Fine grooves" or "Smooth rotor face")
+ end
+ if c and digits(c,"lug")~=full.lug then return "Wheel loose on the studs" end
+ if w>=65 or m>=65 then return w>=65 and "Harsh scrape as the brake bites" or "A rasp once per turn" end
+ return "Even bite   /   No scraping"
+end
+function M.testHint141(job,id)
+ local c=at(job,sideOf(id))
+ if c and c.wheelOff then
+  if corner[sideOf(id)]<=2 then return "K   Feel rotor lip   /   Gauge at pad edge" end
+  return fitted(c,"drum") and "Lift drum to expose shoes" or "K   Check lining   /   Gauge at shoe edge"
+ end
+ return job.recheck==id and "K   Verify brake bite" or "K   Check brake bite"
 end
 function M.action(d,S,j,k,delta,tool,faulty)
  local h=S and S.hitRunning090
@@ -423,7 +483,8 @@ local function mask(S,car,job)
  local open,signature={},0
  for i,s in ipairs(sides) do
   local c=at(job,s)
-  if c and c.capOff then open[i]=c;signature=signature+(c.wheelOff and 2 or 1)*3^i end
+  if c and c.capOff then open[i]=c;signature=signature+(c.wheelOff and 2 or 1)*3^i
+  elseif diag.comparison1500(S,i,c) then open[i]={};signature=signature+3^i end
  end
  local old=S.maskRunning090
  if signature==0 then return restore(S,car) end
@@ -451,20 +512,13 @@ end
 -- Import only the stock meshes we can split by side in the game's VFS.
 -- The native spindle includes the knuckle, which must stay when a wheel
 -- is removed. Each damper and steering end keeps its real mounting eyes.
-local rearAnchors={
- grip={-.360,.071,-.038},
- {-.300,.015,-.14,"down"},
- {-.434,.156,.135,"up"}
-}
 local function suspension(i,k)
- if not showroom then return end
- if i<=2 then return shadetree_running600.frontShape090(k,i) end
- local key=i==3 and "r50_rearShockL" or "r50_rearShockR"
- local path,size=showroom.bodyShape(key)
- if path then return key,vec3((i==3 and .75 or -.75)-size[4],1.4-size[5],size[6]-.29),rearAnchors end
+ if showroom then return shadetree_running600.frontShape090(k,i) end
 end
 local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
  local h=hubs[i]
+ local motion=S.maskRunning090 and diag.comparison1500(S,i,c)
+ if motion then h=h+q*vec3(0,0,diag.travel1500(motion)) end
  local j=S.job
  local left=i%2==1
  local axis=q*vec3(left and -1 or 1,0,0)
@@ -482,6 +536,7 @@ local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
   local hit={key=key,kind=kind,p=p,r=r,i=i,bolt=b,n=n}
   local targets=S.targetsRunning090
   targets[#targets+1]=hit
+  return hit
  end
  local function condition(k)
   if c then return current(c,k) end
@@ -489,9 +544,11 @@ local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
  end
  local function part(k,p,mesh,r)
   if not fitted(c,k) then return end
-  local m,detail=wear.variant(mesh or "r6"..k.."1",condition(k))
-  if left and k=="caliper" then m="r80caliperL1" end
+  local m,detail=wear.variant(mesh or left and k=="caliper" and "r80caliperL1" or "r6"..k.."1",condition(k))
   place(k,m,p,r)
+  local bench=shadetree_running600 and shadetree_running600.bench080
+  local trim=bench and bench.detail(m)
+  if trim then place("trim"..k,trim,p,r) end
   if detail then place("wear"..k,detail,p,r) end
  end
  local function stud(kind,n,x,y,z,model,dir)
@@ -500,8 +557,13 @@ local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
   local offset=d or (dir=="-x" and axis*(-1) or axis)
   local tilt=d and quatFromEuler(0,-d.z*math.pi*.5,0)*q or dir=="-x" and quatFromEuler(0,0,math.pi)*rot or rot
   local p=point(x,y,z)+offset*(.006*(3-stage))
+  if kind=="caliper" then
+   model="gear1500Guide"
+   tilt=quatFromEuler((3-stage)*math.pi/3,0,0)*tilt
+  end
   place(kind..n,model or "r6160Stud",p,tilt)
-  target(kind,p+offset*.008,.022,kind,n)
+  local pick=target(kind,p+offset*.008,.022,kind,n)
+  return pick.p
  end
  local frontWheel=i<=2
  local web=frontWheel and .061 or .044
@@ -514,15 +576,18 @@ local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
    if mesh then part(k,h+q*offset,mesh,q)
    else part(k,point(unpack(base))) end
    if not c or not c.wheelOff then return end
+   local ends={}
    if fitted(c,k) then
     for n,seat in ipairs(mesh and hardware or profile.seats[k]) do
      local x,y,z=unpack(seat)
      if not mesh then x,y,z=x+base[1],y+base[2],z+base[3] end
-     stud(k,n,x,y,z,nil,seat[4])
+     ends[n]=stud(k,n,x,y,z,nil,seat[4])
     end
    end
    local grip=mesh and hardware.grip or profile.handles[k]
-   target(k,point(unpack(grip)),k=="tie" and .035 or .044)
+   local body=target(k,point(unpack(grip)),k=="tie" and .035 or .044)
+   body.a,body.b=ends[1],ends[2]
+   body.empty=not ends[1]
   end
   mount(frontWheel and "shock" or "rearShock")
   if frontWheel then
@@ -532,14 +597,34 @@ local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
  end
  local face=point(.091,0,0)
  S.facesRunning090[i]=face
- t[key]=point(.091,-.244,0)
+ if not j.axle370 and (not c or not c.wheelOff) then S.tires141[i]=axis end
+ if c and c.wheelOff and fitted(c,frontWheel and "pad" or "shoe") and (frontWheel or not fitted(c,"drum")) then
+  -- Touch the pad beside the bridge, clear of the upper slide bolt.
+  local x,y,z=friction.edge1500(i,c)
+  S.edges141[i]={axis=axis,point=point(web+x,y,z)}
+ end
+ local open=c and c.wheelOff
+ t[key]=open and point(.028,0,-.11) or point(.091,-.244,0)
+ S.corners142[i]={axis=axis,face=point(.025,0,0),key=key,open=open,
+   cover=open and fitted(c,frontWheel and "disc" or "drum")}
  if not c or not c.wheelOff then
   target("wheel",face,.116)
-  if not c or not c.capOff then return end
+  local capped=not c or not c.capOff
+  if capped and not motion then return end
   local m=wheel(i)
-  if showroom then m=showroom.customerWheel(m) end
+  if showroom then m=showroom.customerWheel(m,j.paint141) end
   local rim=quatFromEuler(0,(left and 1 or -1)*math.pi*.5,0)*q
+  local tilt
+  if motion then
+   local spin,rock=diag.rotation(motion)
+   tilt=quatFromEuler(0,0,rock)*q
+   rim=quatFromEuler(0,0,spin)*quatFromEuler(0,(left and 1 or -1)*math.pi*.5,0)*tilt
+  end
   place("wheel",m,h,rim)
+  if capped then
+   place("hubcap",wear.level1("hubcap090"),h+tilt*vec3(left and -.088 or .088,0,0),rim)
+   return
+  end
   local seats=showroom and showroom.seats(m)
   for n=1,5 do
    local radians=(n-1)*math.pi*.4
@@ -555,7 +640,9 @@ local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
  if frontWheel then
   part("disc",point(web-.036,0,0))
   local y,z=c.hang and -.188 or -.115,c.hang and .121 or .019
-  part("caliper",point(web-.031,y,z))
+  local body=point(web-.031,y,z)
+  part("caliper",body)
+  if c.hang and fitted(c,"caliper") then place("hook",left and "gear1500HookL" or "gear1500HookR",body) end
   if fitted(c,"pad") then
    friction.pads(c,point,place,(c.hang or not fitted(c,"caliper")) and target,web-.031,condition("pad"))
   end
@@ -577,7 +664,7 @@ local function attach(S,spawn,move,car,hubs,q,t,now,i,c)
     stud("caliper",2,web+.022,left and -.106 or -.124,-.026)
    end
   end
-  target("disc",point(web-.026,.08,.046),.089)
+  target("disc",point(web-.026,.08,.046),.062).empty=not fitted(c,"disc")
   if not fitted(c,"disc") then
    if fitted(c,"hub") then stud("hub",1,web-.007,0,0,"r6160Castle") end
    target("hub",point(web-.013,.041,0),.038)
@@ -596,8 +683,8 @@ end
 function M.project(S,spawn,move,car,hubs,q,t)
  local now={}
  S.targetsRunning090=nil
- S.facesRunning090={}
- mask(S,car,S.job)
+ S.facesRunning090,S.tires141,S.edges141,S.corners142={},{},{},{}
+ mask(S,car,hubs and #hubs==4 and S.job or nil)
  if S.job and S.job.physical090 and hubs and #hubs==4 and car then
   S.targetsRunning090={}
   for i,s in ipairs(sides) do attach(S,spawn,move,car,hubs,q,t,now,i,at(S.job,s)) end
@@ -607,23 +694,57 @@ function M.project(S,spawn,move,car,hubs,q,t)
  end
  S.hardwareRunning090=next(now) and now or nil
 end
+local function visible142(c,h,e,f,d)
+ if not c then return true end
+ if (e-c.face):dot(c.axis)<-1.22 then return false end
+ if c.cover and (h.kind=="shock" or h.kind=="tie" or h.kind=="rearShock") then
+  return not profile.blocked142(c.face,c.axis,.142,e,f,d)
+ end
+ return true
+end
+-- Inspection only. Mark the individual exposed mounting bolts in the
+-- current wheel well, including the opposite end of a long tie rod.
+function M.inspect142(S,e,f)
+ if not S.inspect105 or not S.corners142 then return end
+ for _,h in ipairs(S.targetsRunning090 or {}) do
+  if h.bolt and M.caption142(h) and h~=S.hitRunning090 then
+   local v=h.p-e
+   local d=v:length()
+   if d>.05 and d<1.75 and v:dot(f)>d*.79 then
+    local ray=v*(1/d)
+    if visible142(S.corners142[h.i],h,e,ray,d) and d<castRayStatic(e,ray,2)+.065 then
+     debugDrawer:drawSphere(e+ray*.49,.002,ColorF(.43,.94,.86,.9))
+    end
+   end
+  end
+ end
+end
 local function pick(S,eye,f,held)
  local candidates=S.targetsRunning090
  if not candidates or not S.job or not S.job.physical090 then return end
- local best,score
+ local best,score,contact,depth
  local limit=math.min(2.6,castRayStatic(eye,f,3)+.065)
  local trim=held and held.trim090
  local kind=held and (held.part090 and held.part090.kind or held.run500 and held.run500:match("^([%a]+)%d$"))
  for _,h in ipairs(candidates) do
-  local v=h.p-eye
+  local point=h.p
+  if h.a and h.b then
+   local near=profile.span142(h.a,h.b,eye,f)
+   local u,v=point-eye,near-eye
+   if (v-f*v:dot(f)):length()<(u-f*u:dot(f)):length() then point=near end
+  end
+  local v=point-eye
   local d=v:dot(f)
-  if d>.05 and d<limit then
+  if d>.05 and d<limit and (held or not h.empty) and visible142(S.corners142 and S.corners142[h.i],h,eye,f,d) then
    local r=(v-f*d):length()
-   local radius=h.r
+   local radius=h.bolt and M.caption142(h) and .029 or h.r
    if held then radius=not h.bolt and h.kind==kind and math.max(.096,radius) or 0 end
    if r<radius then
-    local w=r+(h.bolt and 0 or h.kind=="wheel" and .018 or .006)
-    if not score or w<score then score,best=w,h end
+    local w=r+(h.bolt and 0 or h.a and .019 or h.kind=="wheel" and .018 or .006)
+    -- At a crossing, prefer the shaft in front rather than a slightly
+    -- better centered shaft behind it. End hardware keeps its priority.
+    local overlap=h.a and best and best.a and math.abs(w-score)<.018
+    if not score or overlap and d<depth or not overlap and w<score then score,best,contact,depth=w,h,point,d end
    end
   end
  end
@@ -641,12 +762,44 @@ local function pick(S,eye,f,held)
    end
   end
  end
+ if best and best.a then
+  return {i=best.i,kind=best.kind,key=best.key,p=contact}
+ end
  return best
 end
 function M.target(S,e,f)
+ S.tireHit141=nil
  local h=pick(S,e,f)
  S.hitRunning090=h
- return h and h.key
+ if h then return h.key end
+ -- Test at the exposed metal, never beside a removed tire.
+ for i,c in pairs(S.corners142 or {}) do
+  local dot=f:dot(c.axis)
+  if c.open and c.cover and dot<-.06 and c.key:match("^brake") then
+   local d=(c.face-e):dot(c.axis)/dot
+   if d>.05 and d<2.6 and (e+f*d-c.face):length()<.143 and d<castRayStatic(e,f,3)+.065 then
+    S.tireHit141={key=c.key,p=e+f*d}
+    return c.key
+   end
+  end
+ end
+ -- The whole visible sidewall, not a single invisible spot below the tread.
+ -- Leave the hub, cap and individual nuts to the hardware picker above.
+ for i,axis in pairs(S.tires141 or {}) do
+  local dot=f:dot(axis)
+  if dot<-.14 then
+   local v=S.facesRunning090[i]-e
+   local d=v:dot(axis)/dot
+   if d>.05 and d<2.6 then
+    local r=(v-f*d):length()
+    if r>=.164 and r<=.325 and d<castRayStatic(e,f,3)+.065 then
+     local key="brake"..sides[i]
+     S.tireHit141={key=key,p=e+f*d}
+     return key
+    end
+   end
+  end
+ end
 end
 function M.bay(S,e,f,v,cmd,delta)
  if not v or S.inspect105 then return end
@@ -665,7 +818,10 @@ end
 function M.loose(S,id,o,p,q,show)
  if o.trim090 then
   if o.trim090.kind~="wheel" then return end
-  local m=showroom and showroom.customerWheel(o.model) or o.model
+  local job=S.job
+  local ticket=S.data.business and S.data.business.service600 and S.data.business.service600.job
+  local paint=job and job.ticket==o.trim090.owner and job.paint141 or ticket and ticket.n==o.trim090.owner and ticket.cust
+  local m=showroom and showroom.customerWheel(o.model,paint) or o.model
   show("part"..id.."_"..m,m,p,q)
   return true
  end
@@ -674,7 +830,7 @@ function M.loose(S,id,o,p,q,show)
  local bench=shadetree_running600 and shadetree_running600.bench080
  if bench then
   p,q=bench.pose(S,id,o,p,q,show)
-  local trim=bench.detail(o.model)
+  local trim=k~="pad" and k~="shoe" and bench.detail((wear.variant(o.model,o.part090.wear)))
   if trim then show("trim090_"..id.."_"..trim,trim,p,q) end
  end
  if k=="pad" or k=="shoe" then

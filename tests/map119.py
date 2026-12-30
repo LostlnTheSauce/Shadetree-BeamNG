@@ -17,5 +17,12 @@ show();M.map119();assert(not map.onUpdate,"the app put it back");M.map119();asse
 card=true;S=nil;M.map119();assert(back==0)
 card=false;M.map119();M.map119();assert(back==1)
 show();M.cleanMap119(true);M.map119();assert(not map.onUpdate);M.cleanMap119(false);M.map119();assert(back==2)
+local tools=true
+shadetree_dev151={opened=function()return tools end}
+show();M.map119();assert(not map.onUpdate and back==2)
+show();M.map119();assert(not map.onUpdate)
+tools=false;M.map119();M.map119();assert(back==3)
+tools=true;show();M.map119();S={computer={}};tools=false;M.map119();assert(back==3)
+S=nil;M.map119();assert(back==4)
 ui_apps_minimap_minimap=nil;S={computer={}};M.map119()
 ''');print('PASS')

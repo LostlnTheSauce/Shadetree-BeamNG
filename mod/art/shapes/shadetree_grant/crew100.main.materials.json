@@ -49,13 +49,16 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.2,
-     0.03,
-     0.022,
+     0.2778,
+     0.0417,
+     0.0306,
      1
     ],
     "metallicFactor": 0,
-    "roughnessFactor": 0.86
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cloth.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cloth.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cloth.normal.png"
    },
    {},
    {},
@@ -70,13 +73,16 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.03,
-     0.065,
-     0.17,
+     0.0417,
+     0.0903,
+     0.2361,
      1
     ],
     "metallicFactor": 0,
-    "roughnessFactor": 0.86
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cloth.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cloth.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cloth.normal.png"
    },
    {},
    {},
@@ -91,13 +97,16 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.055,
-     0.105,
-     0.05,
+     0.0764,
+     0.1458,
+     0.0694,
      1
     ],
     "metallicFactor": 0,
-    "roughnessFactor": 0.86
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_cloth.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_cloth.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_cloth.normal.png"
    },
    {},
    {},
@@ -112,13 +121,16 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.045,
-     0.026,
-     0.015,
+     0.0626,
+     0.0362,
+     0.0209,
      1
     ],
     "metallicFactor": 0,
-    "roughnessFactor": 0.6
+    "roughnessFactor": 0.7317,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
    },
    {},
    {},
@@ -154,13 +166,16 @@
   "Stages": [
    {
     "baseColorFactor": [
-     0.012,
-     0.012,
-     0.012,
+     0.0167,
+     0.0167,
+     0.0167,
      1
     ],
     "metallicFactor": 0,
-    "roughnessFactor": 0.9
+    "roughnessFactor": 1,
+    "baseColorMap": "/art/shapes/shadetree_grant/srf160_rubber.color.png",
+    "roughnessMap": "/art/shapes/shadetree_grant/srf160_rubber.data.png",
+    "normalMap": "/art/shapes/shadetree_grant/srf160_rubber.normal.png"
    },
    {},
    {},

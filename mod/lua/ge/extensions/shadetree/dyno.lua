@@ -1,4 +1,5 @@
 -- GE and vehicle run in separate Lua VMs. tests/power12.py checks solver parity.
+local engine186=extensions and require("stgEngine186") or dofile("mod/lua/common/stgEngine186.lua")
 local M={}
 local rpm={0,900,1800,3000,4200,5500,9000}
 local profiles={
@@ -189,7 +190,7 @@ local function knot(t,x)
   return t[i]+(t[i+1]-t[i])*math.min(1,(x-4750-i*250)/250)
 end
 function M.safeRPM(stroke,risk)
-  local fpm=risk>=8 and 4300 or 4900
+  local fpm=risk%16>=8 and 4300 or 4900
   return math.min(7000,math.floor(fpm*6/stroke/250)*250)
 end
 function M.physics(d)
@@ -219,7 +220,8 @@ function M.spec(d)
   end
   return s
 end
--- Packed flags: 1 starvation, 2 leak, 4 imbalance, 8 cast crank.
+-- Packed flags: 1 starvation, 2 leak, 4 imbalance, 8 cast crank. 16 and up
+-- counts eighths of the oil lost through a loose pump or pickup.
 -- A complete original 353 set has production balance, as on the prebuilt
 -- car. This grants neither a machine-shop bonus nor forged-part strength.
 local function factorySet180(d)
@@ -233,7 +235,7 @@ end
 function M.risk(d)
   local b=d.bottom
   return (b.pump and b.pickup and b.filter and 0 or 1)
-    +(b.frontSeal and b.rearSeal and not (d.top and d.top.cover and d.top.seal==false) and 0 or 2)+((b.balanced or factorySet180(d)) and 0 or 4)+(b.forged and 0 or 8)
+    +(b.frontSeal and b.rearSeal and not (d.top and d.top.cover and d.top.seal==false) and not (shadetree_turbo130 and shadetree_turbo130.effects(d,true,0).drip>0) and 0 or 2)+((b.balanced or factorySet180(d)) and engine186.wobble(d)<.5 and 0 or 4)+(b.forged and 0 or 8)+16*engine186.starve(d)
 end
 function M.pull(d)
   local A=shadetree_assembly

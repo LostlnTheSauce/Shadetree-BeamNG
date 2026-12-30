@@ -6,20 +6,40 @@ M.colors={{"Red",.72,.06,.05},{"Orange",.96,.43,.05},{"Blue",.08,.23,.74},{"Blac
 local paint={}
 for i,c in ipairs(M.colors) do paint[i]=c[1] end
 M.options={
- block=paint,cover=paint,cap=paint,wire=paint,
- style={"Factory","Finned","Chrome","Tall"},
- air={"Stock","Chrome","Open element","Satin black"},
+ block=paint,cover=paint,cap=paint,wire={"Red","Orange","Blue","Black","Silver","Green","Rally yellow","Ivory with red boots"},
+ style={"Factory","Finned","Chrome","Tall","Black • milled fins","Alloy • copper inlay"},
+ air={"Stock","Chrome","Open element","Satin black","Milled fins • blue pleats","Spun rings • cream pleats"},
  intake={"Cast","Polished"},
  header={"Painted","Ceramic"}
 }
 M.prices={
- style={0,95,145,120},air={0,55,70,0},intake={0,180},header={0,210},
- cap={22,22,22,22,22,22},wire={46,46,46,46,46,46}
+ style={0,95,145,120,0,0},air={0,55,70,0,0,0},intake={0,180},header={0,210},
+ cap={22,22,22,22,22,22},wire={46,46,46,46,46,46,0,0}
 }
 M.can=14
 M.defaults={block=1,cover=1,air=1,wire=3,intake=1,header=1,cap=1,style=1}
 -- Row order for M.rows and M.adjust. Cans follow as rows 9 to 14.
 M.keys={"block","cover","style","air","intake","header","cap","wire"}
+-- Customer engines arrive dressed by their owners, in M.keys order. The look
+-- follows the customer's name and the save seed, never the fault, so it
+-- cannot hint at the repair. Headers stay painted: a ceramic coat could read
+-- as a reason for a header temperature difference. Purely visual.
+M.looks142={
+ {1,1,1,1,1,1,1,3}, -- factory red
+ {3,3,1,1,1,1,4,4}, -- factory blue
+ {6,6,1,1,1,1,4,4}, -- fleet green
+ {4,4,1,4,1,1,4,4}, -- black with satin cleaner
+ {2,2,1,1,1,1,4,4}, -- factory orange
+ {5,3,1,1,1,1,4,3}, -- silver block, blue covers
+ {1,1,3,2,2,1,1,1}, -- chrome dress-up on red
+ {4,4,2,3,2,1,1,1}, -- black finned, open element
+ {2,4,4,4,1,1,4,2}, -- orange with tall black covers
+ {3,5,2,2,2,1,3,3}, -- blue with silver finned covers
+ {6,6,3,3,1,1,4,6}, -- green with chrome covers
+ {5,1,4,2,2,1,1,1}, -- silver with tall red covers
+}
+-- Rows 1..6 are plain factory dress for fleet, restoration and first jobs.
+M.factory142=6
 local titles={block="Block paint",cover="Valve cover paint",style="Valve covers",air="Air cleaner",
  intake="Intake finish",header="Header finish",cap="Distributor cap",wire="Plug wires"}
 -- Seconds of steady spray at working distance. A can holds eight seconds.
@@ -29,6 +49,8 @@ local rack=vec3(-3.0,-.55,0)
 local browse=setmetatable({},{__mode="k"})
 local function int(n,a,b) return type(n)=="number" and n%1==0 and n>=a and n<=b end
 
+-- The shop finishes change the appearance of the existing part only.
+local function fixed(style) return style==3 or style>=5 end
 local function view(d)
  local f=type(d.finish)=="table" and d.finish or {}
  return setmetatable({},{__index=function(_,k)
@@ -89,7 +111,30 @@ local function charge(d,amount,name)
  if #b.journal>40 then table.remove(b.journal) end
  return true
 end
+-- A fresh table each call. The same name and seed always give the same look.
+function M.customer142(name,seed,factory)
+ if type(name)~="string" or name=="" or type(seed)~="number" then return nil end
+ local h=math.floor(seed)%2147483647
+ for i=1,#name do h=(h*31+name:byte(i))%2147483647 end
+ h=h*48271%2147483647
+ local look=M.looks142[h%(factory and M.factory142 or #M.looks142)+1]
+ local f={}
+ for i,key in ipairs(M.keys) do f[key]=look[i] end
+ return f
+end
+-- A customer's engine keeps the finish it arrived with. Paint cans and
+-- dress-up stay with the player's own projects.
+local function customer(d)
+ local c=type(d.business)=="table" and d.business.career500
+ if type(c)~="table" or type(c.jobs)~="table" or d.serial==nil then return false end
+ for _,j in ipairs(c.jobs) do if j.serial==d.serial then return true end end
+ return false
+end
+M.isCustomer142=customer
 
+function M.cancel150(d)
+ if d and d.finish then browse[d.finish]=nil end
+end
 function M.rows(d)
  local f=view(d)
  local pending=type(d.finish)=="table" and browse[d.finish] or {}
@@ -100,32 +145,45 @@ function M.rows(d)
   local value=list[n]
   local row={label=titles[key],key=key}
   if key=="block" or key=="cover" then
-   value=value..(key=="cover" and f.style==3 and "   /   Chrome plated" or "   /   Spray at the stand")
+   value=value..(key=="cover" and fixed(f.style) and "   /   Custom finish" or "   /   Spray at the stand")
   elseif pending[key] then
    local p=pending[key]
    row.price=not owns(f,key,p) and price(key,p) or nil
-   value=list[p]..(row.price and "   /   $"..row.price.."   K buy" or "   /   Owned   K fit").."   (fitted "..list[n]..")"
+   value=list[p]..(row.price and "   /   $"..row.price.."" or "   /   Owned").."   (fitted "..list[n]..")"
   else
-   value=value.."   /   Fitted   U / O browse"
+   value=value.."   /   Fitted"
+  end
+  local pick=pending[key] or n
+  row.sample=key..pick
+  if key=="style" and (pick==1 or pick==2 or pick==4) then row.sample=row.sample.."_"..f.cover end
+  row.name=list[pick]
+  row.current=list[n]
+  row.action=pending[key] and (row.price and "Buy finish • $"..row.price or "Apply finish") or nil
+  if key=="cover" and fixed(f.style) then row.detail="Return to a paintable cover to see your saved color." end
+  if key=="air" and shadetree_catalog900 and shadetree_catalog900.twin(d) then
+   row.detail="The twin carburetors use their own air cleaner. This look is saved for a single carburetor."
+  elseif key=="air" and shadetree_street120 and shadetree_street120.element(d) then
+   row.detail="Your performance element keeps its own filter color."
   end
   row.value=value
   rows[i]=row
  end
  for c=1,6 do
   local open=f.open[c]
-  rows[#rows+1]={label=paint[c].." spray can",key="can",color=c,price=M.can,
-   value="× "..f.cans[c]..(open and string.format("   (one open %d%%)",math.floor(open*100+.5)) or "").."   /   $"..M.can.."   K buy"}
+  rows[#rows+1]={label=paint[c].." spray can",key="can",sample="can"..c,color=c,price=M.can,
+   value="× "..f.cans[c]..(open and string.format("   (one open %d%%)",math.floor(open*100+.5)) or "").."   /   $"..M.can..""}
  end
  return rows
 end
 function M.adjust(d,i,delta)
  if not M.valid(d) then return false,"Check engine finish record" end
+ if customer(d) then return false,"Customer engine   /   Finish stays as delivered" end
  local f=M.ensure(d)
  local key=M.keys[i]
  if not key then
   local c=int(i,#M.keys+1,#M.keys+6) and i-#M.keys
   if not c then return false,"Choose a finish" end
-  if delta~=0 then return false,"K to buy a "..paint[c].." can" end
+  if delta~=0 then return false,"Select Buy for a "..paint[c].." can" end
   if f.cans[c]>=99 then return false,"Paint rack full" end
   if not charge(d,M.can,paint[c].." spray paint") then return false,"Insufficient cash" end
   f.cans[c]=f.cans[c]+1
@@ -139,10 +197,10 @@ function M.adjust(d,i,delta)
   local n=((pending[key] or f[key])-1+delta)%#list+1
   pending[key]=n~=f[key] and n or nil
   local cost=not owns(f,key,n) and price(key,n)
-  return true,titles[key].."   "..list[n]..(n==f[key] and "   /   Fitted" or cost and "   /   $"..cost.."   K buy" or "   /   Owned   K fit")
+  return true,titles[key].."   "..list[n]..(n==f[key] and "   /   Fitted" or cost and "   /   $"..cost.."" or "   /   Owned")
  end
  local n=pending[key]
- if not n then return false,"U / O to browse "..titles[key]:lower() end
+ if not n then return false,"Select an arrow to preview "..titles[key]:lower() end
  if not owns(f,key,n) then
   if not charge(d,price(key,n),list[n].." "..titles[key]:lower()) then return false,"Insufficient cash" end
   f.paid[key..n]=true
@@ -246,6 +304,7 @@ function M.action(S,eye,f,delta)
   if not c then return nil end
   if delta~=0 then return false,"K to take the "..paint[c].." can" end
   if S.hand or S.carry then return false,"Put the tool or part down first" end
+  if customer(S.data) then return false,"Customer engine   /   Paint your own project" end
   if not M.valid(S.data) then return false,"Check engine finish record" end
   local d=M.ensure(S.data)
   if d.cans[c]<1 then return false,paint[c].." out of stock   /   Buy cans on the laptop" end
@@ -260,9 +319,10 @@ function M.action(S,eye,f,delta)
  if delta~=0 then return false,"K spray   /   K at the paint rack to put the can back" end
  if s.on then stop(S);return true,"Spraying stopped" end
  if not onStand(S) then return false,"Mount the engine on the stand to paint" end
+ if customer(S.data) then return false,"Customer engine   /   Paint your own project" end
  local k=engineHit(S,eye,f)
  if not k then return false,"Aim at a block side or valve cover" end
- if part(k)=="cover" and view(S.data).style==3 then return false,"Chrome covers are plated   /   Choose another style to paint" end
+ if part(k)=="cover" and fixed(view(S.data).style) then return false,"This finish covers the paint   /   Choose another style to paint" end
  s.on,s.idle=true,0
  return true,"Spraying "..paint[s.color].."   /   "..names(k)
 end
@@ -293,6 +353,7 @@ function M.draw(S,dt)
  if not s then
   local c=rackHit(S,eye,f)
   if not c then return false end
+  if customer(S.data) then shadetree_workshop.hint("PAINT RACK","Customer engine   /   Paint your own project");return true end
   local v=view(S.data)
   local n=v.cans[c]
   debugDrawer:drawSphere(eye+(slot(S,c)+up*.10-eye):normalized()*.48,.004,ColorF(M.colors[c][2],M.colors[c][3],M.colors[c][4],1))
@@ -315,7 +376,7 @@ function M.draw(S,dt)
   end
   local r,why=0,"Overspray"
   if k then r,why=rate(depth) end
-  if k and part(k)=="cover" and view(S.data).style==3 then r,why=0,"Chrome plated" end
+  if k and part(k)=="cover" and fixed(view(S.data).style) then r,why=0,"Custom finish" end
   s.idle=r>0 and 0 or s.idle+dt
   if r>0 then
    local finished,progress=coat(S,k,dt*r)

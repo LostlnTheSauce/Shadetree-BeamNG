@@ -58,13 +58,13 @@
     return circle(x,y,21,cream)+label(x,y+7,'15426378'[i],22)
    })+hot(line('M156 163A45 45 0 1 1 225 152M224 137L225 152L240 148'))+label(188,136,'353',18)
   }else if(kind==='grade'||kind==='pump'){
-   title='Pump grades and portable jugs'
+   title='Gas pump and portable jug'
    shape=line('M69 215H206V42Q206 25 189 25H86Q69 25 69 42ZM54 215H221V231H54Z',gray)+
     line('M83 42H192V113H83Z',cream)+label(138,88,'GAS',30)+
     hot(line('M204 65Q257 59 241 184T299 196M248 89L237 81V55L218 35M241 88L255 115'))+
-    repeat(3,i=>line(`M${80+i*38} 135h35v28h-35Z`,cream)+label(98+i*38,154,['87','93','E85'][i],13))+
+    line('M83 135h109v28h-109Z',cream)+label(138,154,'12.4 GAL',14)+
     line('M264 155L282 131H346L355 155V231H264ZM296 131V112H338V131M270 145L260 132L272 120L283 133',cream)+
-    hot(line('M271 164H348V213H271Z')+label(310,197,'100',24))
+    hot(line('M271 164H348V213H271Z')+label(310,197,'GAS',22))
   }else if(kind==='slip'){
    title='Alder • stock 353 sample run'
    shape=line('M78 11H298V250L286 245L274 250L262 245L250 250L238 245L226 250L214 245L202 250L190 245L178 250L166 245L154 250L142 245L130 250L118 245L106 250L94 245L78 250Z',cream)+
@@ -153,10 +153,10 @@ export function manual210(p,safe){
  }).join('')
  const folio=idx+1
  const links=(art==='stand'&&idx===0?['From a bare block','Bolt sizes','Pistons & rods']:
-    idx===0?['Choosing fuel','Battery & charger','First diagnosis']:art==='bolt'?['Torque stops','Seat the heads','Into the car']:
+    idx===0?['Pinging','Battery & charger','First diagnosis']:art==='bolt'?['Torque stops','Seat the heads','Into the car']:
     art==='slip'||art==='dyno'||art==='duty'?['Read a timeslip','Read a dyno pull','Fuel under load']:
-    art==='grade'||art==='pump'?['Choosing fuel','Fill the tank','Fuel under load']:
-    ['Start here','Bolt sizes','Choosing fuel'])
+    art==='grade'||art==='pump'?['Pinging','Fill the tank','Fuel under load']:
+    ['Start here','Bolt sizes','Pinging'])
   .map(name=>p.rows.findIndex(r=>r.name===name)).filter(i=>i>=0&&i!==idx)
   .map(i=>button('row',i+1,`<span>${num(i+1)}</span>${safe(p.rows[i].name)} <b>↗</b>`)).join('')
  const entries=(Array.isArray(chapter.rows)?chapter.rows:Array.isArray(row.lines)?row.lines.map((v,i)=>[num(i+1),p.named?v:v.replace(/\bK\b/g,'E')]):[])

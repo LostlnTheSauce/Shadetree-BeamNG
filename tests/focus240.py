@@ -45,7 +45,7 @@ d.vehicle600=nil
 local ok,err=pcall(C.position,S)
 assert(not ok and err:find("end init") and d.vehicle600.panels.fender_L==1)
 C.static=static
-d.vehicle600={panels={fender_L=1,door_L=1,mirror_L=1},mode=1,fasteners120={fender_L={0,0,0},door_L={0,0}}}
+d.vehicle600={panels={fender_L=1,door_L=1,mirror_L=1,doorpanel_L=1,doorglass_L=1},mode=1,fasteners120={fender_L={0,0,0},door_L={0,0},mirror_L={0,0},doorpanel_L={0,0,0,0}}}
 eye=vec3(-1.59,1.39,1.63);f=(vec3(-.94,1.39,.68)-eye):normalized()
 S.coachTargets={fender_L=vec3(-.94,1.39,.68)}
 mode("panel","fender_L")
@@ -98,7 +98,7 @@ mode("bay")
 d.vehicle600.fasteners120={hood={0,0,0,0}}
 mode("panel","hood")
 -- Engine mount bolts beside the inner fenders, both sides, over the fender.
-d.vehicle600={panels={fender_L=1,fender_R=1,innerfender_FL=1,innerfender_FR=1},mode=1}
+d.vehicle600={panels={fender_L=1,fender_R=1,innerfender_FL=1,innerfender_FR=1},mode=1,fasteners120={innerfender_FL={0,0,0},innerfender_FR={0,0,0}}}
 S.pos={};S.mount=vec3(0,1.22,.78)
 d.service=shadetree_assembly.new().service;d.service.mounts={1,1}
 for i,s in ipairs({-1,1}) do
@@ -113,6 +113,38 @@ for i,s in ipairs({-1,1}) do
  f=(fender-eye):normalized();mode("panel",k)
  f=(fender+vec3(0,.12,.05)-eye):normalized();mode("panel",k)
  S.serviceTargets={};f=(bolt-eye):normalized();mode("panel",k)
+end
+-- A jack left by the car keeps chassis work on. Its bolts under the engine
+-- must not answer for the fuel union above them (play test after 1.8.1).
+do
+ d.vehicle600=nil;S.coachTargets={};S.serviceTargets={};S.hood180=nil
+ S.under={}
+ local union=S.mount+vec3(.132,.134,.072)
+ eye=union+vec3(.10,.75,.62);f=(union-eye):normalized()
+ local bolt=eye+f*2.15
+ assert(bolt.z<S.mount.z-.5)
+ S.underTargets={crossBolt2=bolt}
+ assert(not U.target(S,eye,f));mode("bay")
+-- Standing up from the creeper ends the chassis work it started.
+ S.data.service.stage="vehicle"
+ S.under={board183=true,hand="board501"};S.lifting=nil;S.raise=0
+ assert(not U.standUp183(S) and S.under) -- still carrying the board
+ S.under.hand=nil;S.posture155={kind="creeper",roll={}}
+ assert(not U.standUp183(S) and S.under) -- still lying on it
+ S.posture155=nil
+ assert(U.standUp183(S) and not S.under)
+ S.under={board183=true,lift="jack"}
+ assert(not U.standUp183(S) and S.under and not S.under.board183)
+ S.under={board183=true,rig350={active={front=true}}}
+ assert(not U.standUp183(S) and S.under)
+ S.under={};S.underTargets={crossBolt2=bolt}
+ -- Lying under the car it is right there again.
+ eye=bolt+vec3(.05,.3,-.45);f=(bolt-eye):normalized()
+ mode("chassis","crossBolt2")
+ -- With the engine out the bay is open from above.
+ d.service.stage="hoist";eye=union+vec3(.10,.75,.62);f=(bolt-eye):normalized()
+ assert(U.target(S,eye,f)=="crossBolt2");d.service.stage="vehicle"
+ S.under=nil;S.underTargets={}
 end
 print("PASS walk-up tools, wheels, probes, jack stands, hands, panel fasteners and pickup")
 """)

@@ -27,7 +27,7 @@ local recipes={
  {"353 boulevard",3,4,3,5,7,775,"Try a 650 vacuum carb and long runners."},
  {"353 high squeeze",4,4,3,5,17,875,"Flat crowns raise compression. Verify fuel grade and spark."},
  {"383 street stroker",3,5,4,5,8,1590,"Bore and clearance first. Pulls from low down."},
- {"408 street stroker",4,5,13,6,15,2150,"Bore and clearance first. Watch piston speed and octane."},
+ {"408 street stroker",4,5,13,6,15,2150,"Bore and clearance first. Watch piston speed and pinging."},
  {"327 short stroke",4,4,12,6,14,1750,"Stock bore and 6 inch rods. Try short gears and a 4V."},
  {"408 blown",6,7,13,6,16,2210,"Bore and clearance first. Add a blower, twin carbs and fuel supply."},
  {"383 strip",5,6,4,5,9,1640,"Bore and clearance first. Try forged beams, race fuel and a high launch."}
@@ -116,8 +116,11 @@ function M.rows(d,page)
    local spec=b.spec(a,heads[r[3]][3])
    rows[i]={name=r[1],price=r[7],spec=fmt("%.3f × %.3f   /   %.2f:1 with %s",a.bore,a.stroke,spec.cr,heads[r[3]][1]),
     tip=fmt("Crank, rods and pistons only. Try %s. %s",cams[r[2]][1],r[8]),
-    lines={b.products[r[4]][1],b.products[r[5]][1],b.products[r[6]][1],"Suggested cam   "..cams[r[2]][1],"Suggested heads   "..heads[r[3]][1]},
-    mesh="crankshaft",action="Order rotating kit"}
+    lines={b.products[r[4]][1],b.products[r[5]][1],b.products[r[6]][1],
+     fmt("Bore %.3f in   /   Stroke %.3f in   /   Rod %.3f in",a.bore,a.stroke,a.rod),
+     fmt("Pin height %.3f in   /   Piston dish %g cc",a.pin,a.dish),
+     "Suggested cam   "..cams[r[2]][1],"Suggested heads   "..heads[r[3]][1]},
+    bore140=a.bore,stroke140=a.stroke,rod140=a.rod,mesh="crankshaft",action="Order rotating kit"}
   end
   -- Induction catalog follows the rotating kits on the same sheet.
   if page==3 and shadetree_catalog900 then

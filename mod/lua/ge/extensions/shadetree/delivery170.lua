@@ -50,6 +50,41 @@ local function parcel(o)
  local p=o.pieces[1].item
  return not o.box and not (p and (unboxed(p) or p.wheel2302))
 end
+-- Orders that travel with a rack engine must never share a box with
+-- engine-specific inventory. Oversize units still unload individually.
+function M.pack140(d,after,pickup,oldJournal)
+ local queue=d.delivery170
+ if not queue then return false,"No parts shipped" end
+ local shared=shadetree_parts.repair510.shared140
+ local boxes,count={},0
+ local i=1
+ while i<=#queue.orders do
+  local o=queue.orders[i]
+  if o.id<=after then i=i+1
+  elseif not parcel(o) then
+   if pickup then return false,"Oversize freight needs truck delivery" end
+   count=count+1;i=i+1
+  else
+   local group=shared(o.pieces[1].item) and 1 or 2
+   local box=boxes[group]
+   if not box then
+    boxes[group]=o
+    if pickup and not M.hold514(d,o.id) then return false,"Pickup unavailable" end
+    count=count+1;i=i+1
+   else
+    box.at=math.max(box.at,o.at)
+    -- Freight receipts must point to the surviving parcel.
+    for _,entry in ipairs(d.business.journal) do
+     if not oldJournal[entry] then entry.spec=entry.spec:gsub("^ST%-"..o.id.." ","ST-"..box.id.." ") end
+    end
+    for _,p in ipairs(o.pieces) do box.pieces[#box.pieces+1]=p end
+    box.title="Parts order   /   "..#box.pieces.." pieces"
+    table.remove(queue.orders,i)
+   end
+  end
+ end
+ return count>0,count
+end
 local function num(x) return type(x)=="number" and x==x and x>-1e10 and x<1e10 end
 function M.valid(d)
  local s=d.delivery170
@@ -101,6 +136,9 @@ function M.valid(d)
   if o.box then
    local v=d.bay1000 and d.bay1000.items[o.box]
    if not v or v.box170~=o.id then return false end
+   if v.model=="mailer141" or v.model=="mailerOpen141" then
+    if #o.pieces~=1 or v.w~=.66 or v.l~=.241 or v.h~=.071 or (v.model=="mailerOpen141")~=(o.open==true) then return false end
+   elseif v.model~="deliveryBox170" and v.model~="deliveryBoxOpen170" then return false end
   end
  end
  for id,v in pairs(d.bay1000 and d.bay1000.items or {}) do
@@ -131,11 +169,11 @@ local function ship(d,pieces,title)
  -- Make sure the shop clock is running so the order can arrive by itself.
  if c and not (d.business and d.business.time600) then pcall(c.rows,d) end
  s.seq=s.seq+1
- local o={id=s.seq,at=now(d)+(c and M.minutes or 0),pieces=pieces,title=title}
+ local o={id=s.seq,at=now(d)+(c and not (shadetree_dev151 and shadetree_dev151.setting("instant")) and M.minutes or 0),pieces=pieces,title=title}
  s.orders[#s.orders+1]=o
  return o
 end
-local kitNames={p5plate="Wet plate kit",r6base="Roots blower kit"}
+local kitNames={p5cradle230="Wet plate kit",p5studsB196="Second wet plate"}
 function M.finish(batch,S)
  local d=batch.d
  local s=state(d)
@@ -155,7 +193,7 @@ function M.finish(batch,S)
   end
  end
  if #batch.pieces>0 then
-  local title
+  local title=batch.title
   for _,p in ipairs(batch.pieces) do title=title or kitNames[p.sku] end
   ship(d,batch.pieces,#batch.pieces>1 and title or nil)
  end
@@ -225,11 +263,25 @@ local function eta(d,o)
  local m=math.max(0,o.at-now(d))
  return string.format("%dh %02dm",math.floor(m/60),m%60),m
 end
-local function slots(S)
+-- Choose the carton once per complete manifest. Existing parcels keep their
+-- original shape through partial unpacking, switches between jobs and reload.
+local function flat(model) return model=="mailer141" or model=="mailerOpen141" end
+function M.carton141(o)
+ local m=o and #o.pieces==1 and o.pieces[1].model
+ local b=shadetree_bounds1000
+ local g=m and b and b[m]
+ if g and b.mailer141 and b.mailerOpen141 and g.h<=.041 and math.min(g.w,g.l)<=.155
+   and math.max(g.w,g.l)>.35 and math.max(g.w,g.l)<=.615 then return "mailer141",.071 end
+ return "deliveryBox170",M.box.h
+end
+local function slots(v)
  local out={}
+ local nx,ny=3,2
+ if flat(v.model) then nx,ny=2,4 end
  for layer=0,1 do
-  for j=-1,1 do for i=-1,0 do
-   out[#out+1]={M.origin.x+j*.49,M.origin.y+(i+.5)*.53,M.origin.z+M.pallet.h+layer*(M.box.h+.005)}
+  for j=1,nx do for i=1,ny do
+   out[#out+1]={M.origin.x+(j-(nx+1)*.5)*(nx==2 and .72 or .49),
+    M.origin.y+(i-(ny+1)*.5)*(ny==4 and .266 or .53),M.origin.z+M.pallet.h+layer*(v.h+.005),layer}
   end end
  end
  return out
@@ -238,21 +290,26 @@ local function footprint(a)
  local c,s=math.abs(math.cos(a.yaw or 0)),math.abs(math.sin(a.yaw or 0))
  return c*a.w+s*a.l,s*a.w+c*a.l
 end
-local function free(items,x,y,z)
+local function free(items,x,y,z,v,layer)
+ local supported=layer~=1
  for _,a in pairs(items) do
   local w,l=footprint(a)
-  if math.abs(a.x-x)<(M.box.w+w)*.5-.005 and math.abs(a.y-y)<(M.box.l+l)*.5-.005 and math.abs(a.z-z)<math.max(M.box.h,a.h)-.005 then return false end
+  local dx,dy=math.abs(a.x-x),math.abs(a.y-y)
+  if dx<(v.w+w)*.5 and dy<(v.l+l)*.5 then
+   if z<a.z+a.h-.001 and a.z<z+v.h-.001 then return false end
+   if dx<.01 and dy<.01 and math.abs(z-a.z-a.h)<.009 and w>=v.w-.002 and l>=v.l-.002 then supported=true end
+  end
  end
- return true
+ return supported
 end
 local function land(S,v)
  local items=shadetree_bay1000.bag120(S.data).items
- for _,p in ipairs(slots(S)) do
-  if free(items,p[1],p[2],p[3]) then v.x,v.y,v.z=p[1],p[2],p[3];return true end
+ for _,p in ipairs(slots(v)) do
+  if free(items,p[1],p[2],p[3],v,p[4]) then v.x,v.y,v.z=p[1],p[2],p[3];return true end
  end
  for k=0,12 do
-  local x,y=M.origin.x+M.pallet.w*.5+.35+(k%3)*.5,M.origin.y-.4+math.floor(k/3)*.45
-  if free(items,x,y,M.origin.z) then v.x,v.y,v.z=x,y,M.origin.z;return true end
+  local x,y=M.origin.x+M.pallet.w*.5+.35+(k%3)*math.max(.5,v.w+.03),M.origin.y-.4+math.floor(k/3)*.45
+  if free(items,x,y,M.origin.z,v) then v.x,v.y,v.z=x,y,M.origin.z;return true end
  end
 end
 -- At the counter the parcel is still the same paid manifest. No second stock
@@ -267,21 +324,23 @@ function M.counter510(d)
  return first
 end
 local function pack(o)
- local v=shadetree_bay1000.item120("deliveryBox170",M.title(o))
- v.box170=o.id;v.material="wood"
+ local v=shadetree_bay1000.item120(M.carton141(o),M.title(o))
+ v.box170=o.id;v.material=flat(v.model) and "cardboard" or "wood"
  return v
 end
-function M.load510(d,id)
+-- A trunk slot puts it in the driven car, otherwise it rides in the pickup bed.
+function M.trunk184(o) return pack(o) end
+function M.load510(d,id,trunk)
  local o=M.order(d,id)
  if not o or not o.hold510 or not parcel(o) then return false,"Order no longer at the counter" end
  local b=shadetree_bay1000.bag120(d)
  local v=pack(o)
  v.x,v.y,v.z=60,60,0
- v.haul390=true
+ if trunk then v.trunk170=trunk else v.haul390=true end
  o.box=shadetree_bay1000.key170(b)
  b.items[o.box]=v
  o.hold510=nil
- return true,M.title(o).."   /   In the pickup bed   /   E   Unload at home"
+ return true,M.title(o)..(trunk and "   /   In the trunk" or "   /   In the pickup bed   /   E   Unload at home")
 end
 function M.unload510(S,d,id)
  local v=d.bay1000.items[id]
@@ -391,7 +450,7 @@ function M.update(S)
    elseif first and (first.wheel2302 or first.tire090) then
     if unloadWheels(b,o) then
      table.remove(s.orders,i);changed=true
-     S.notice170=M.title(o).."   /   On the pallet between the doors   /   E   Pick up"
+     S.notice170=M.title(o).."   /   On the pallet between the doors"
     end
    else
     local v=pack(o)
@@ -409,13 +468,7 @@ function M.update(S)
   -- the visible page once, keeping the same order when earlier loose
   -- freight leaves the manifest. Never replay the delivery action.
   local a=S.computer
-  if a and a.app==170 and shadetree_workshop and shadetree_workshop.computer then
-   local selected=a.rows and a.rows[a.i]
-   a.rows=M.rows(d)
-   a.i=1
-   if selected and selected.id then
-    for i,row in ipairs(a.rows) do if row.id==selected.id then a.i=i;break end end
-   end
+  if a and a.page184=="parts" and shadetree_workshop and shadetree_workshop.computer then
    a.message=S.notice170
    shadetree_workshop.computer("refresh")
   end
@@ -436,16 +489,27 @@ function M.position(S,show)
  local q=S.rot
  show("pallet170","deliveryPallet170",S.centre+q*vec3(M.origin.x,M.origin.y,M.origin.z),q)
 end
--- Open boxes show their top pieces sitting inside. Larger items stand up through the flaps.
+-- The piece on top of an open box. Rummaging is not saved.
+local shown=setmetatable({},{__mode="k"})
+local function piece186(o)
+ local n=math.min(shown[o] or 1,#o.pieces)
+ return o.pieces[n],n
+end
+-- Thin parts travel flat. Keep bulky kits inside their packing until lifted.
 function M.loose(d,id,v,p,q,show)
  local o=v.box170 and M.order(d,v.box170)
  if not o or not o.open then return end
  -- Show the next loose model, upright when it exceeds the box footprint.
- local piece=o.pieces[1]
+ local piece=piece186(o)
  local m=piece and piece.model
  local g=m and shadetree_bounds1000[m]
  if not g then return end
  local r=q
+ if flat(v.model) then
+  if g.l>g.w then r=quatFromEuler(0,0,math.pi*.5)*q end
+  show("box"..id.."_"..m,m,p+vec3(0,0,.007)-r*vec3(g.x,g.y,g.z),r)
+  return
+ end
  if g.w>.408 and g.h<.409 and g.l<.35 then
   r=quatFromEuler(0,math.pi/2,0)*q
  elseif g.l>.35 and g.h<.35 and g.w<.408 then
@@ -454,11 +518,13 @@ function M.loose(d,id,v,p,q,show)
   return -- Oversized kit stays in its protective packing until lifted.
  end
  local height=r==q and g.h or g.w>.408 and g.w or g.l
+ if height>v.h+.04 then return end -- e.g. a long seal inside a pre-update carton
  local center=p+vec3(0,0,.052+height*.5)
  show("box"..id.."_"..m,m,center-r*vec3(g.x,g.y,g.z+g.h*.5),r)
 end
 -- An optional open-flap model replaces the closed box while it is open.
 local function look(v,o)
+ if flat(v.model) then v.model=o.open and "mailerOpen141" or "mailer141";return end
  v.model=o.open and shadetree_bounds1000 and shadetree_bounds1000.deliveryBoxOpen170 and "deliveryBoxOpen170" or "deliveryBox170"
 end
 local function sounds(k) if shadetree_spark and shadetree_spark.sound then shadetree_spark.sound(k) end end
@@ -471,9 +537,12 @@ function M.act(S,id,cmd,delta)
  local o=v and v.box170 and M.order(d,v.box170)
  if not o then return end
  if cmd=="scroll" then
-  if delta<0 and not o.open then o.open=true;look(v,o);sounds("click");return true,M.title(o).."   /   Opened   /   E   Lift out "..o.pieces[1].label end
+  if delta<0 and not o.open then o.open=true;look(v,o);sounds("click");shown[o]=nil;return true,M.title(o).."   /   Opened   /   E   Lift out "..o.pieces[1].label end
+  local _,n=piece186(o)
+  if delta<0 and #o.pieces>1 then shown[o]=n%#o.pieces+1;sounds("click");S.visualChange=true;return true,"E   Lift out "..piece186(o).label end
+  if delta>0 and o.open and n>1 then shown[o]=n-1;sounds("click");S.visualChange=true;return true,"E   Lift out "..piece186(o).label end
   if delta>0 and o.open then o.open=nil;look(v,o);sounds("click");return true,M.title(o).."   /   Closed   /   E   Carry box" end
-  return false,o.open and "Wheel up   Close flaps" or "Wheel down   Open box"
+  return false,o.open and "Scroll up   Close flaps" or "Scroll down   Open box"
  end
  if cmd~="use" or delta~=0 or not o.open then return end
  return M.take(S,id)
@@ -486,7 +555,7 @@ function M.take(S,id)
  if S.grip10 or S.hand or S.carry then return false,"Set down the part first" end
  local o,index=M.order(d,v.box170)
  if not o or o.box~=id then return false,"Check the delivery label" end
- local p=o.pieces[1]
+ local p,at=piece186(o)
  local out,key,tool
  if p.item and p.item.cargo then
   local ok,msg=shadetree_carry1000.take(S,p.item.cargo)
@@ -501,7 +570,7 @@ function M.take(S,id)
  else
   out=p.item;key=shadetree_bay1000.key170(b)
  end
- table.remove(o.pieces,1)
+ table.remove(o.pieces,at)
  if out then
   out.x,out.y,out.z=v.x,v.y,v.z+v.h;out.yaw=v.yaw or 0;out.sleep=true
   b.items[key]=out;S.grip10=key
@@ -529,8 +598,8 @@ function M.hint(S,id)
  if not o then return end
  local n=#o.pieces
  local list=n.." "..(n==1 and "piece" or "pieces")
- if o.open then return M.title(o),"E   Lift out "..o.pieces[1].label.."    /    Wheel up   Close    /    "..list end
- return M.title(o),"E   Carry box    /    Wheel down   Open    /    "..list
+ if o.open then return M.title(o),"E   Lift out "..piece186(o).label.."    /    "..(n>1 and "Scroll   Other pieces" or "Scroll up   Close").."    /    "..list end
+ return M.title(o),"E   Carry box    /    Scroll down   Open    /    "..list
 end
 -- Hands-free labels at the pallet, so the player can read orders on approach.
 function M.draw(S)
@@ -585,7 +654,7 @@ function M.rows(d)
   local pickup=canHold(d,o)
   if o.hold510 then
    where="Pickup at Alder Auto Parts"
-   tip="Bring your shop pickup to the blue counter. Press E on the parcel, then E at the truck bed. Unload at home."
+   tip="Drive to the blue counter. Press E on the box, then E at your open trunk or the shop pickup."
    action,method="Resume delivery","resume514"
   elseif o.box then
    local v=d.bay1000 and d.bay1000.items[o.box]
@@ -593,6 +662,7 @@ function M.rows(d)
    where=(onPallet and "On the pallet outside between the garage doors" or "In the bay")..(o.open and "   /   Open" or "")
    tip=o.open and "Press E to take out a part." or "Scroll down on the box to open it."
    if v and v.haul390 then where="In pickup bed";tip="At home, step out and press E on the box in the bed." end
+   if v and v.trunk170 then where="In the trunk";tip="Open the trunk and press E on the box." end
   else
    local text=eta(d,o)
    where="ETA "..text..(clock() and "   /   "..clock().label({business={time600={minute=o.at}}}) or "")
@@ -642,6 +712,7 @@ function M.status(d,sku)
  if o.box then
   local v=d.bay1000 and d.bay1000.items[o.box]
   if v and v.haul390 then return "In pickup bed   /   ST-"..o.id end
+  if v and v.trunk170 then return "In the trunk   /   ST-"..o.id end
   return "In delivery box ST-"..o.id
  end
  return "Arrives in "..eta(d,o)

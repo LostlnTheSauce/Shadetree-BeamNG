@@ -3,7 +3,7 @@
     "slotType": "barstow_bumper_F",
     "information": {
       "authors": "Shadetree",
-      "name": "Alder sprint blade F",
+      "name": "Race bumper, front",
       "value": 320
     },
     "flexbodies": [
@@ -260,7 +260,7 @@
     "slotType": "barstow_bumper_R",
     "information": {
       "authors": "Shadetree",
-      "name": "Alder sprint blade R",
+      "name": "Race bumper, rear",
       "value": 320
     },
     "flexbodies": [

@@ -166,6 +166,7 @@ local function scratch(d)
  B.prepare(d,true)
  local bag=d.bay1000
  if not bag then return end
+ bag.buildBench142=true
  local function place(v,x,z,turn)
   if not v then return end
   v.x,v.y,v.z,v.yaw=x,z==1.39 and 6.82 or 6.95,z,turn and math.pi/2 or 0
@@ -187,14 +188,32 @@ local function scratch(d)
  lower("pump",4.19,.69);lower("pickup",4.36,.69);lower("filter",4.56,.69)
  local oil=shadetree_maintenance and shadetree_maintenance.oil090
  if oil and oil.live(d) then oil.prepare(d) end
- lower("frontSeal",3.06,1.39);lower("rearSeal",3.23,1.39);lower("flywheel",2.78,1.39)
+ lower("flywheel",2.78,1.39)
+ for i,id in ipairs({"frontSeal","rearSeal"}) do
+  lower(id,1.66+i*.17,.934)
+  local seal=bag.items["crate_shortblock_"..id]
+  if seal then seal.y=6.49 end
+ end
  for i,id in ipairs({"crankgear","camgear","chain","seal","cover","balancer","pump","belt"}) do
   local x=({2.71,2.93,3.17,3.44,3.75,4.03,4.36,4.69})[i]
   loose("surgery",id,x,.18)
  end
  for i=1,2 do
-  loose("surgery","gasket"..i,-3.1+i*.24,1.04)
+  loose("surgery","gasket"..i,.492+i*.16,.934)
+  local sheet=bag.items["crate_surgery_gasket"..i]
+  if sheet then sheet.y=6.675 end
   loose("service","cover"..i,-2.6+i*.25,1.04)
+  -- New garages only. The same tagged cork strip can be used on either
+  -- detached cover. A loaded project retains its existing seals and wear.
+  local repair=shadetree_parts and shadetree_parts.repair510
+  if repair and repair.enabled(d,20) then
+   local strip=B.item120("cool550CoverSeal","Valve cover gasket")
+   if repair.detach(d,strip,"bench","cover"..i,true) then
+    strip.material,strip.label="rubber","Valve cover gasket"
+    bag.items["crate_coverSeal"..i]=strip
+    place(strip,-3.1+i*.24,1.04)
+   end
+  end
  end
  for i,id in ipairs({"dist","rotor","cap","coil"}) do loose("spark",id,-2.12+i*.21,1.04) end
  local function part(id,x,z) place(bag.items["unit_"..id],x,z) end
@@ -254,6 +273,7 @@ function M.build(i,variant)
  elseif i==8 then neglect(d)
  elseif i==9 then d.projectName="Shop truck" end
  if (i==8 or i==9) and not shadetree_career700.start(d,i) then return end
+ A.trim182(d)
  if valid(d,i) then return d end
 end
 function M.payload()

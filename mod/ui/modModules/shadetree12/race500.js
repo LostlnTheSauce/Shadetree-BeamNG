@@ -30,11 +30,29 @@ const css = `
 #race500 .rc-split small{display:block}
 #race500 .rc-keys{background:#08202a;padding:.55em 1em;color:#a8c3c8;font-size:.9em}
 #race500.rc-slip{background:#f6edda;color:#2a2c2e;border-bottom:4px dashed #3b4244;left:50%;transform:translateX(-50%);width:min(28em,55vw);font-family:Consolas,monospace}
-#race500.rc-slip .rc-head{color:#ecede8}
 #race500.rc-slip .rc-line{border-color:#68624d99;border-top-style:dashed}
 #race500.rc-slip small{color:#545045}
 #race500.rc-slip{font-size:min(1em,1.72vh);top:5vh}
 #race500.rc-slip .rc-ok{color:#066555}
+#race500.rc-slip .rc-head,#race500.rc-pass .rc-head{background:none;border:0;color:#2a2c2e;justify-content:center;font-size:1.15em;letter-spacing:.16em;padding-bottom:.1em}
+#race500.rc-pass{background:#f6edda;color:#2a2c2e;border-bottom:4px dashed #3b4244;font-family:Consolas,monospace;width:min(25em,31vw);font-size:min(1em,1.62vh)}
+#race500.rc-pass small{color:#545045}
+#race500.rc-slip .rc-head span,#race500.rc-pass .rc-head span{color:#2a2c2e}
+#race500 .rc-who{text-align:center;color:#545045;margin-bottom:.5em}
+#race500.rc-pass h3{font:800 1.7em/1.1 Consolas,monospace;text-align:center;margin:.2em 0 .1em}
+#race500 .rc-times{width:100%;border-collapse:collapse;border-block:1px dashed #68624d99;font:600 1.08em/1.42 Consolas,monospace;margin:.5em 0}
+#race500 .rc-times th{font-size:.92em;text-align:right;padding-top:.3em}
+#race500 .rc-times td{text-align:right;width:34%}
+#race500 .rc-times td:first-child{text-align:left;width:auto;white-space:pre;color:#545045}
+#race500 .rc-times .rc-big td{font-weight:800;font-size:1.13em;color:#1d2021}
+#race500 .rc-times .rc-big td:first-child{font-size:1em}
+#race500 .rc-times tr:last-child td{padding-bottom:.3em}
+#race500 .rc-mid{text-align:center;margin:.15em 0}
+#race500.rc-pass .rc-ok{color:#066555}
+#race500.rc-slip .rc-quote,#race500.rc-pass .rc-quote{color:#3c3a33;border-color:#b5793c;margin:.45em 0}
+#race500.rc-pass .rc-line,#race500.rc-slip .rc-line{border-top:1px dashed #68624d99}
+#race500.rc-pass .rc-arrow{color:#b05a1c}
+#race500.rc-pass .rc-keys,#race500.rc-slip .rc-keys{background:#e6dbc2;color:#4b473c;text-align:center}
 #race500 .rc-align{position:relative;height:.63em;border-radius:.22em;background:linear-gradient(90deg,#354752 44%,#285f55 44%,#285f55 56%,#354752 56%);margin:.52em 0}
 #race500 .rc-align i{position:absolute;width:.86em;height:1.1em;border:1px solid #0b1b20;top:-.28em;transform:translateX(-50%);border-radius:.25em}
 #race500 .rc-achieve{background:#faca82;color:#222b32;border-left:4px solid #ce7842;padding:.36em .54em;margin-top:.45em;font-size:.92em}
@@ -57,16 +75,60 @@ function podium(p){
   (f.payout?line('Purse + bonus','$'+f.payout,'rc-ok'):'')+bonus(f)+
   line('Podium target',time(p.target))+'</div>'+foot('Ctrl Shift J   ·   Close qualifying')
 }
+// Laid out like the slip from a real timing tower: one line per beam, a lane a side.
+function times(p,other){
+ const o=p.otherSplits||{},both=!!other&&Number.isFinite(p.otherET)
+ const row=(name,a,b,d=3,big='')=>'<tr class="'+big+'"><td>'+name.padEnd(5)+'...</td><td>'+n(a,d)+'</td>'+(both?'<td>'+n(b,d)+'</td>':'')+'</tr>'
+ return '<table class="rc-times">'+(both?'<tr><th></th><th>YOU</th><th>'+html(String(other).toUpperCase())+'</th></tr>':'')+
+ (p.dial?row('DIAL',p.dial,p.otherDial,2):'')+
+ row('R/T',p.rt,p.otherRT)+row("60'",p.feet60,o.feet60)+row('330',p.ft330,o.ft330)+row('1/8',p.eighth,o.eighth)+row('MPH',p.eighthSpeed,o.eighthSpeed,2)+
+ row('1000',p.ft1000,o.ft1000)+row('1/4',p.quarter,p.otherET,3,'rc-big')+row('MPH',p.quarterSpeed,p.otherMPH,2,'rc-big')+'</table>'
+}
+// Who won, by how much, and why when the clock alone does not explain it.
+function verdict(p,other){
+ const parts=String(p.result||'').split('/').map(t=>t.trim()).filter(Boolean)
+ if(!p.valid||!other)return {title:p.valid?n(p.quarter)+' s':parts[0]||'No time',why:p.valid?n(p.quarterSpeed,1)+' mph':parts.slice(1).join(' · ')||'No time for this pass'}
+ const gap=n(Math.abs(p.margin))+' s'
+ if(p.reason==='Dead heat')return {title:'Dead heat',why:''}
+ const title=p.win?'You won':other+' won'
+ if(p.reason!=='At the stripe')return {title,why:p.reason+(Number.isFinite(p.margin)?' by '+gap:'')}
+ const hole=!p.dial&&(p.win?p.quarter>p.otherET:p.quarter<p.otherET)
+ return {title,why:'by '+gap+(hole?p.win?' · You ran slower but left first':' · You ran quicker but left later':' at the finish')}
+}
+function money(p){
+ if(!p.payout)return ''
+ return '<div class="rc-mid"><b class="rc-ok">+$'+html(p.payout)+'</b>'+(p.bonus?p.bonus===p.payout?' from '+html(p.sponsor):', $'+html(p.bonus)+' of it from '+html(p.sponsor):'')+'</div>'
+}
+function rewards(p){
+ const awarded=Array.isArray(p.milestones)?p.milestones:[]
+ return (p.prize098?'<div class="rc-achieve"><strong>You won his part: '+html(p.prize098)+'</strong><br>Coming to the pallet outside the garage.</div>':'')+
+ (awarded.length?'<div class="rc-achieve"><strong>'+html(awarded[0])+'</strong>'+(awarded.length>1?' + '+(awarded.length-1):'')+(p.award130?' · $'+html(p.award130)+' included':'')+'</div>':'')+
+ (p.rivalRecord||p.nextCar?'<div class="rc-mid">'+[p.rivalRecord,p.nextCar&&'Next: '+p.nextCar].filter(Boolean).map(html).join(' · ')+'</div>':'')
+}
+function pass(p){
+ const v=p.waiting?{title:n(p.quarter)+' s',why:'Waiting for '+(p.other||'the other lane')+' to finish'}:verdict(p,p.other)
+ const top='<h3>'+html(v.title)+'</h3>'+(v.why?'<div class="rc-mid">'+html(v.why)+'</div>':'')
+ if(p.waiting)return head('ALDER DRAG STRIP','')+'<div class="rc-body">'+top+'</div>'
+ const best=p.personalBest?'<div class="rc-mid rc-ok"><b>Best yet with this setup</b></div>':p.valid&&p.best183?'<div class="rc-mid">Best with this setup: '+n(p.best183)+' s</div>':''
+ // Rolling out at speed: the outcome and the way back. The slip can wait.
+ if(!p.slow&&p.valid)return head('ALDER DRAG STRIP','')+'<div class="rc-body">'+top+(p.other?'<div class="rc-mid">'+n(p.quarter)+' s · '+n(p.quarterSpeed,1)+' mph</div>':'')+guide(p)+'</div>'+foot('Slow down for your time slip')
+ return head('ALDER DRAG STRIP','')+'<div class="rc-body">'+(p.valid&&p.build?'<div class="rc-who"><small>'+html(p.build)+'</small></div>':'')+top+
+ (p.valid?times(p,p.other):'')+best+money(p)+rewards(p)+
+ (p.unsaved?'<div class="rc-mid"><b>Time slip not saved</b></div>':'')+
+ (p.talk?'<div class="rc-quote">Wes: “'+html(p.talk)+'”</div>':'')+
+ (p.gap098?'<div class="rc-mid">'+html(p.gap098)+'</div>':'')+
+ (p.advice?.[0]?'<div class="rc-line"><small>'+html(p.advice[0])+'</small></div>':'')+guide(p)+'</div>'+
+ (p.collect?'<button class="rc-keys" style="pointer-events:auto;width:100%;font-weight:700" data-slip="collect">Collect time slip   ·   Ctrl Shift J</button>':foot('Ctrl Shift J   ·   Close'))
+}
 function slip(p){
- return head('ALDER   /   TIMING',p.lane?p.lane+' lane':'¼ MILE')+'<div class="rc-body"><h3>'+html(p.event)+'</h3><small>'+html(p.date)+'</small><div class="rc-line">'+html(p.build)+'</div><div class="rc-line">'+
+ const v=verdict(p,p.opponent)
+ return head('ALDER DRAG STRIP','')+'<div class="rc-body"><div class="rc-who"><small>'+html(p.event)+(p.lane?' · '+html(p.lane)+' lane':'')+' · '+html(p.date)+'<br>'+html(p.build)+'</small></div><h3 style="text-align:center">'+html(v.title)+'</h3>'+(v.why?'<div class="rc-mid">'+html(v.why)+'</div>':'')+
+ (p.valid?times(p,p.opponent):'')+
+ (p.mph60!=null?line('0-60 mph',n(p.mph60)+' s'):'')+
  (p.kg?line('As staged',n(p.kg*2.20462262,0)+' lb'+(p.whp?' · '+n(p.whp,1)+' whp on file':'')):'')+
  (p.rearTemp!=null?line('Rear at launch',n(p.rearTemp,0)+'°C  ·  '+n(p.burnTime||0,1)+' s burnout'):'')+
- (p.launch?line('Two-step',p.launch+' rpm'):'')+
- line('Reaction',n(p.rt))+
- [['60 ft','feet60'],['330 ft','ft330'],['1/8 mi','eighth'],['1,000 ft','ft1000'],['1/4 mi','quarter']].map(([name,k])=>line(name,n(p[k])+' s  ·  '+n(p[k+'Speed'],1)+' mph')).join('')+'</div>'+
- (p.opponent?'<div class="rc-line">'+line(p.opponent,n(p.otherET)+' s  ·  RT '+n(p.otherRT))+(p.dial?line('Dial / rival',n(p.dial,2)+' / '+n(p.otherDial,2)):'')+'</div>':'')+
- '<div class="rc-line"><h3>'+html(p.result)+'</h3>'+line('Entry / payout','$'+(p.entry||0)+' / $'+(p.payout||0))+bonus(p)+
- (p.personalBest?line('This setup','PERSONAL BEST','rc-ok'):'')+challenge130(p)+'</div></div>'+foot('Ctrl Shift J   ·   Put away slip')
+ (p.launch?line('Two-step',p.launch+' rpm'):'')+(p.entry?line('Entry','$'+p.entry):'')+
+ '<div class="rc-line">'+(p.personalBest?'<div class="rc-mid rc-ok"><b>Best yet with this setup</b></div>':'')+money(p)+rewards(p)+'</div></div>'+foot('Ctrl Shift J   ·   Put away slip')
 }
 function map(m){
  if(!m)return ''
@@ -104,20 +166,6 @@ function dash(p){
  if(p.quote&&p.phase==='approach'&&!p.burn)t+='<div class="rc-quote">“'+html(p.quote)+'”</div>'+line('Scouting target',n(p.target,1)+' s')
  return t
 }
-function finish290(p){
- if(p.dial||![p.quarter,p.rt,p.otherET,p.otherRT,p.margin].every(Number.isFinite))return ''
- const difference=p.otherRT-p.rt
- const hole=(p.quarter>p.otherET&&p.margin>0)||(p.quarter<p.otherET&&p.margin<0)
- return line(hole?(p.margin>0?'Won on reaction':'Lost on reaction'):difference>0?'Earlier off the line':difference<0?'Later off the line':'Even reaction',n(Math.abs(difference))+' s',difference>0?'rc-ok':'')
-}
-function challenge130(p){
- const awarded=Array.isArray(p.milestones)?p.milestones:[]
- return finish290(p)+(p.talk?'<div class="rc-quote">Wes: “'+html(p.talk)+'”</div>':'')+(p.gap098?'<div class="rc-line">'+html(p.gap098)+'</div>':'')+(p.rivalRecord?line('Career',p.rivalRecord):'')+
-  (p.prize098?'<div class="rc-achieve"><strong>Won: '+html(p.prize098)+'</strong><br>Coming to the pallet outside the garage.</div>':'')+
-  (p.nextCar?line('Wes next time',p.nextCar):'')+
-  (awarded.length?'<div class="rc-achieve"><strong>'+html(awarded[0])+'</strong>'+(awarded.length>1?' + '+(awarded.length-1):'')+
-  (p.award130?' · $'+html(p.award130)+' included':'')+'</div>':'')
-}
 function center130(p){
  const a=p.align
  if(!a||![a.x,a.y,a.yaw].every(Number.isFinite))return ''
@@ -140,17 +188,13 @@ function pits130(p){
 }
 function drag(p){
  if(p.pit)return pits130(p)
- return head('ALDER   /   RACE NIGHT',p.fee?'$'+p.fee+' ENTRY':'FREE')+'<div class="rc-body"><h3>'+html(p.waiting?'Waiting for the other lane':p.result||p.name)+'</h3>'+
+ return head('ALDER   /   RACE NIGHT',p.fee?'$'+p.fee+' ENTRY':'FREE')+'<div class="rc-body"><h3>'+html(p.name)+'</h3>'+
  (p.dial?line('Your dial / rival',n(p.dial,2)+' / '+n(p.otherDial,2)):'')+
- (p.other?line(p.other,p.result?n(p.otherET)+' s · RT '+n(p.otherRT):p.phase==='running'?(p.gap>0?'+':'')+n(p.gap,1)+' m':p.physical?(p.aiET?n(p.aiET)+' s':p.rivalId?'LIVE AI':'STAGE AT ALDER'):'PACE CAR'):'')+
- (p.result&&Number.isFinite(p.margin)?line('Decision',n(Math.abs(p.margin))+' s'):'')+
+ (p.other?line(p.other,p.phase==='running'?(p.gap>0?'+':'')+n(p.gap,1)+' m':p.physical?(p.aiET?n(p.aiET)+' s':p.rivalId?'LIVE AI':'STAGE AT ALDER'):'PACE CAR'):'')+
  dash(p)+center130(p)+
  (p.phase==='running'&&p.sixty?line('60 ft'+(p.eighth?'   /   ⅛ mi':''),n(p.sixty)+(p.eighth?'   /   '+n(p.eighth):'')+' s','rc-ok'):'')+
- (p.result&&p.personalBest?line('This setup','PERSONAL BEST','rc-ok'):'')+challenge130(p)+
- (p.result&&p.advice?.[0]?'<div class="rc-quote">'+html(p.advice[0])+'</div>':'')+
- (p.burn?line('Burnout zone',n(p.slip,0)+' mph slip · '+n(p.burnTime||0,1)+' s','rc-ok'):'')+
- (p.payout?line('Winnings','+$'+p.payout,'rc-ok'):'')+bonus(p)+guide(p)+'</div>'+
- (p.collect?'<button class="rc-keys" style="pointer-events:auto;color:#ffbd75;width:100%;font-weight:700" data-slip="collect">Collect time slip   ·   Ctrl Shift J</button>':p.result&&p.label?foot('Stop by Timing for a slip or return to staging for another pass'):p.burn?foot('Optional burnout · Watch rear tire temperature'):p.physical&&!p.result?foot('Creep up to the beams. Leave on the green at the tree.'):p.phase==='approach'&&!p.align?foot('Pit canopy · Right of the burnout lanes'):'')
+ (p.burn?line('Burnout zone',n(p.slip,0)+' mph slip · '+n(p.burnTime||0,1)+' s','rc-ok'):'')+guide(p)+'</div>'+
+ (p.burn?foot('Optional burnout · Watch rear tire temperature'):p.physical?foot('Creep up to the beams. Leave on the green at the tree.'):p.phase==='approach'&&!p.align?foot('Pit canopy · Right of the burnout lanes'):'')
 }
 export function race500(root,p){
  let el=root.getElementById('race500')
@@ -161,9 +205,13 @@ export function race500(root,p){
    if(e.target?.dataset?.slip==='collect')window.bngApi.engineLua('if shadetree_strip then shadetree_strip.collect290() end')
   }
  }
- if(el.style)el.style.top=p&&p.kind!=='lap'&&p.kind!=='slip'?'22vh':''
- el.className=p&&p.kind==='slip'?'rc-slip':''
- const next=!p||p.quiet&&!p.result&&!p.waiting&&!p.pit?'':p.kind==='slip'?slip(p):p.kind==='lap'?lap(p):drag(p)
+ // One slip after a pass. It replaces the timing panel across the screen.
+ const over=!!p&&p.kind==='drag'&&!p.pit&&!!(p.result||p.waiting)
+ if(el.style)el.style.top=over?'12vh':p&&p.kind!=='lap'&&p.kind!=='slip'?'22vh':''
+ el.className=over?'rc-pass':p&&p.kind==='slip'?'rc-slip':''
+ const tower=root.getElementById('strip')
+ if(tower?.style)tower.style.visibility=over?'hidden':''
+ const next=!p||p.quiet&&!p.result&&!p.waiting&&!p.pit?'':p.kind==='slip'?slip(p):p.kind==='lap'?lap(p):over?pass(p):drag(p)
  // Keep the button under the pointer between mouse-down and mouse-up.
  if(p?.collect&&el.slipCard===next)return
  el.slipCard=p?.collect?next:null

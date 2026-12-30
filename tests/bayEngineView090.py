@@ -54,7 +54,8 @@ do
  S.targetsRunning090=saved
 end
 local masks=cars[S.bayCar].alpha
-assert(masks.sg4_filter==0 and masks.sg4_m4fuelFilter1==1 and S.bayEngineDraw090.bay090_cleaner_bayAir090)
+local cleaner=dofile("mod/lua/common/stgFreight090.lua").cleaner142(S.job)
+assert(masks.sg4_filter==0 and masks.sg4_m4fuelFilter1==1 and S.bayEngineDraw090["bay090_cleaner_"..cleaner])
 for _,key in ipairs({"sg4_filterOpen","sg4_m4fuelFilter2"}) do
  assert(masks[key]==0)
  masks[key]=.5
@@ -101,7 +102,8 @@ assert(T.select(d,"combo","1/2"))
 act("bayDrain",-1,true)
 assert(S.job.engine090.coolant>0)
 
-assert(not shadetree_direct1000.prepare(S) and not S.ready1000 and not S.maintenance)
+assert(not shadetree_direct1000.prepare(S));shadetree_direct1000.finish(S)
+assert(not S.ready1000 and not S.maintenance)
 local function rendered()
  local points={}
  local function place(k,p,r,mesh) points[k]={p=p,mesh=mesh} end

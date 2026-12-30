@@ -53,7 +53,7 @@ end
 assert(shadetree_systems.buy(d,1))
 local balance=d.business.cash
 local title,msg=atCounter()
-assert(title=='ALDER AUTO PARTS' and msg:find('Take to pickup'),msg)
+assert(title=='ALDER AUTO PARTS' and msg:find('Pick up box'),msg)
 assert(not W.useRoad(d,0,function()return false end))
 assert(not D.order(d,1).hold510 and not W.carry400())
 use()

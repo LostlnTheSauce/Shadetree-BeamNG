@@ -66,6 +66,14 @@ local function messages(d)
  if wes then table.insert(out,1,{from="Wes",text=wes.text.."\nOther lane is yours whenever you want it.",time=""}) end
  local visit=shadetree_career500 and shadetree_career500.visit290 and shadetree_career500.visit290(d)
  if visit then table.insert(out,1,{from=visit.name,text=visit.complaint.."  "..visit.action,time="$"..visit.quote}) end
+ -- Letters to the shop. The ones that want an answer get it here.
+ local mail=shadetree_career500 and biz(d) and safe(shadetree_career500.rows,d,6) or {}
+ for i=2,#mail do
+  local r=mail[i]
+  local subject,status=tostring(r.spec):match("^(.-)%s+/%s+(%a+)$")
+  local open=(status=="New" or status=="Read" and r.action~="Filed") and r.action or nil
+  out[#out+1]={from=r.name,text=(subject and subject..": " or "")..table.concat(r.lines or {r.tip},"\n"),time=status or "",verb184=open,id184=open and i or nil}
+ end
  local rows=mailbox(d)
  for i=2,#rows do
   local r=rows[i]

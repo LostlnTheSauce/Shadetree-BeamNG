@@ -1,5 +1,6 @@
 """353 coolant circuit, in mm. One accessible captive screw per connection.
-Run after the legacy casting and trim generators for both workshop and road."""
+Run after the legacy casting and trim generators for both workshop and road.
+Finish with thermostat142.py and regenerate bounds and previews to keep the current neck and hose routing."""
 from pathlib import Path
 import re
 exec(Path('art120.py').read_text().split("cast('steel807',-57")[0])

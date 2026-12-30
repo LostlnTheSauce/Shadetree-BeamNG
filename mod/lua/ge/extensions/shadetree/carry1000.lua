@@ -257,7 +257,7 @@ function M.ship090(d,label,records)
  order.title,order.pieces=label,parts
  for _,v in ipairs(records) do s.items[v.uid]=v end
  s.seq=s.seq+#records;d.carry1000=s
- return true,shadetree_delivery170.title(order).."   /   Check Deliveries for pickup or arrival"
+ return true,shadetree_delivery170.title(order).."   /   See Coming to you on the laptop"
 end
 function M.take(S,token)
  local d=S and S.data

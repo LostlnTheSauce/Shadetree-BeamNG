@@ -16,6 +16,8 @@ local kits={
  {12,"Oil inspection kit",40,"Look for wear debris with a drain magnet and a filter cutter.","magnet","filter"},
  {16,"Dial indicator",56,"Pull and push a raised wheel, then repeat at the bare hub. Compare both sides.","dial092"},
  {18,"Straightedge and feelers",42,"Lay the bar on the gasket face of a removed head. Find the thickest blade that slides under it.","edge097"},
+ {19,"Brake lining gauge",0,"Red tray. Remove the wheel and aim at the edge of a pad. Lift the drum off to measure shoes.","lining141"},
+ {20,"Dial caliper",45,"With the engine on the stand, measure bores, stroke, rods and bearing gaps before ordering pistons or shells.","caliper183"},
  {17,"Remote starter switch",38,"Clip to battery + and the starter S terminal. Bump the engine while watching rocker travel.","remote092"}
 }
 local prices,byTool={},{}
@@ -42,7 +44,7 @@ function M.spare110(d,k)
  local s,kit=spares(d),byTool[k]
  return s and kit and s[kit[5]]==true or false
 end
-local function pairable(row) return row[1]~=18 end
+local function pairable(row) return row[1]~=18 and row[1]~=19 and row[1]~=20 end
 -- Bought tools travel like any other order: a box on the pallet, and nobody
 -- owns what is in it until it comes out.
 local kinds={first=true,spare=true,hand=true}
@@ -257,6 +259,9 @@ function M.buy(d,n,save)
  if d.business and save and n>=104 and n<=118 then return second(d,n-100,save) end
  local b,p=d.business,plan(d)
  if b and n==15 and save then
+  local t=shadetree_tripod070
+  local blocked=t and t.blocked1500 and t.blocked1500(d)
+  if blocked then return false,blocked end
   local old=d.garage
   local g={level=0,light=1,tripod=0}
   for key,value in pairs(old or {}) do g[key]=value end
@@ -265,7 +270,9 @@ function M.buy(d,n,save)
   local ok,written=pcall(save,d)
   if not ok or not written then d.garage=old;return false,"Could not save the work light" end
   if g.tripod==0 then return true,"Work light put away" end
-  return true,g.spot070 and "Light back where you left it." or "Light beside the car on the left. E on the mast to move it."
+  local where=g.spot070 and "Light back where you left it." or "Light to the left of the car."
+  local action=type(g.lamp095)=="table" and g.lamp095.low==true and "raise" or "lower"
+  return true,where.." Grab the mast to move it. Use the red clamp to "..action.." it."
  end
  if b and n==99 and save then
   local old=b.spots350
@@ -377,6 +384,14 @@ function M.consume(d,save,hp,loaded)
   return used and " / Credit retained (save failed)" or ""
  end
  return (used and " / Ticket used" or "")..(note and " / "..note or "")
+end
+function M.kits151(d)
+ local b=d.business
+ if b.tools350 then for _,kit in ipairs(kits) do if kit[3]>0 then b.tools350[kit[5]]=true end end end
+ local T=shadetree_tools1000
+ for _,row in ipairs(T.items) do if row.price>0 then T.unpack110(d,row.id) end end
+ shadetree_undercar.ensure(d).postLift=true
+ return true,"Lift, diagnostic kits and hand tools available"
 end
 return M
 

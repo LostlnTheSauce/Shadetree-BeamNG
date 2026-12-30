@@ -139,6 +139,25 @@ local function hit(S,eye,f)
  if S.orbit or not S.centre then return end
  local t=S.cartTargets
  if t then
+   if t.build142 then
+     -- Work across the whole shaft, with separate lanes for the two journals.
+     local axis=S.rot*vec3(1,0,0)
+     local u=f:dot(axis)
+     local best,slot=math.huge,nil
+     for i=1,3,2 do
+       local v=S.pickSlots and S.pickSlots[i]
+       if v and v.n>0 then
+         local r=t[i]-eye
+         local half=i==1 and .303 or .338
+         local x=(u*f:dot(r)-axis:dot(r))/math.max(.000001,1-u*u)
+         local p=r+axis*math.max(-half,math.min(half,x))
+         local depth=f:dot(p)
+         local miss=(f*depth-p):length()
+         if depth>.04 and depth<2.1 and miss<(i==1 and .055 or .091) and miss<best then best,slot=miss,i end
+       end
+     end
+     if slot then return slot,true end
+   end
    local v=t.centre-eye
    local front=S.rot*vec3(1,0,0)
    local side=S.rot*vec3(0,-1,0)
@@ -157,7 +176,7 @@ local function hit(S,eye,f)
        local depth=r:dot(f)
        local offset=f*depth-r
        local error=offset:length()
-       if depth>.04 and depth<2.45 and math.abs(offset:dot(side))<.155
+       if not (t.build142 and (i==1 or i==3)) and depth>.04 and depth<2.45 and math.abs(offset:dot(side))<.155
            and math.abs(offset:dot(front))<.319 and math.abs(offset.z)<.18
            and error<best then best,which=error,i end
      end
@@ -210,6 +229,7 @@ function M.position(S,spawn,move)
    local shift=({vec3(0,.30,0),vec3(0,0,-.053),vec3(0,-.032,0),vec3(0,0,.052)})[id]
    if id==1 and v.id>1 then model=model..v.id end
    local anchor=p+q*shift
+   if k=="carry_" and S.view140 then anchor,q=shadetree_bay1000.inspect140.pose(S,v,anchor,q) end
    if k=="carry_" and wear510 then
     local close,turn=wear510.inspect(S,v,({"cam","head","crank","piston"})[id],v.angle)
     if close then anchor,q=close,turn end
@@ -240,11 +260,15 @@ function M.position(S,spawn,move)
  -- Named garages use the toolbox. The first builds' bench ratchet did nothing there.
  if S.rear1000 then t.ratchet=nil end
  S.cartTargets=t
+ t.build142=S.loft130 and S.data.bay1000 and S.data.bay1000.buildBench142 and S.data.business and S.data.business.careerSlot==10
  if not S.loft130 then put("rollingCart","serviceCart",c,q) else t.handle=nil end
  if t.ratchet and S.data.loc.ratchet and S.data.loc.ratchet>0 then put("cartTool","ratchet",t.ratchet-up*.037,q) end
  S.pickSlots={}
  for i=1,4 do
    t[i]=c+q*vec3((i-2.5)*.32,0,shifts[i])
+   if t.build142 and (i==1 or i==3) then
+     t[i]=S.centre+S.rot*vec3(1.331,i==1 and 6.375 or 6.524,i==1 and .960 or 1.0165)
+   end
    local items,j=options(S,i)
    local v=items[j]
    if v then
@@ -336,6 +360,15 @@ end
 function M.liftHead118(S,b)
  local d,H=S.data,shadetree_heads1000
  if S.carry or S.hand or S.grip10 then return false,"Free your hands first" end
+ local spare=S.cradles118 and S.cradles118[b] and S.cradles118[b].spare195
+ if spare then
+  if d.top.stock[spare]<1 then return false,"No head on this cradle" end
+  local kept=d.heads1000 and d.heads1000.kept195 and d.heads1000.kept195[tostring(b)]
+  local mine=kept and kept.sku==spare or nil
+  if S.spare195 then S.spare195[b]=nil end
+  S.dirtyBench1000=true
+  return pick(S,{kind=2,id=spare,refit=mine,n=mine and b}),"Cylinder head   /   In hand"
+ end
  local id=H and H.sku(d,b)
  if not id or d.top.stock[id]<1 then return false,"No head on this cradle" end
  local n=0
@@ -352,6 +385,7 @@ function M.cradle118(S,b)
  if not v or v.kind~=2 then return end
  if v.refit and v.n and v.n~=b then return false,"That head goes on the "..(v.n==1 and "front" or "rear").." cradle" end
  S.carry=nil
+ S.spare195=S.spare195 or {};S.spare195[b]=v.id
  if v.refit and shadetree_motor700 and shadetree_motor700.front then shadetree_motor700.front(d,v.id,d.top.stock[v.id],seat118(d,v.id,b)) end
  S.dirtyBench1000=true
  return true,"Head on the bench"
@@ -388,7 +422,8 @@ function M.act(S,eye,f,delta,aimed)
  if not S.centre or not S.data.bottom or (S.hand and S.hand~="ratchet") then return nil end
  local carried=S.carry
  -- A casting can be grabbed anywhere, not just at its centre mark.
- if carried or delta~=0 then aimed=nil end
+ -- The shared picker can supply the bank when aiming anywhere on its deck.
+ if delta~=0 then aimed=nil end
  local i=not aimed and hit(S,eye,f)
  if i=="ratchet" and delta==0 then return ratchet(S) end
  if S.hand then return nil end
@@ -399,7 +434,7 @@ function M.act(S,eye,f,delta,aimed)
  elseif i=="ratchet" then return false,"K to pick up the ratchet" end
  if i then
    if carried then
-     if delta~=0 then return false,"K to put down before browsing" end
+     if delta~=0 then return false,"K to set down before browsing" end
      S.carry=nil
      return true,"Returned to parts table"
    end
@@ -424,8 +459,9 @@ function M.act(S,eye,f,delta,aimed)
    carried.angle=((carried.angle or 0)+delta*math.pi/8)%(2*math.pi)
    return true
  end
- if carried and carried.bench130 and kind==2 and kind==carried.kind and key and tonumber(key:match("(%d+)$"))~=carried.bench130 then
-   return false,"Aim at bank "..carried.bench130
+ local bank=carried and (carried.bench130 or carried.refit and carried.n)
+ if bank and kind==2 and kind==carried.kind and key and tonumber(key:match("(%d+)$"))~=bank then
+   return false,"Aim at bank "..bank
  end
  if carried and carried.kind==4 and (kind~=4 or on) then
    return false,on and kind==4 and "Bore occupied   /   Choose an empty bore" or "Aim at any empty bore"
@@ -438,7 +474,9 @@ function M.act(S,eye,f,delta,aimed)
  if carried then
    selectPart(S,carried)
    if shadetree_surface280 then carried.unused280=shadetree_surface280.wear(d,carried)==0 end
+   d.top.hand195=kind==2 and {id=carried.id,refit=carried.refit} or nil
    local ok,msg=transfer(module,d,key,carried.refit)
+   d.top.hand195=nil
    if ok then
      if shadetree_surface280 then shadetree_surface280.fit(d,key,carried) end
      if kind==4 and carried.bench130 then

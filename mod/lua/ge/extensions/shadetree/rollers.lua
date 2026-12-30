@@ -92,12 +92,12 @@ function M.toggle()
  if run then stop();return true end
  if panel and panel.state=="results" then leaving=v and v:getID();hide();return true end
  if shadetree_garage290 and not shadetree_garage290.access(record160) then
-  ui_message("Laptop / Shop equipment / Pay for a pull or install the dyno",5,"stgRollers")
+  require("stgSay193").say("Laptop / Lift, dyno and stand / Pay for a pull or buy the dyno",5,"stgRollers")
   return false
  end
  local ready,x,y,a=pose(v)
  if not ready then
-  ui_message(not center and "Pin the garage first. The dyno is 9 m to its right." or "Close the workshop and stop with rear tires on the dyno.",4,"stgRollers")
+  require("stgSay193").say(not center and "Pin the garage first. The dyno is 9 m to its right." or "Close the workshop and stop with rear tires on the dyno.",4,"stgRollers")
   return false
  end
  leaving=nil
@@ -140,7 +140,9 @@ local function complete(code)
   panel.points,panel.peakHP,panel.peakNm={},0,0
  elseif #panel.points>=5 then
   local h=M.history()
-  table.insert(h,1,{setup160=tag,points=panel.points,peakHP=panel.peakHP,peakNm=panel.peakNm,label=label,gears=gears,temp=temp and temp-273.15 or nil,date=os.date("%Y-%m-%d %H:%M:%S")})
+  local drive=session.career and shadetree_chassis and shadetree_chassis.driveline and shadetree_chassis.driveline(session.career)
+  table.insert(h,1,{setup160=tag,points=panel.points,peakHP=panel.peakHP,peakNm=panel.peakNm,label=label,gears=gears,
+   gear150=session.gear150,final150=drive and drive.final or nil,temp=temp and temp-273.15 or nil,date=os.date("%Y-%m-%d %H:%M:%S")})
   if #h>8 then table.remove(h) end
   local ok,result=pcall(jsonWriteFile,path,h,true)
   local receipt=""
@@ -183,6 +185,10 @@ function M.reading(id,k,code,rpm,hp,nm,speed,throttle,gear,pedal)
  run.rpm=panel.rpm
  if throttle<.90 then run.full340=nil end
  if run.window and #run.window==7 and run.window[7].rpm>run.window[1].rpm-100 and hp>2 and hp<4000 and nm<4000 then
+  -- Label only gears contributing to the curve. The driver can select
+  -- neutral before the drums stop. Zero denotes a multi-gear trace.
+  if not run.gear150 then run.gear150=gear
+  elseif run.gear150~=gear then run.gear150=0 end
   run.start160=math.min(run.start160 or rpm,rpm)
   run.rise160=math.max(run.rise160 or 0,rpm-run.start160)
   if throttle>=.90 then

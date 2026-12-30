@@ -113,7 +113,9 @@ act(k)
 turn(k,1)
 act(boot)
 verify()
-assert(bag.items[wrong] and not bag.items[core] and b.cash==250 and c.advance090<250)
+assert(bag.items[wrong] and bag.items[core].part090.takeoff142 and b.cash==250 and c.advance090<250)
+local bin=dofile("mod/lua/common/stgBin100.lua")
+assert(bin.value(d,bag.items[core]) and not bag.items[core].part090.owner)
 job(11)
 act("bayMinus")
 turn("bayMinus",-1)
@@ -221,7 +223,21 @@ collect(lid)
 act("bayCleaner")
 turn("bayCleanerNut",1)
 verify()
-assert(not next(bag.items))
+reload()
+assert(bag.items[old].info.cb065.bowl1>28 and bin.value(d,bag.items[old])==6)
+local saved=0
+for _,v in pairs(bag.items) do
+ assert(v.part090.takeoff142 and not v.part090.refund and not v.part090.invoice090)
+ assert(v.part090.wear>=65 and bin.value(d,v))
+ if v.part090.kind=="battery" then assert(v.part090.charge<25) end
+ saved=saved+1
+end
+assert(saved==6,saved)
+local balance=b.cash
+S.grip10=core
+assert(bin.toss(S))
+assert(bin.haul(S) and b.cash==balance+1 and not bag.items[core])
+assert(not bin.haul(S))
 assert(c.done==6)
 job(12)
 local n=S.job.engine090.fouled

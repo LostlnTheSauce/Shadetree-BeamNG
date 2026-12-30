@@ -21,6 +21,7 @@ local PIECES={"block","heads","crank","group"}
 local LABEL={block="Block",heads="Cylinder heads",crank="Crankshaft",group="Rotating group"}
 local TYPES={t1=true,t2=true,t3=true}
 M.apps={"Machine shop   /   Block","Machine shop   /   Heads","Machine shop   /   Work order"}
+local function part195(t,id) return type(id)=="number" and shadetree_bottom[t][id]~=nil end
 local function int(n,a,b) return type(n)=="number" and n%1==0 and n>=a and n<=b end
 local function now(d) return shadetree_clock600.minutes(d) end
 local function stamp(m) return fmt("%s %02d:%02d",DAYS[floor(m/1440)%7+1],floor(m/60)%24,m%60) end
@@ -268,6 +269,14 @@ def(BLOCK,{key="bore",piece="block",name="Bore and hone",minutes=fixed(360),
   m.block.hone=true
   return fmt("Bored and honed   /   %.3f in%s",b.bore+m.block.over/1000,m.block.over==0 and ", fit 4.030 pistons" or "")
  end})
+-- 1.9.5: without this order no 383 or 408 crank goes in the block.
+def(BLOCK,{key="stroke195",piece="block",name="Stroker clearance",minutes=fixed(120),price=fixed(200),
+ tip="Grinds room in the pan rails and bore bottoms for a 3.750 or 4.000 in crank. A stock crank still fits.",
+ check=function(d,m)
+  if d.bottom.clearanced then return "Block already cleared" end
+  return ready(m.block,"block")
+ end,
+ apply=function(d) d.bottom.clearanced=true;return "Block cleared for a 3.750 or 4.000 in crank" end})
 def(BLOCK,{key="deck",piece="block",name="Deck block",minutes=fixed(240),price=fixed(175),
  tip="Square both decks to the main line. The first cut takes .010, then .005 per pass. Raises compression.",
  detail=function(d,m)
@@ -298,7 +307,7 @@ def(BLOCK,{key="grind",piece="crank",name="Crank grind",minutes=fixed(300),
   return n==0 and 95 or 195+4*n,{n=n}
  end,
  check=function(d,m)
-  if (m.cranks["c"..d.bottom.crankId] or 0)+depth(crankWear(d))>30 then return "Journals past .030 under   /   replace the crankshaft" end
+  if crankWear(d)>=100 or (m.cranks["c"..d.bottom.crankId] or 0)+depth(crankWear(d))>30 then return "Journals past .030 under   /   replace the crankshaft" end
  end,
  apply=function(d,m,j)
   local b=d.bottom
@@ -624,7 +633,7 @@ local function records(d,m)
   local r=m.heads["t"..k]
   if r then lines[#lines+1]=fmt("%s heads   /   milled .%03d   /   %s%s",CASTINGS[k],r.mill,r.port>0 and PORTS[r.port] or "as cast",r.valve and "   /   valve job" or "") end
  end
- for k=3,4 do
+ for _,k in ipairs({3,4,12,13}) do
   local n=m.cranks["c"..k]
   if n then lines[#lines+1]=fmt("%s   /   %s",P[k][1],n>0 and fmt(".%03d under",n) or "polished") end
  end
@@ -713,7 +722,7 @@ local function validJob(j)
  if type(j)~="table" or not OPS[j.op] or not int(j.at,0,1e10) or type(j.done)~="boolean" or not int(j.paid,0,99999) then return false end
  if j.n~=nil and not int(j.n,0,30) then return false end
  local v=j.ids
- if v~=nil and (type(v)~="table" or #v~=3 or not int(v[1],3,4) or not int(v[2],5,6) or not int(v[3],7,11)) then return false end
+ if v~=nil and (type(v)~="table" or #v~=3 or not part195("cranks",v[1]) or not part195("rods",v[2]) or not part195("crowns",v[3])) then return false end
  return true
 end
 local function record(m)
@@ -728,9 +737,9 @@ local function record(m)
  for k,r in pairs(m.heads) do
   if not TYPES[k] or type(r)~="table" or not step(r.mill,30,10) or not int(r.port,0,3) or type(r.valve)~="boolean" then return false end
  end
- for k,n in pairs(m.cranks) do if (k~="c3" and k~="c4") or not step(n,30,10) then return false end end
+ for k,n in pairs(m.cranks) do if type(k)~="string" or not part195("cranks",tonumber(k:match("^c(%d+)$"))) or not step(n,30,10) then return false end end
  local r=m.balance
- if r~=nil and (type(r)~="table" or not int(r.crank,3,4) or not int(r.rod,5,6) or not int(r.piston,7,11)) then return false end
+ if r~=nil and (type(r)~="table" or not part195("cranks",r.crank) or not part195("rods",r.rod) or not part195("crowns",r.piston)) then return false end
  if #m.log>12 then return false end
  for k,v in pairs(m.log) do if not int(k,1,#m.log) or type(v)~="string" or #v>160 then return false end end
  local o=m.order

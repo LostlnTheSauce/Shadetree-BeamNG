@@ -49,6 +49,17 @@ end
 assert(frame() and not S.serviceTargets.mount1)
 S.standStage="vehicle"
 assert(frame() and S.serviceTargets.mount1 and S.serviceTargets.bolt1 and S.surgeryTargets.exhaust1)
+local old=d.systems
+d.systems=d.systems or shadetree_systems.new()
+local rad=assert(S.maintenanceTargets.radiator)
+local from=rad+vec3(.215,.65,.06)
+local back=vec3(0,-1,0)
+local body=D.pick(S,from,back)
+assert(body and body.id=="radiator" and body.distance<.65)
+d.systems.fitted.radiator=0
+body=D.pick(S,from,back)
+assert(not body or body.id~="radiator")
+d.systems.fitted.radiator=1;d.systems=old
 local h=hit("service","bolt1")
 assert(h.fastener and h.level==3)
 local ok,msg=D.act(S,h,nil,nil,-1)
