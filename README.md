@@ -128,3 +128,13 @@ Go ahead. See [CONTRIBUTING.md](CONTRIBUTING.md), whether you edit by hand or wi
 [MIT](LICENSE): use it, change it and share it, as long as you keep the license text. See [CREDITS.md](CREDITS.md).
 
 Shadetree is a fan-made mod. It isn't made or endorsed by BeamNG GmbH. BeamNG.drive and its cars, maps and names belong to BeamNG GmbH and aren't covered by this license.
+
+## More pictures
+
+![Building the engine on the stand, one head still off](docs/images/engine-stand.jpg)
+
+![A head with its rockers, pushrods and plugs, and long tube headers](docs/images/head-and-headers.jpg)
+
+![The parts catalog on the laptop](docs/images/catalog.jpg)
+
+![The garage in the middle of a build](docs/images/garage.jpg)
